@@ -8,6 +8,7 @@ extends "res://scripts/core/activity_module.gd"
 ##  - safety respawn to the nearest road: fell below y = -3, car sank in the sea, or car stuck upside down
 ##  - on-foot WASD follows the orbit camera (Player._yaw synced to IronBayCameraRig every tick)
 
+const BenchScript = preload("res://modules/test_run_kit/trk_bench.gd")
 const RESPAWN_Y_FOOT := -3.0
 const RESPAWN_Y_VEHICLE := -1.6
 const FLIP_RESPAWN_SEC := 3.0
@@ -26,6 +27,7 @@ const CONTROLS := [
 	["Flip car upright", "R", "X"],
 	["Camera look", "Right mouse", "Right stick (click = recentre)"],
 	["Sunset / dusk lighting", "L", "D-pad up"],
+	["Headlights", "F5", "keyboard only"],
 	["Performance stats", "F3  or  `", "D-pad down"],
 	["Graphics preset", "F4  or  G", "D-pad left"],
 	["Clubs & crew menu", "Tab", "D-pad right"],
@@ -49,6 +51,7 @@ var _stats_label: Label = null
 var _stats_t: float = 0.0
 var _frame_acc: float = 0.0
 var _frame_n: int = 0
+var _bench_node: Node = null
 
 
 func _init() -> void:
@@ -68,7 +71,16 @@ func register_world_nodes(root: Node) -> void:
 	_state_machine = root.get_node_or_null("Systems/StateMachine")
 	_flip_t = 0.0
 	_inject_restart_button(root)
-	if not _card_shown_once:
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	if user_args.has("--bench"):
+		_card_shown_once = true
+		_set_card_visible(false)
+		if not is_instance_valid(_bench_node):
+			_bench_node = BenchScript.new()
+			_bench_node.name = "IronBayBench"
+			add_child(_bench_node)
+			_bench_node.call("configure", _world, user_args)
+	elif not _card_shown_once:
 		_card_shown_once = true
 		_set_card_visible(true)
 
