@@ -54,6 +54,8 @@ func _ensure_audio(node_name: String, res_path: String, auto_play: bool, db: flo
 		a.name = node_name
 		a.unit_size = 8.0
 		a.volume_db = db
+		if AudioServer.get_bus_index(&"Vehicles") >= 0:
+			a.bus = &"Vehicles"
 		add_child(a)
 	if a.stream == null and ResourceLoader.exists(res_path):
 		var st: AudioStream = load(res_path) as AudioStream
