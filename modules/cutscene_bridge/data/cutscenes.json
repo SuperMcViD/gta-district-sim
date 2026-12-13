@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "defaults": {
+    "settle_beat_sec": 0.25,
+    "audio_duck_db": -14.0,
+    "fade_sec": 0.28,
+    "letterbox_ratio": 0.11
+  },
+  "intro": {
+    "title": "Iron Bay: Districts Expanding.",
+    "subtitle": "Every block has a price.",
+    "video_path": "",
+    "skippable": true,
+    "fade_in_sec": 0.35,
+    "fade_out_sec": 0.35,
+    "audio_duck_db": -14.0
+  },
+  "cutscenes": {
+    "arsenal": {
+      "id": "arsenal",
+      "title": "Crate Drop",
+      "aliases": ["crate_drop"],
+      "stage_preset": "crate_drop",
+      "settle_beat_sec": 0.25,
+      "audio_duck_db": -14.0,
+      "shots": [
+        {
+          "id": "flare_approach",
+          "duration": 2.6,
+          "speaker": "FIXER",
+          "subtitle": "Dockside drop is live. Follow the red flare before Harbor Patrol sweeps the pier.",
+          "fov": 52.0,
+          "cam_start": [-6.4, 2.5, 7.2],
+          "cam_end": [-4.2, 2.0, 5.4],
+          "look_start": [0.0, 0.7, 0.0],
+          "look_end": [0.2, 0.85, -0.2],
+          "stage_cue": "flare_lit"
+        },
+        {
+          "id": "crate_reveal",
+          "duration": 2.8,
+          "speaker": "FIXER",
+          "subtitle": "Four pieces inside, serials scrubbed. Pick your steel and keep moving.",
+          "fov": 44.0,
+          "cam_start": [2.8, 1.35, 3.6],
+          "cam_end": [1.8, 1.55, 2.9],
+          "look_start": [0.0, 0.75, 0.0],
+          "look_end": [-0.15, 0.9, 0.0],
+          "stage_cue": "crate_open"
+        },
+        {
+          "id": "silhouette_pullback",
+          "duration": 2.4,
+          "speaker": "FIXER",
+          "subtitle": "Iron Bay doesn't hand out territory. Make sure you're packed when it's time to collect.",
+          "fov": 56.0,
+          "cam_start": [-1.8, 1.85, 4.6],
+          "cam_end": [-3.6, 2.75, 7.6],
+          "look_start": [0.4, 1.15, -0.3],
+          "look_end": [0.0, 1.1, 0.0],
+          "stage_cue": "hold_wide"
+        }
+      ]
+    },
+    "pink_slip_sprint": {
+      "id": "pink_slip_sprint",
+      "title": "Keys on the Hood",
+      "aliases": ["keys_on_the_hood"],
+      "stage_preset": "keys_on_the_hood",
+      "settle_beat_sec": 0.25,
+      "audio_duck_db": -14.0,
+      "shots": [
+        {
+          "id": "headlights_cut",
+          "duration": 2.5,
+          "speaker": "RIVAL",
+          "subtitle": "Coast Boulevard to the gantry and back. No cops, no excuses.",
+          "fov": 50.0,
+          "cam_start": [0.0, 1.15, 8.6],
+          "cam_end": [0.6, 1.35, 6.2],
+          "look_start": [0.0, 0.9, -1.0],
+          "look_end": [0.0, 1.0, 0.0],
+          "stage_cue": "headlights_high"
+        },
+        {
+          "id": "keys_closeup",
+          "duration": 2.7,
+          "speaker": "RIVAL",
+          "subtitle": "Keys stay on the hood till the finish line. Winner drives both home.",
+          "fov": 38.0,
+          "cam_start": [-2.6, 1.55, 2.3],
+          "cam_end": [-1.75, 1.38, 1.65],
+          "look_start": [-1.9, 1.02, 0.35],
+          "look_end": [-1.9, 1.02, 0.35],
+          "stage_cue": "keys_glint"
+        },
+        {
+          "id": "grid_sweep",
+          "duration": 2.4,
+          "speaker": "RIVAL",
+          "subtitle": "Engines warm. Show me what that chassis can do.",
+          "fov": 56.0,
+          "cam_start": [5.8, 2.1, 4.8],
+          "cam_end": [3.2, 2.4, 7.4],
+          "look_start": [0.0, 1.0, 0.0],
+          "look_end": [0.0, 1.05, -0.4],
+          "stage_cue": "grid_ready"
+        }
+      ]
+    }
+  }
+}
