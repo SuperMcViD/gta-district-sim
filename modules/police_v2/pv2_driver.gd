@@ -4,8 +4,9 @@
 ## Never writes position, rotation, linear_velocity or angular_velocity.
 extends RefCounted
 
-const MAX_ENGINE_FORCE: float = 4200.0
-const REVERSE_ENGINE_FORCE: float = -3000.0
+# Q1 Round 3 (AWD): Godot applies engine_force per traction wheel, so 4-wheel AWD uses half the RWD per-wheel force.
+const MAX_ENGINE_FORCE: float = 2150.0
+const REVERSE_ENGINE_FORCE: float = -1600.0
 const MAX_BRAKE_FORCE: float = 102.0
 const MAX_STEER_RAD: float = 0.55
 const STEER_SLEW_RAD_PER_SEC: float = 2.5
