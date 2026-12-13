@@ -67,6 +67,7 @@ func _ready() -> void:
 	_build_street_props_and_nature()
 	_build_palms()
 	_build_marina_pier()
+	_build_waterfront_gantry_landmark()
 	_build_coastal_drop_access()
 	_upgrade_hero_vehicles()
 	_spawn_exotics_showroom()
@@ -493,6 +494,146 @@ func _build_street_props_and_nature() -> void:
 			rock_mi.visibility_range_end = 220.0
 			rock_mi.visibility_range_end_margin = 20.0
 			add_child(rock_mi)
+
+
+func _build_waterfront_gantry_landmark() -> void:
+	# Top 100 #53 (Bellard): Signature 42 m illuminated Port Gantry Crane & container yard
+	# visible from every street in Iron Bay for instant spatial orientation (3 draw calls total).
+	var landmark := Node3D.new()
+	landmark.name = "WaterfrontPortGantry"
+	landmark.position = Vector3(-76.0, 0.0, 156.0)
+	add_child(landmark)
+
+	var st_red := SurfaceTool.new()
+	st_red.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_steel := SurfaceTool.new()
+	st_steel.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_glow := SurfaceTool.new()
+	st_glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# Concrete port apron slab & crane rails
+	_add_st_box(st_steel, Vector3(2.0, 0.25, 0.0), Vector3(26.0, 0.5, 32.0))
+	for rx: float in [-7.0, 7.0]:
+		_add_st_box(st_steel, Vector3(rx, 0.62, 0.0), Vector3(0.45, 0.24, 30.0))
+
+	# Twin 42 m A-frame gantry crane legs + crossbeams + 46 m overhanging ocean boom
+	for side_z: float in [-8.0, 8.0]:
+		_add_tapered_branch(st_red, Vector3(-7.0, 0.6, side_z), Vector3(-2.4, 41.0, side_z * 0.72), 0.72, 0.48, 6)
+		_add_tapered_branch(st_red, Vector3(7.0, 0.6, side_z), Vector3(2.4, 41.0, side_z * 0.72), 0.72, 0.48, 6)
+		_add_st_box(st_red, Vector3(0.0, 13.5, side_z * 0.90), Vector3(11.6, 1.3, 1.1))
+		_add_st_box(st_red, Vector3(0.0, 27.5, side_z * 0.80), Vector3(8.2, 1.4, 1.1))
+		_add_st_box(st_red, Vector3(0.0, 41.0, side_z * 0.72), Vector3(6.2, 1.5, 1.2))
+	# Longitudinal tie girders linking front & rear A-frames
+	for side_x: float in [-5.4, 5.4]:
+		_add_st_box(st_red, Vector3(side_x, 13.5, 0.0), Vector3(1.1, 1.3, 16.0))
+	for side_x: float in [-2.4, 2.4]:
+		_add_st_box(st_red, Vector3(side_x, 41.0, 0.0), Vector3(1.2, 1.5, 13.2))
+	# Overhanging 48 m horizontal boom reaching out over the bay (-X = ocean)
+	for bz: float in [-2.6, 2.6]:
+		_add_st_box(st_red, Vector3(-9.0, 29.2, bz), Vector3(48.0, 1.6, 0.95))
+	# Diagonal tension stay cables from 41 m apex to boom tips
+	for bz: float in [-2.6, 2.6]:
+		_add_tapered_branch(st_steel, Vector3(-2.4, 41.2, bz * 2.1), Vector3(-31.5, 29.8, bz), 0.14, 0.14, 5)
+		_add_tapered_branch(st_steel, Vector3(2.4, 41.2, bz * 2.1), Vector3(13.5, 29.8, bz), 0.14, 0.14, 5)
+	# Operator cab + trolley + hoist cables + suspended cargo container
+	_add_st_box(st_steel, Vector3(-16.0, 27.2, 0.0), Vector3(4.2, 2.6, 3.4))
+	for cx: float in [-18.5, -13.5]:
+		for cz: float in [-1.0, 1.0]:
+			_add_tapered_branch(st_steel, Vector3(cx, 26.0, cz), Vector3(cx, 15.8, cz), 0.06, 0.06, 4)
+	_add_st_box(st_red, Vector3(-16.0, 14.2, 0.0), Vector3(6.2, 2.6, 2.5))
+
+	# Emissive aviation warning beacons at 42.5 m apex + warm sodium work floodlight panels along boom
+	for bz: float in [-5.6, 5.6]:
+		_add_st_box(st_glow, Vector3(0.0, 42.6, bz), Vector3(0.9, 0.9, 0.9))
+	for fx: float in [-28.0, -16.0, -4.0, 8.0]:
+		_add_st_box(st_glow, Vector3(fx, 28.2, 0.0), Vector3(1.6, 0.35, 3.8))
+
+	st_red.generate_normals()
+	st_steel.generate_normals()
+	st_glow.generate_normals()
+
+	var mesh := ArrayMesh.new()
+	var red_mat := StandardMaterial3D.new()
+	red_mat.albedo_color = Color(0.80, 0.19, 0.12)
+	red_mat.metallic = 0.45
+	red_mat.roughness = 0.48
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st_red.commit_to_arrays())
+	mesh.surface_set_material(0, red_mat)
+
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color(0.24, 0.26, 0.29)
+	steel_mat.metallic = 0.60
+	steel_mat.roughness = 0.56
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st_steel.commit_to_arrays())
+	mesh.surface_set_material(1, steel_mat)
+
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = Color(1.0, 0.72, 0.28)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(1.0, 0.58, 0.20)
+	glow_mat.emission_energy_multiplier = 5.5
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st_glow.commit_to_arrays())
+	mesh.surface_set_material(2, glow_mat)
+
+	var crane_mi := MeshInstance3D.new()
+	crane_mi.name = "PortGantryCraneMesh"
+	crane_mi.mesh = mesh
+	crane_mi.visibility_range_end = 750.0  # Landmark stays readable from every street in Iron Bay
+	landmark.add_child(crane_mi)
+
+	# Stacked dockside shipping containers (4 distinct industrial colors)
+	var container_specs: Array = [
+		[Vector3(10.5, 1.8, -10.5), Color(0.12, 0.28, 0.52)],
+		[Vector3(10.5, 4.4, -10.5), Color(0.72, 0.24, 0.14)],
+		[Vector3(10.5, 1.8, -7.6), Color(0.78, 0.56, 0.16)],
+		[Vector3(10.5, 1.8, 10.5), Color(0.14, 0.44, 0.42)],
+		[Vector3(10.5, 4.4, 10.5), Color(0.18, 0.30, 0.54)],
+	]
+	var cbox := BoxMesh.new()
+	cbox.size = Vector3(6.1, 2.55, 2.45)
+	for idx in range(container_specs.size()):
+		var spec: Array = container_specs[idx] as Array
+		var cm := MeshInstance3D.new()
+		cm.name = "PortContainer_%d" % idx
+		cm.mesh = cbox
+		cm.position = spec[0] as Vector3
+		cm.material_override = _flat_mat(spec[1] as Color, 0.62)
+		cm.visibility_range_end = 420.0
+		landmark.add_child(cm)
+
+	# Port identification signage readable from Coast Boulevard
+	var sign_lbl := Label3D.new()
+	sign_lbl.name = "PortTerminalSign"
+	sign_lbl.text = "IRON BAY PORT\nTERMINAL 1"
+	sign_lbl.font_size = 72
+	sign_lbl.pixel_size = 0.018
+	sign_lbl.modulate = Color(0.98, 0.88, 0.62)
+	sign_lbl.outline_modulate = Color(0.06, 0.06, 0.08)
+	sign_lbl.outline_size = 16
+	sign_lbl.position = Vector3(6.2, 29.2, 0.0)
+	sign_lbl.rotation_degrees.y = 90.0
+	sign_lbl.visibility_range_end = 450.0
+	landmark.add_child(sign_lbl)
+
+
+func _add_st_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
+	var h: Vector3 = sz * 0.5
+	var p000 := c + Vector3(-h.x, -h.y, -h.z)
+	var p001 := c + Vector3(-h.x, -h.y, h.z)
+	var p010 := c + Vector3(-h.x, h.y, -h.z)
+	var p011 := c + Vector3(-h.x, h.y, h.z)
+	var p100 := c + Vector3(h.x, -h.y, -h.z)
+	var p101 := c + Vector3(h.x, -h.y, h.z)
+	var p110 := c + Vector3(h.x, h.y, -h.z)
+	var p111 := c + Vector3(h.x, h.y, h.z)
+	var faces: Array = [
+		[p100, p110, p111, p101], [p001, p011, p010, p000],
+		[p001, p101, p111, p011], [p100, p000, p010, p110],
+		[p010, p011, p111, p110], [p001, p000, p100, p101],
+	]
+	for f in faces:
+		_add_rock_tri(st, f[0] as Vector3, f[1] as Vector3, f[2] as Vector3, c)
+		_add_rock_tri(st, f[0] as Vector3, f[2] as Vector3, f[3] as Vector3, c)
 
 
 func _build_budget_barrier_mesh() -> ArrayMesh:
