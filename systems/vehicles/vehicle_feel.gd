@@ -16,6 +16,7 @@ var wheels: Array[VehicleWheel3D] = []
 var base_slip: Dictionary = {}
 var nitro: float = 100.0
 var _hb_was: bool = false
+var _was_parked: bool = true
 
 var engine_audio: AudioStreamPlayer3D
 var skid_audio: AudioStreamPlayer3D
@@ -97,7 +98,32 @@ func _physics_process(dt: float) -> void:
 	if car == null:
 		return
 	var speed: float = car.linear_velocity.length()
-	var active: bool = car.is_in_group(&"player_vehicle")
+	var occupied: Variant = car.get("driver_occupied")
+	var active: bool = car.is_in_group(&"player_vehicle") or (occupied is bool and occupied)
+	if not active:
+		# Keep unoccupied parked cars rock-solid; prevents VehicleBody3D wheel-contact & anti-roll creep.
+		_was_parked = true
+		car.engine_force = 0.0
+		car.brake = 9500.0
+		for w in wheels:
+			w.brake = 9500.0
+		if speed < 0.45:
+			car.linear_velocity = Vector3.ZERO
+			car.angular_velocity = Vector3.ZERO
+			if engine_audio and engine_audio.playing:
+				engine_audio.stop()
+			if skid_audio:
+				skid_audio.volume_db = -60.0
+			if dust_l:
+				dust_l.emitting = false
+			if dust_r:
+				dust_r.emitting = false
+			return
+	elif _was_parked:
+		_was_parked = false
+		car.brake = 0.0
+		for w in wheels:
+			w.brake = 0.0
 	car.apply_central_force(-car.global_basis.y * downforce * speed * speed)
 	var roll: float = car.global_basis.x.dot(Vector3.UP)
 	car.apply_torque(-car.global_basis.z * roll * anti_roll)

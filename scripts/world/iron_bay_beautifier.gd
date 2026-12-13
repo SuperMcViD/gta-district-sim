@@ -24,14 +24,14 @@ const PASTELS := [
 	Color(0.82, 0.74, 0.95), Color(0.99, 0.80, 0.66), Color(0.95, 0.95, 0.92),
 ]
 const ACCENTS := [Color(0.0, 0.60, 0.64), Color(0.96, 0.36, 0.44), Color(0.50, 0.30, 0.74), Color(0.98, 0.56, 0.18), Color(0.12, 0.42, 0.72)]
-## Iron Bay Exotics: the priciest rides, parked a few steps north of the spawn point.
+## Street-parked Iron Bay Exotics scattered parallel along curbs across the map to discover & drive.
 ## [display name, vehicle_id, paint, spot, yaw degrees, sticker price]
 const EXOTICS := [
-	["Pearl Concept GT", "exotic_pearl", Color(0.93, 0.92, 0.88), Vector3(4.3, 0.0, -10.0), -32.0, "$2.4M"],
-	["Carmine Concept GT", "exotic_carmine", Color(0.62, 0.02, 0.05), Vector3(4.3, 0.0, -18.5), -32.0, "$2.2M"],
-	["Vice Pink Concept GT", "exotic_vice_pink", Color(1.0, 0.24, 0.6), Vector3(-4.3, 0.0, -10.0), 32.0, "$2.6M"],
-	["Graphite Concept GT", "exotic_graphite", Color(0.06, 0.065, 0.075), Vector3(-4.3, 0.0, -18.5), 32.0, "$2.3M"],
-	["Champagne Concept GT", "exotic_champagne", Color(0.8, 0.64, 0.36), Vector3(0.0, 0.0, -31.0), 0.0, "$3.1M"],
+	["Pearl Concept GT", "exotic_pearl", Color(0.93, 0.92, 0.88), Vector3(-32.2, 0.0, 22.0), 180.0, "$2.4M"],
+	["Carmine Concept GT", "exotic_carmine", Color(0.62, 0.02, 0.05), Vector3(41.8, 0.0, -52.0), 0.0, "$2.2M"],
+	["Vice Pink Concept GT", "exotic_vice_pink", Color(1.0, 0.24, 0.6), Vector3(74.0, 0.0, 52.2), 90.0, "$2.6M"],
+	["Graphite Concept GT", "exotic_graphite", Color(0.06, 0.065, 0.075), Vector3(104.2, 0.0, 20.0), 180.0, "$2.3M"],
+	["Champagne Concept GT", "exotic_champagne", Color(0.8, 0.64, 0.36), Vector3(2.0, 0.0, 137.8), -90.0, "$3.1M"],
 ]
 const NEON_COLORS := [Color(1.0, 0.16, 0.62), Color(0.10, 0.92, 1.0), Color(1.0, 0.62, 0.12), Color(0.66, 0.30, 1.0)]
 
@@ -1822,16 +1822,11 @@ func _set_visibility_range(root: Node, end_m: float, margin_m: float) -> void:
 		gi.visibility_range_end_margin = margin_m
 
 func _spawn_exotics_showroom() -> void:
-	# Five drivable Concept GTs (the most detailed, priciest cars in the asset set) on the closed
-	# boulevard just north of the spawn point, noses toward the player. Same physics and wheel
-	# fitting as the hero sedan; interiors hidden behind tinted glass to keep draw calls down.
+	# Five drivable Concept GTs parked parallel along street curbs throughout the city
+	# so the player can discover and drive them without cars crowding or creeping near spawn.
 	var vehicles_root: Node = _scene_root().get_node_or_null("VehiclesRoot")
 	if vehicles_root == null or not ResourceLoader.exists(ASSET_CAR_CONCEPT):
 		return
-	var deco := Node3D.new()
-	deco.name = "ExoticsShowroom"
-	add_child(deco)
-	var pad_mat: Material = _neon_mats[1] if _neon_mats.size() > 1 else _flat_mat(Color(0.1, 0.9, 1.0), 0.4)
 	for e in EXOTICS:
 		var spot: Vector3 = e[3] as Vector3
 		var yaw: float = deg_to_rad(float(e[4]))
@@ -1861,38 +1856,9 @@ func _spawn_exotics_showroom() -> void:
 		vehicles_root.add_child(veh)
 		_tune_hero_vehicle(veh, true)
 		_mount_vehicle_model(veh, ASSET_CAR_CONCEPT, 4.45, e[2] as Color)
+		veh.apply_parked_state()
 		for mi in veh.find_children("Interior*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visible = false
 		for mi in veh.find_children("Engine*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visible = false
 		_set_visibility_range(veh, 220.0, 15.0)
-		# neon parking outline + floating price tag stay at the spot when the car is driven away
-		var pad := Node3D.new()
-		pad.position = Vector3(spot.x, 0.0, spot.z)
-		pad.rotation.y = yaw
-		deco.add_child(pad)
-		for edge in [[Vector3(0.0, 0.05, -2.9), Vector3(2.9, 0.04, 0.12)], [Vector3(0.0, 0.05, 2.9), Vector3(2.9, 0.04, 0.12)],
-				[Vector3(-1.45, 0.05, 0.0), Vector3(0.12, 0.04, 5.8)], [Vector3(1.45, 0.05, 0.0), Vector3(0.12, 0.04, 5.8)]]:
-			_add_part(pad, "PadNeon", _box(edge[1] as Vector3), edge[0] as Vector3, pad_mat, Vector3.ONE)
-		var tag := Label3D.new()
-		tag.name = "PriceTag"
-		tag.text = "%s\n%s" % [str(e[0]).to_upper(), str(e[5])]
-		tag.font_size = 44
-		tag.pixel_size = 0.01
-		tag.outline_size = 12
-		tag.modulate = Color(1.0, 0.86, 0.42)
-		tag.outline_modulate = Color(0.06, 0.03, 0.1)
-		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.position = Vector3(spot.x, 2.6, spot.z)
-		tag.visibility_range_end = 70.0
-		deco.add_child(tag)
-	var sign_label := Label3D.new()
-	sign_label.name = "ExoticsSign"
-	sign_label.text = "IRON BAY EXOTICS"
-	sign_label.font_size = 128
-	sign_label.pixel_size = 0.014
-	sign_label.outline_size = 22
-	sign_label.modulate = Color(1.0, 0.4, 0.75)
-	sign_label.outline_modulate = Color(0.07, 0.02, 0.12)
-	sign_label.position = Vector3(0.0, 6.5, -38.0)
-	deco.add_child(sign_label)
