@@ -4,6 +4,7 @@
 extends VehicleBody3D
 
 signal wall_hit_detected(cop: VehicleBody3D, speed_mps: float)
+signal cruiser_damaged(cop: VehicleBody3D, amount: float)
 
 const INTERCEPTOR_MASS_KG: float = 1650.0
 const WHEEL_RADIUS_M: float = 0.36
@@ -70,6 +71,21 @@ func _ready() -> void:
 		body_entered.connect(_on_body_entered)
 
 	stow()
+
+
+func _exit_tree() -> void:
+	if _siren_player != null:
+		_siren_player.stop()
+		_siren_player.stream = null
+		_siren_pb = null
+
+
+func take_damage(amount: float, _source: Node = null) -> void:
+	if is_stowed:
+		return
+	var jolt: Vector3 = Vector3(randf_range(-1.0, 1.0), 0.35, randf_range(-1.0, 1.0)).normalized()
+	apply_impulse(jolt * clampf(amount * 18.0, 120.0, 1400.0))
+	cruiser_damaged.emit(self, amount)
 
 
 func _configure_collision_bits() -> void:
