@@ -49,6 +49,7 @@ var _watch_t: float = 0.0
 var _retakes: Array[float] = []
 var _retake_paused: bool = false
 var _busy: bool = false           # calibration or look check running
+var _overlay_ref: Node = null     # TestRunKit controls card, found lazily
 var _lookcheck: bool = false
 var _soak: bool = false
 var _soak_t: float = 0.0
@@ -575,14 +576,31 @@ func _grab() -> Dictionary:
 	return st
 
 
+## True while TestRunKit's full-screen controls card is showing.
+func _overlay_blocking() -> bool:
+	if not is_instance_valid(_overlay_ref):
+		_overlay_ref = get_tree().root.find_child("ControlsCard", true, false)
+	return _overlay_ref is CanvasLayer and (_overlay_ref as CanvasLayer).visible
+
+
 ## Nudges exposure until the median screen brightness is near the look's target (max 3 steps).
 func _calibrate() -> void:
 	_busy = true
 	var look: Dictionary = Looks.LOOKS[_look_id]
 	var target: float = float(look["target_p50"])
 	var id: String = _look_id
+	var last_p50: float = -1.0
+	var clamped: bool = false
+	var min_exp: float = 0.40 if id == "night" else 0.60
+	var max_exp: float = 1.80
 	for i in range(CALIBRATE_STEPS):
 		await _wait_real(1.0)
+		# Measuring the dark controls card at boot set daytime exposure to 4.0.
+		# Wait until it closes, then give the uncovered scene half a second to settle.
+		if _overlay_blocking():
+			while _overlay_blocking():
+				await _wait_real(0.25)
+			await _wait_real(0.5)
 		if not (_enabled and _applied) or id != _look_id:
 			_busy = false
 			return
@@ -590,12 +608,17 @@ func _calibrate() -> void:
 		if not bool(st.get("ok", false)):
 			break
 		var p50: float = float(st["p50"])
+		last_p50 = p50
 		if absf(p50 - target) < 0.04:
 			break
 		var k: float = clampf(pow(target / maxf(p50, 0.01), 2.2), 0.5, 2.0)
-		_env.tonemap_exposure = clampf(_env.tonemap_exposure * k, 0.3, 4.0)
+		var raw_exp: float = _env.tonemap_exposure * k
+		var next_exp: float = clampf(raw_exp, min_exp, max_exp)
+		clamped = not is_equal_approx(raw_exp, next_exp)
+		_env.tonemap_exposure = next_exp
 	_exposure[id] = _env.tonemap_exposure
-	print("Photoreal %s: exposure for %s calibrated to %.2f" % [VERSION, id, _env.tonemap_exposure])
+	var clamp_tag: String = " [CLAMPED %.2f..%.2f]" % [min_exp, max_exp] if clamped else ""
+	print("Photoreal %s: exposure for %s calibrated to %.2f (p50=%.3f, target=%.2f)%s" % [VERSION, id, _env.tonemap_exposure, last_p50, target, clamp_tag])
 	_busy = false
 
 
