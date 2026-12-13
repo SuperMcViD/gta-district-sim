@@ -431,12 +431,10 @@ func _build_street_props_and_nature() -> void:
 	var barrier_path := "res://assets/models/city/props/concrete_road_barrier/concrete_road_barrier_2k.gltf"
 	var hydrant_path := "res://assets/models/city/props/fire_hydrant/fire_hydrant_2k.gltf"
 	var rock_path := "res://assets/models/city/nature/coast_rocks_01/coast_rocks_01_2k.gltf"
-	var trees: Array[String] = [
-		"res://assets/models/city/nature/island_tree_01/island_tree_01_2k.gltf",
-		"res://assets/models/city/nature/island_tree_02/island_tree_02_2k.gltf",
-		"res://assets/models/city/nature/island_tree_03/island_tree_03_2k.gltf",
-		"res://assets/models/city/nature/jacaranda_tree/jacaranda_tree_2k.gltf",
-	]
+	# Budgeted coastal & jacaranda canopies (~490 tris/tree) replacing raw 1.07M-3.86M tri Poly Haven glTFs
+	# after A/B --bench proved those 10 trees dropped M4 FPS from 59.0 to 39.7 (+11.2M avg primitives).
+	var tree_mesh_green: ArrayMesh = _build_budget_coastal_tree_mesh(false)
+	var tree_mesh_jacaranda: ArrayMesh = _build_budget_coastal_tree_mesh(true)
 
 	for i in range(10):
 		var z_pos: float = -105.0 + float(i) * 28.0
@@ -460,13 +458,16 @@ func _build_street_props_and_nature() -> void:
 			bar.rotation_degrees.y = 90.0
 			add_child(bar)
 
-		var tree: Node3D = _try_instance(trees[i % trees.size()])
-		if tree:
-			tree.position = Vector3(-56.0 - _rng.randf_range(0.0, 12.0), -0.05, z_pos)
-			var sc: float = _rng.randf_range(1.1, 1.55)
-			tree.scale = Vector3(sc, sc, sc)
-			tree.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
-			add_child(tree)
+		var tree_mi := MeshInstance3D.new()
+		tree_mi.name = "CoastalTree_%02d" % i
+		tree_mi.mesh = tree_mesh_jacaranda if (i % 4 == 3) else tree_mesh_green
+		tree_mi.position = Vector3(-56.0 - _rng.randf_range(0.0, 12.0), -0.05, z_pos)
+		var sc: float = _rng.randf_range(1.05, 1.45)
+		tree_mi.scale = Vector3(sc, sc, sc)
+		tree_mi.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+		tree_mi.visibility_range_end = 220.0
+		tree_mi.visibility_range_end_margin = 20.0
+		add_child(tree_mi)
 
 		if i % 2 == 0:
 			var hyd: Node3D = _try_instance(hydrant_path)
@@ -478,6 +479,162 @@ func _build_street_props_and_nature() -> void:
 				rock.position = Vector3(-92.0, -0.25, z_pos)
 				rock.scale = Vector3(1.8, 1.4, 1.8)
 				add_child(rock)
+
+
+func _make_bark_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.92
+	var diff_p := "res://assets/models/city/nature/island_tree_01/textures/island_tree_01_diff_2k.jpg"
+	var norm_p := "res://assets/models/city/nature/island_tree_01/textures/island_tree_01_nor_gl_2k.jpg"
+	if ResourceLoader.exists(diff_p):
+		mat.albedo_texture = load(diff_p) as Texture2D
+		mat.albedo_color = Color(0.82, 0.78, 0.72)
+		mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	else:
+		mat.albedo_color = Color(0.32, 0.24, 0.17)
+	if ResourceLoader.exists(norm_p):
+		mat.normal_enabled = true
+		mat.normal_texture = load(norm_p) as Texture2D
+		mat.normal_scale = 1.15
+	return mat
+
+
+func _st_vert(st: SurfaceTool, pos: Vector3, nrm: Vector3, uv: Vector2, uv2: Vector2 = Vector2.ZERO) -> void:
+	st.set_normal(nrm)
+	st.set_uv(uv)
+	st.set_uv2(uv2)
+	st.add_vertex(pos)
+
+
+func _add_tapered_branch(st: SurfaceTool, p0: Vector3, p1: Vector3, r0: float, r1: float, seg: int = 8) -> void:
+	var axis: Vector3 = p1 - p0
+	var length: float = axis.length()
+	if length < 0.001:
+		return
+	var up: Vector3 = axis / length
+	var ref: Vector3 = Vector3.RIGHT if absf(up.y) > 0.9 else Vector3.UP
+	var tangent: Vector3 = up.cross(ref).normalized()
+	var bitangent: Vector3 = tangent.cross(up).normalized()
+	var v_max: float = maxf(0.5, length * 0.6)
+	for i in range(seg):
+		var f0: float = float(i) / float(seg)
+		var f1: float = float(i + 1) / float(seg)
+		var a0: float = TAU * f0
+		var a1: float = TAU * f1
+		var n0: Vector3 = (tangent * cos(a0) + bitangent * sin(a0)).normalized()
+		var n1: Vector3 = (tangent * cos(a1) + bitangent * sin(a1)).normalized()
+		var v00: Vector3 = p0 + n0 * r0
+		var v01: Vector3 = p1 + n0 * r1
+		var v11: Vector3 = p1 + n1 * r1
+		var v10: Vector3 = p0 + n1 * r0
+		var face_n: Vector3 = (n0 + n1).normalized()
+		var uv00 := Vector2(f0, 0.0)
+		var uv01 := Vector2(f0, v_max)
+		var uv11 := Vector2(f1, v_max)
+		var uv10 := Vector2(f1, 0.0)
+		if (v01 - v00).cross(v11 - v00).dot(face_n) > 0.0:
+			_st_vert(st, v00, n0, uv00)
+			_st_vert(st, v10, n1, uv10)
+			_st_vert(st, v11, n1, uv11)
+			_st_vert(st, v00, n0, uv00)
+			_st_vert(st, v11, n1, uv11)
+			_st_vert(st, v01, n0, uv01)
+		else:
+			_st_vert(st, v00, n0, uv00)
+			_st_vert(st, v01, n0, uv01)
+			_st_vert(st, v11, n1, uv11)
+			_st_vert(st, v00, n0, uv00)
+			_st_vert(st, v11, n1, uv11)
+			_st_vert(st, v10, n1, uv10)
+
+
+func _add_foliage_cluster(st: SurfaceTool, crown_origin: Vector3, c: Vector3, radius: Vector3, card_count: int, card_size: float, seed_base: int) -> void:
+	var golden_angle: float = 2.3999632
+	for k in range(card_count):
+		var t: float = (float(k) + 0.5) / float(card_count)
+		var y_unit: float = 1.0 - 2.0 * t
+		var r_ring: float = sqrt(maxf(0.0, 1.0 - y_unit * y_unit))
+		var theta: float = golden_angle * float(k + seed_base)
+		var radial_dir := Vector3(cos(theta) * r_ring, y_unit, sin(theta) * r_ring)
+		var shell: float = 0.40 + 0.60 * fmod(float(k * 37 + seed_base * 13) * 0.6180339, 1.0)
+		var pos: Vector3 = c + Vector3(radial_dir.x * radius.x, radial_dir.y * radius.y, radial_dir.z * radius.z) * shell
+		var sph_n: Vector3 = pos - crown_origin
+		sph_n = sph_n.normalized() if sph_n.length_squared() > 0.0001 else Vector3.UP
+		var ao: float = clampf(0.42 + 0.58 * clampf((pos.y - (crown_origin.y - 2.2)) / 4.4, 0.0, 1.0) * (0.55 + 0.45 * shell), 0.38, 1.0)
+		var card_seed: float = fmod(float(k * 19 + seed_base * 7) * 0.371, 1.0)
+		var up_dir: Vector3 = (sph_n + Vector3(0.0, 0.55, 0.0)).normalized()
+		var side_ref: Vector3 = Vector3.RIGHT if absf(up_dir.y) > 0.92 else Vector3.UP
+		var right: Vector3 = up_dir.cross(side_ref).normalized()
+		var fwd: Vector3 = right.cross(up_dir).normalized()
+		var tilt: float = (card_seed - 0.5) * 1.25
+		var card_right: Vector3 = (right * cos(tilt) + fwd * sin(tilt)).normalized() * (card_size * (0.82 + 0.36 * card_seed) * 0.5)
+		var card_up: Vector3 = (up_dir * 0.8 + fwd * 0.6 * (card_seed - 0.3)).normalized() * (card_size * (0.85 + 0.30 * (1.0 - card_seed)) * 0.5)
+		var uv2 := Vector2(ao, card_seed)
+		var v0: Vector3 = pos - card_right - card_up
+		var v1: Vector3 = pos - card_right + card_up
+		var v2: Vector3 = pos + card_right + card_up
+		var v3: Vector3 = pos + card_right - card_up
+		_st_vert(st, v0, sph_n, Vector2(0.0, 0.0), uv2)
+		_st_vert(st, v1, sph_n, Vector2(0.0, 1.0), uv2)
+		_st_vert(st, v2, sph_n, Vector2(1.0, 1.0), uv2)
+		_st_vert(st, v0, sph_n, Vector2(0.0, 0.0), uv2)
+		_st_vert(st, v2, sph_n, Vector2(1.0, 1.0), uv2)
+		_st_vert(st, v3, sph_n, Vector2(1.0, 0.0), uv2)
+		if k % 2 == 0:
+			var cr: Vector3 = fwd * card_right.length()
+			var uv2b := Vector2(ao, fmod(card_seed + 0.53, 1.0))
+			_st_vert(st, pos - cr - card_up, sph_n, Vector2(0.0, 0.0), uv2b)
+			_st_vert(st, pos - cr + card_up, sph_n, Vector2(0.0, 1.0), uv2b)
+			_st_vert(st, pos + cr + card_up, sph_n, Vector2(1.0, 1.0), uv2b)
+			_st_vert(st, pos - cr - card_up, sph_n, Vector2(0.0, 0.0), uv2b)
+			_st_vert(st, pos + cr + card_up, sph_n, Vector2(1.0, 1.0), uv2b)
+			_st_vert(st, pos + cr - card_up, sph_n, Vector2(1.0, 0.0), uv2b)
+
+
+func _build_budget_coastal_tree_mesh(is_jacaranda: bool) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var trunk := SurfaceTool.new()
+	trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Broad coastal root flare -> leaning trunk -> 5 spreading boughs
+	_add_tapered_branch(trunk, Vector3(0.0, 0.0, 0.0), Vector3(0.14, 1.9, -0.08), 0.42, 0.28, 9)
+	_add_tapered_branch(trunk, Vector3(0.14, 1.82, -0.08), Vector3(0.08, 4.4, 0.06), 0.28, 0.16, 8)
+	_add_tapered_branch(trunk, Vector3(0.12, 2.75, -0.04), Vector3(1.95, 4.75, 0.95), 0.16, 0.07, 6)
+	_add_tapered_branch(trunk, Vector3(0.10, 3.00, 0.00), Vector3(-1.85, 4.95, 0.80), 0.15, 0.065, 6)
+	_add_tapered_branch(trunk, Vector3(0.09, 3.25, 0.02), Vector3(0.75, 5.20, -1.90), 0.14, 0.06, 6)
+	_add_tapered_branch(trunk, Vector3(0.08, 3.45, 0.04), Vector3(-1.15, 5.45, -1.45), 0.13, 0.055, 6)
+	_add_tapered_branch(trunk, Vector3(0.08, 4.25, 0.05), Vector3(0.10, 6.20, 0.12), 0.12, 0.05, 6)
+	var trunk_arr: Array = trunk.commit_to_arrays()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trunk_arr)
+	mesh.surface_set_material(0, _make_bark_material())
+
+	var leaf := SurfaceTool.new()
+	leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var crown_ctr := Vector3(0.05, 5.6, 0.0)
+	var s0: int = 101 if is_jacaranda else 17
+	_add_foliage_cluster(leaf, crown_ctr, Vector3(0.08, 6.35, 0.10), Vector3(2.2, 1.45, 2.2), 20, 1.85, s0)
+	_add_foliage_cluster(leaf, crown_ctr, Vector3(1.90, 5.05, 0.90), Vector3(1.65, 1.15, 1.65), 14, 1.70, s0 + 19)
+	_add_foliage_cluster(leaf, crown_ctr, Vector3(-1.80, 5.20, 0.78), Vector3(1.65, 1.15, 1.65), 14, 1.70, s0 + 37)
+	_add_foliage_cluster(leaf, crown_ctr, Vector3(0.72, 5.45, -1.82), Vector3(1.60, 1.10, 1.60), 14, 1.65, s0 + 53)
+	_add_foliage_cluster(leaf, crown_ctr, Vector3(-1.10, 5.65, -1.40), Vector3(1.50, 1.10, 1.50), 12, 1.60, s0 + 71)
+	var leaf_arr: Array = leaf.commit_to_arrays()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, leaf_arr)
+
+	var sh_path := "res://shaders/iron_bay_foliage.gdshader"
+	if ResourceLoader.exists(sh_path):
+		var lmat := ShaderMaterial.new()
+		lmat.shader = load(sh_path) as Shader
+		if is_jacaranda:
+			lmat.set_shader_parameter("leaf_base_color", Color(0.36, 0.24, 0.56))
+			lmat.set_shader_parameter("leaf_tip_color", Color(0.64, 0.46, 0.88))
+			lmat.set_shader_parameter("backlight_color", Color(0.46, 0.30, 0.68))
+		mesh.surface_set_material(1, lmat)
+	else:
+		var fb := StandardMaterial3D.new()
+		fb.albedo_color = Color(0.52, 0.36, 0.76) if is_jacaranda else Color(0.24, 0.46, 0.22)
+		fb.roughness = 0.75
+		fb.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(1, fb)
+	return mesh
 
 func _build_marina_pier() -> void:
 	var pier_path := "res://assets/models/city/props/modular_wooden_pier/modular_wooden_pier_2k.gltf"
