@@ -1,0 +1,14 @@
+--- a/systems/traffic/traffic_car.gd
++++ b/systems/traffic/traffic_car.gd
+@@ -86,8 +86,10 @@
+ 	for i in sensor.get_collision_count():
+ 		var c: Object = sensor.get_collider(i)
+ 		if c is Area3D:
++			# Only stop-zone areas carry is_red. Any other Area3D returns null, and bool(null)
++			# raised "Nonexistent 'bool' constructor" here. Treat anything but a true bool as not red.
+ 			var red_val: Variant = c.get("is_red")
+-			if not bool(red_val):
++			if not (red_val is bool and red_val):
+ 				continue
+ 		var dist: float = global_position.distance_to(sensor.get_collision_point(i)) - stop_gap
+ 		limit = minf(limit, sqrt(2.0 * brake * maxf(dist, 0.0)))

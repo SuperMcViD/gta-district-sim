@@ -1,0 +1,16 @@
+{
+  "vehicle_id": "pickup_utility_01",
+  "display_name": "Kestrel 4x4 Hauler",
+  "class": "suv_truck",
+  "mass_kg": 2480.0,
+  "max_speed_mps": 48.0,
+  "engine_force_n": 9400.0,
+  "brake_force_n": 11500.0,
+  "max_steer_deg": 30.0,
+  "grip_lateral": 1.25,
+  "camera_distance_m": 7.4,
+  "seat_offsets": {
+    "driver": [-0.52, 1.25, 0.25],
+    "passenger_front": [0.52, 1.25, 0.25]
+  }
+}

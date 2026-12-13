@@ -1,0 +1,393 @@
+[gd_scene format=3 uid="uid://dmyw4pchp8mam"]
+
+[ext_resource type="Script" uid="uid://c6a0cdvv2oe74" path="res://scripts/player/player_controller.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://by8qe51am0kwl" path="res://scripts/vehicles/vehicle_controller.gd" id="2_vehicle"]
+[ext_resource type="Script" uid="uid://c6yi23mvxy80k" path="res://scripts/core/wanted_controller.gd" id="3_wanted"]
+[ext_resource type="Script" uid="uid://b3ainihjim0ff" path="res://scripts/missions/mission_runner.gd" id="4_mission"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud_minimal.tscn" id="5_hud"]
+[ext_resource type="Script" uid="uid://p85mvmiuggmb" path="res://scripts/core/data_loader.gd" id="6_dataloader"]
+[ext_resource type="Script" uid="uid://cfimkhpcc178j" path="res://scripts/core/game_state_machine.gd" id="7_gsm"]
+[ext_resource type="Script" uid="uid://bp6ce1dv6khk4" path="res://scripts/world/iron_bay_beautifier.gd" id="8_beautifier"]
+[ext_resource type="Script" uid="uid://bm3q0xvegq85g" path="res://scripts/ui/empire_menu.gd" id="9_empire"]
+[ext_resource type="Script" uid="uid://4c8iwj6xdrkw" path="res://scripts/ui/minimap_hud.gd" id="10_minimap"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_1"]
+sky_top_color = Color(0.16, 0.36, 0.62, 1)
+sky_horizon_color = Color(0.68, 0.78, 0.88, 1)
+ground_bottom_color = Color(0.14, 0.16, 0.18, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("SkyMat_1")
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+tonemap_mode = 2
+
+[sub_resource type="BoxShape3D" id="GroundShape_1"]
+size = Vector3(640, 2, 640)
+
+[sub_resource type="BoxMesh" id="GroundMesh_1"]
+size = Vector3(640, 2, 640)
+
+[sub_resource type="StandardMaterial3D" id="MatAsphalt_1"]
+albedo_color = Color(0.2, 0.22, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="RoadNS_1"]
+size = Vector3(14, 0.08, 460)
+
+[sub_resource type="StandardMaterial3D" id="MatRoad_1"]
+albedo_color = Color(0.12, 0.13, 0.15, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="RoadEW_1"]
+size = Vector3(320, 0.08, 14)
+
+[sub_resource type="BoxMesh" id="WaterMesh_1"]
+size = Vector3(260, 0.5, 640)
+
+[sub_resource type="StandardMaterial3D" id="MatWater_1"]
+albedo_color = Color(0.06, 0.28, 0.44, 1)
+roughness = 0.22
+
+[sub_resource type="BoxShape3D" id="TowerShape_1"]
+size = Vector3(24, 28, 24)
+
+[sub_resource type="BoxMesh" id="TowerMesh_1"]
+size = Vector3(24, 28, 24)
+
+[sub_resource type="StandardMaterial3D" id="MatConcrete_1"]
+albedo_color = Color(0.54, 0.56, 0.58, 1)
+roughness = 0.85
+
+[sub_resource type="BoxShape3D" id="WarehouseShape_1"]
+size = Vector3(34, 11, 20)
+
+[sub_resource type="BoxMesh" id="WarehouseMesh_1"]
+size = Vector3(34, 11, 20)
+
+[sub_resource type="CapsuleShape3D" id="PlayerShape_1"]
+radius = 0.42
+height = 1.78
+
+[sub_resource type="CapsuleMesh" id="PlayerMesh_1"]
+radius = 0.4
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="MatPlayer_1"]
+albedo_color = Color(0.92, 0.74, 0.24, 1)
+roughness = 0.6
+
+[sub_resource type="BoxShape3D" id="SedanShape_1"]
+size = Vector3(2, 1.15, 4.4)
+
+[sub_resource type="BoxMesh" id="SedanMesh_1"]
+size = Vector3(2, 1.15, 4.4)
+
+[sub_resource type="StandardMaterial3D" id="MatSedan_1"]
+albedo_color = Color(0.84, 0.16, 0.18, 1)
+metallic = 0.35
+roughness = 0.35
+
+[sub_resource type="BoxShape3D" id="PickupShape_1"]
+size = Vector3(2.15, 1.4, 5)
+
+[sub_resource type="BoxMesh" id="PickupMesh_1"]
+size = Vector3(2.15, 1.4, 5)
+
+[sub_resource type="StandardMaterial3D" id="MatPickup_1"]
+albedo_color = Color(0.14, 0.42, 0.76, 1)
+metallic = 0.25
+roughness = 0.45
+
+[sub_resource type="CylinderShape3D" id="ZoneShape_1"]
+height = 4.0
+radius = 6.5
+
+[sub_resource type="CylinderMesh" id="ZoneMesh_1"]
+top_radius = 6.2
+bottom_radius = 6.2
+height = 3.2
+
+[sub_resource type="StandardMaterial3D" id="MatZoneCoastal_1"]
+transparency = 1
+albedo_color = Color(0.15, 0.88, 0.48, 0.38)
+emission_enabled = true
+emission = Color(0.15, 0.88, 0.48, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="StandardMaterial3D" id="MatZoneDock_1"]
+transparency = 1
+albedo_color = Color(0.22, 0.65, 1, 0.38)
+emission_enabled = true
+emission = Color(0.22, 0.65, 1, 1)
+emission_energy_multiplier = 1.2
+
+[node name="VerticalSliceWorld" type="Node3D" unique_id=2013222623]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1667615745]
+environment = SubResource("Env_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=200177446]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 48, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 180.0
+
+[node name="District" type="Node3D" parent="." unique_id=940294056]
+
+[node name="Ground" type="StaticBody3D" parent="District" unique_id=567556690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="District/Ground" unique_id=227626195]
+shape = SubResource("GroundShape_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="District/Ground" unique_id=650396502]
+mesh = SubResource("GroundMesh_1")
+surface_material_override/0 = SubResource("MatAsphalt_1")
+
+[node name="RoadNorthSouth" type="MeshInstance3D" parent="District" unique_id=297421562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 20)
+mesh = SubResource("RoadNS_1")
+surface_material_override/0 = SubResource("MatRoad_1")
+
+[node name="RoadEastWest" type="MeshInstance3D" parent="District" unique_id=541935493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("RoadEW_1")
+surface_material_override/0 = SubResource("MatRoad_1")
+
+[node name="IronBayWater" type="MeshInstance3D" parent="District" unique_id=120913381]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -240, -0.3, 40)
+mesh = SubResource("WaterMesh_1")
+surface_material_override/0 = SubResource("MatWater_1")
+
+[node name="BlockoutTowerNorth" type="StaticBody3D" parent="District" unique_id=1598790612]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 14, -40)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="District/BlockoutTowerNorth" unique_id=1479365330]
+shape = SubResource("TowerShape_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="District/BlockoutTowerNorth" unique_id=790196037]
+mesh = SubResource("TowerMesh_1")
+surface_material_override/0 = SubResource("MatConcrete_1")
+
+[node name="BlockoutTowerSouth" type="StaticBody3D" parent="District" unique_id=2047103888]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 14, 58)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="District/BlockoutTowerSouth" unique_id=1305312336]
+shape = SubResource("TowerShape_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="District/BlockoutTowerSouth" unique_id=829697554]
+mesh = SubResource("TowerMesh_1")
+surface_material_override/0 = SubResource("MatConcrete_1")
+
+[node name="HarborWarehouse" type="StaticBody3D" parent="District" unique_id=1806942310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 5.5, 140)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="District/HarborWarehouse" unique_id=1529562555]
+shape = SubResource("WarehouseShape_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="District/HarborWarehouse" unique_id=384366706]
+mesh = SubResource("WarehouseMesh_1")
+surface_material_override/0 = SubResource("MatConcrete_1")
+
+[node name="DockWarehouse" type="StaticBody3D" parent="District" unique_id=134142072]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.5, -110)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="District/DockWarehouse" unique_id=844408408]
+shape = SubResource("WarehouseShape_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="District/DockWarehouse" unique_id=1469551975]
+mesh = SubResource("WarehouseMesh_1")
+surface_material_override/0 = SubResource("MatConcrete_1")
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1404037247 groups=["player"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=1132317729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("PlayerShape_1")
+
+[node name="Visual" type="MeshInstance3D" parent="Player" unique_id=1719518288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("PlayerMesh_1")
+surface_material_override/0 = SubResource("MatPlayer_1")
+
+[node name="CameraPivot" type="Node3D" parent="Player" unique_id=2069995014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot" unique_id=251464507]
+spring_length = 6.0
+
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D" unique_id=1657838142]
+current = true
+fov = 72.0
+
+[node name="VehiclesRoot" type="Node3D" parent="." unique_id=986653783]
+
+[node name="SedanSport01" type="VehicleBody3D" parent="VehiclesRoot" unique_id=586327491 groups=["vehicles"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, 6)
+script = ExtResource("2_vehicle")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VehiclesRoot/SedanSport01" unique_id=1808191741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("SedanShape_1")
+
+[node name="ChassisMesh" type="MeshInstance3D" parent="VehiclesRoot/SedanSport01" unique_id=1766975521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("SedanMesh_1")
+surface_material_override/0 = SubResource("MatSedan_1")
+
+[node name="VehicleCamera" type="Camera3D" parent="VehiclesRoot/SedanSport01" unique_id=209669921]
+transform = Transform3D(-1, 0, 0, 0, 0.978148, 0.207912, 0, 0.207912, -0.978148, 0, 3.2, -7.2)
+
+[node name="WheelFL" type="VehicleWheel3D" parent="VehiclesRoot/SedanSport01" unique_id=395183816]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.38, 1.45)
+use_as_steering = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelFR" type="VehicleWheel3D" parent="VehiclesRoot/SedanSport01" unique_id=174092481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.38, 1.45)
+use_as_steering = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelRL" type="VehicleWheel3D" parent="VehiclesRoot/SedanSport01" unique_id=1782086231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.38, -1.45)
+use_as_traction = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelRR" type="VehicleWheel3D" parent="VehiclesRoot/SedanSport01" unique_id=1848758105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.38, -1.45)
+use_as_traction = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="PickupUtility01" type="VehicleBody3D" parent="VehiclesRoot" unique_id=1487890118 groups=["vehicles"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, 10)
+script = ExtResource("2_vehicle")
+vehicle_id = "pickup_utility_01"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VehiclesRoot/PickupUtility01" unique_id=989010163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("PickupShape_1")
+
+[node name="ChassisMesh" type="MeshInstance3D" parent="VehiclesRoot/PickupUtility01" unique_id=1808245218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("PickupMesh_1")
+surface_material_override/0 = SubResource("MatPickup_1")
+
+[node name="VehicleCamera" type="Camera3D" parent="VehiclesRoot/PickupUtility01" unique_id=1471094796]
+transform = Transform3D(-1, 0, 0, 0, 0.978148, 0.207912, 0, 0.207912, -0.978148, 0, 3.5, -7.8)
+
+[node name="WheelFL" type="VehicleWheel3D" parent="VehiclesRoot/PickupUtility01" unique_id=1490145552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.38, 1.45)
+use_as_steering = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelFR" type="VehicleWheel3D" parent="VehiclesRoot/PickupUtility01" unique_id=2004283398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.38, 1.45)
+use_as_steering = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelRL" type="VehicleWheel3D" parent="VehiclesRoot/PickupUtility01" unique_id=332127111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.38, -1.45)
+use_as_traction = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="WheelRR" type="VehicleWheel3D" parent="VehiclesRoot/PickupUtility01" unique_id=1841843173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.38, -1.45)
+use_as_traction = true
+wheel_radius = 0.38
+wheel_rest_length = 0.18
+suspension_stiffness = 38.0
+damping_compression = 0.85
+damping_relaxation = 0.9
+
+[node name="MissionZones" type="Node3D" parent="." unique_id=2077753808]
+
+[node name="CoastalDropZone" type="Area3D" parent="MissionZones" unique_id=1046230099 groups=["mission_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85, 0.5, 190)
+collision_mask = 3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MissionZones/CoastalDropZone" unique_id=672788320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("ZoneShape_1")
+
+[node name="BeaconMesh" type="MeshInstance3D" parent="MissionZones/CoastalDropZone" unique_id=877706343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("ZoneMesh_1")
+surface_material_override/0 = SubResource("MatZoneCoastal_1")
+
+[node name="DocksidePickupZone" type="Area3D" parent="MissionZones" unique_id=2043700144 groups=["mission_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.5, -120)
+collision_mask = 3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MissionZones/DocksidePickupZone" unique_id=2117220754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("ZoneShape_1")
+
+[node name="BeaconMesh" type="MeshInstance3D" parent="MissionZones/DocksidePickupZone" unique_id=1494223570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("ZoneMesh_1")
+surface_material_override/0 = SubResource("MatZoneDock_1")
+
+[node name="Systems" type="Node" parent="." unique_id=1781428819]
+
+[node name="DataLoader" type="Node" parent="Systems" unique_id=1763788588]
+script = ExtResource("6_dataloader")
+
+[node name="StateMachine" type="Node" parent="Systems" unique_id=216966350]
+script = ExtResource("7_gsm")
+
+[node name="WorldBeautifier" type="Node3D" parent="Systems" unique_id=530326456]
+script = ExtResource("8_beautifier")
+
+[node name="WantedController" type="Node" parent="Systems" unique_id=2012779048]
+script = ExtResource("3_wanted")
+
+[node name="MissionRunner" type="Node" parent="Systems" unique_id=1934080957]
+script = ExtResource("4_mission")
+data_loader_path = NodePath("../DataLoader")
+state_machine_path = NodePath("../StateMachine")
+player_path = NodePath("../../Player")
+vehicles_root_path = NodePath("../../VehiclesRoot")
+
+[node name="UI" type="Node" parent="." unique_id=30637484]
+
+[node name="HUDMinimal" parent="UI" unique_id=630280377 instance=ExtResource("5_hud")]
+
+[node name="EmpireMenu" type="CanvasLayer" parent="UI" unique_id=189969768]
+script = ExtResource("9_empire")
+
+[node name="MinimapHUD" type="CanvasLayer" parent="UI" unique_id=1680233206]
+script = ExtResource("10_minimap")

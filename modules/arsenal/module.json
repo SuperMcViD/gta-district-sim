@@ -1,0 +1,50 @@
+{
+  "id": "arsenal",
+  "name": "arsenal",
+  "version": "1.2.0",
+  "entry_script": "res://modules/arsenal/arsenal_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {
+    "arsenal_fire": [
+      "MOUSE_LEFT",
+      "JOY_RT"
+    ],
+    "arsenal_aim": [
+      "V",
+      "JOY_LT"
+    ],
+    "arsenal_next": [
+      "MOUSE_WHEEL_UP",
+      "JOY_RB"
+    ],
+    "arsenal_prev": [
+      "MOUSE_WHEEL_DOWN",
+      "JOY_LB"
+    ],
+    "arsenal_reload": [
+      "T",
+      "JOY_X"
+    ],
+    "arsenal_holster": [
+      "X",
+      "JOY_DPAD_DOWN"
+    ],
+    "arsenal_test_unlock": "Y"
+  },
+  "settings": {
+    "starter_loadout": [
+      "pistol",
+      "smg",
+      "shotgun",
+      "rifle"
+    ],
+    "allow_test_unlock_key": true,
+    "tracer_pool": 32,
+    "impact_pool": 32,
+    "aim_fov_drop": 15.0,
+    "raise_wanted_on_hit": true,
+    "hide_pedestrian_when_downed": true,
+    "show_crosshair": true
+  }
+}

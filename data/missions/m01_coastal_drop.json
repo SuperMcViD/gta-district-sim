@@ -1,0 +1,29 @@
+{
+  "mission_id": "m01_coastal_drop",
+  "title": "Coastal Strip Run",
+  "district_id": "district_01_blockout",
+  "giver_npc": "marcus_v",
+  "start_pos": [120.0, 0.5, -45.0],
+  "max_wanted_tier": 3,
+  "time_limit_sec": 180.0,
+  "reward_cash": 1500,
+  "next_mission_id": "m02_dockside_pickup",
+  "objectives": [
+    {
+      "step_id": "s1_get_car",
+      "type": "enter_vehicle",
+      "target_pos": [132.0, 0.5, -38.0],
+      "radius_m": 4.0,
+      "required_vehicle_id": "sedan_sport_01",
+      "next_step_id": "s2_drop_off"
+    },
+    {
+      "step_id": "s2_drop_off",
+      "type": "deliver_vehicle",
+      "target_pos": [-85.0, 0.5, 190.0],
+      "radius_m": 8.0,
+      "required_vehicle_id": "sedan_sport_01",
+      "next_step_id": null
+    }
+  ]
+}

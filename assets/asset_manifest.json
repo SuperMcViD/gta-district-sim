@@ -1,0 +1,1040 @@
+[
+ {
+  "file": "assets/hdri/belfast_sunset_puresky_2k.hdr",
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr",
+  "sha256": "273003109ca1cfb798ce6b96e09ac8440f763d0ef0c376bbe77492613540b4a3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/hdri/industrial_sunset_02_puresky_2k.hdr",
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/industrial_sunset_02_puresky_2k.hdr",
+  "sha256": "439d7e99b34bd3727896d9a06247d4bd80d8276f208f4fdefce919ce74b602c3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/asphalt_02/asphalt_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_diff_2k.jpg",
+  "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/asphalt_02/asphalt_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_nor_gl_2k.jpg",
+  "sha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/asphalt_02/asphalt_02_rough_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_rough_2k.jpg",
+  "sha256": "b9a516b61b7040a9245ac206642d5f767ad9589a0169c4a1668221429e8a998c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/asphalt_02/asphalt_02_ao_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_ao_2k.jpg",
+  "sha256": "5fe1737cbbcd55f2fec3632d6170762e5733f24bbc7a7816afb22a23c710b11f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/asphalt_02/asphalt_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_02/asphalt_02_arm_2k.jpg",
+  "sha256": "ed70e88640e4ed51cf1c3e57cb20db26983599b20b867c2526439e3a2c849fea",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+  "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg",
+  "sha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/concrete_pavement_02/concrete_pavement_02_rough_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_rough_2k.jpg",
+  "sha256": "788dcdd015bafdf8759b83294628dc6cce464a5d38bc98e8f4458373941f8bc7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/concrete_pavement_02/concrete_pavement_02_ao_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_ao_2k.jpg",
+  "sha256": "b7e90bb77056bb4ffbe1b082b49862068d6a062f607e24585ed249d3ca92e598",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg",
+  "sha256": "31db270fb5f33732bd2099086c292f30d891485cb18505a0780f93812e608f24",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/coast_sand_01/coast_sand_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg",
+  "sha256": "e1c37ea8b4282fda612b0584d864ca4eef2da28c2fa9f3930cad9209414eb979",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
+  "sha256": "e5b1430c751727c8ab0332adfd8960c48342936146de258aa9b7736630cdbb62",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/coast_sand_01/coast_sand_01_rough_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_rough_2k.jpg",
+  "sha256": "93caeb7332d1593702d97a59040ce178a27c9d705b30c55413e0d2507e09a762",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/coast_sand_01/coast_sand_01_ao_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_ao_2k.jpg",
+  "sha256": "23b8d335931871b04ebe5c2a77b62ecb14a169058d784ff86426d57c5e6bb9cc",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/textures/coast_sand_01/coast_sand_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_arm_2k.jpg",
+  "sha256": "0e1cc154bc6163f1f7f48aa4839876f6cae84b5b53f9ac3c2bf4c54057373e00",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/street_lamp_01/street_lamp_01_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/street_lamp_01/street_lamp_01_2k.gltf",
+  "sha256": "d4f1c69cc433a5ee4b51035d6df3a0f1aaa2584ca6305bd2c02c93505e707f3e",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/street_lamp_01/textures/street_lamp_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/street_lamp_01/street_lamp_01_nor_gl_2k.jpg",
+  "sha256": "b63b40563939f3f1b2bb2bd45525f184c9d71d124020414d2f6dd0e8671e7611",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/street_lamp_01/textures/street_lamp_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/street_lamp_01/street_lamp_01_diff_2k.jpg",
+  "sha256": "c50a25bb68902c9e5909160924f615b4c58f31600e175c6aa976cc7b623ce41c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/street_lamp_01/textures/street_lamp_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/street_lamp_01/street_lamp_01_arm_2k.jpg",
+  "sha256": "dadbbf2c75473587e6023d3555f81ea4fcb899976405c61aada539c6078e24e2",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/street_lamp_01/street_lamp_01.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/street_lamp_01/street_lamp_01.bin",
+  "sha256": "c283db9b6d95835d9e8fc1692829acadcb21a0623b2daaa7231cec1440488401",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/fire_hydrant_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fire_hydrant/fire_hydrant_2k.gltf",
+  "sha256": "f0155cab93de9dd289a75d7fe3624008c344d69b99d1e18ed3212ad682556c42",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_aged_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_aged_nor_gl_2k.jpg",
+  "sha256": "b27858fb50356fd5bd1b76350a1ea689b5e570c5f04a641bab7b25d16ce695cf",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/fire_hydrant.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fire_hydrant/fire_hydrant.bin",
+  "sha256": "a3c7ed023bc4aff190902764326e7f83ae1a108f6bac2a1b637c38a8e03eb516",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_arm_2k.jpg",
+  "sha256": "9422e07195a865958594ba65d9446f284a5032b07cfc4fe766486d3a69f934d3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_diff_2k.jpg",
+  "sha256": "d7d3181b80ccf18e60614b21104e39218e8483d2c999c7d96867deba2f13bb38",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_nor_gl_2k.jpg",
+  "sha256": "2edf5b7ac369f5657db079bf6913e1b971136e8218bd1c7ace12a3d77263896d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_aged_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_aged_arm_2k.jpg",
+  "sha256": "edcc286284098e20d6f29215f05efb11658a71d7ed5664c8680a747c3721f329",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/fire_hydrant/textures/fire_hydrant_aged_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fire_hydrant/fire_hydrant_aged_diff_2k.jpg",
+  "sha256": "02cc548f6c88a7c0c2062cb201ba542fa33e9f836c602bac69405e848ff232c3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier/concrete_road_barrier_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/concrete_road_barrier/concrete_road_barrier_2k.gltf",
+  "sha256": "9189168735eaf2e91a7d8b9d250f4644f984bf5353a2cc844f8ccef270d743dd",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier/textures/concrete_road_barrier_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier/concrete_road_barrier_arm_2k.jpg",
+  "sha256": "8c17f77897138a5ee0f80d0b5d194fd00554371e33b9f62f6d7b6a4e640094d6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier/textures/concrete_road_barrier_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier/concrete_road_barrier_diff_2k.jpg",
+  "sha256": "51832691e0769a04246b61222e5df1ce7dc22e9c7162f786a314409ac76d643c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier/textures/concrete_road_barrier_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier/concrete_road_barrier_nor_gl_2k.jpg",
+  "sha256": "8e48a287ae58a53030635c585d57a2da72660531a907a8e6cd04836bc60bf3a3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier/concrete_road_barrier.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/concrete_road_barrier/concrete_road_barrier.bin",
+  "sha256": "64a4f9bc6e4af64d714a252c3c13428c430a60569deba3d52ca6b7dd3aa70d8c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier_02/concrete_road_barrier_02_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/concrete_road_barrier_02/concrete_road_barrier_02_2k.gltf",
+  "sha256": "29cc9f5580f4d6413f88ce304bab27253bb6bb5eb5ab94f2026364390e254f11",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier_02/concrete_road_barrier_02.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/concrete_road_barrier_02/concrete_road_barrier_02.bin",
+  "sha256": "254ee05467733e224e127dc76e019e5b5211c0da4248fa3fc75117ec005d7c90",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_diff_2k.jpg",
+  "sha256": "ca2e3ea67558887b80d113d6b5414f12a37967d4a868600ab23b118acaff11ba",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_arm_2k.jpg",
+  "sha256": "4d479e15c0ad5e02df48b999b691e17aabf4ebd55b599e571163a2b3b834379e",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_nor_gl_2k.jpg",
+  "sha256": "57a9d9448612f0e904964e7c9e01681adb2c3565cf3e47ed60cc152ab7df3b2b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/utility_box_01/utility_box_01_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/utility_box_01/utility_box_01_2k.gltf",
+  "sha256": "ab862315afc5b8d0a8070e4f5932cae042c20328b017b6e2a3fbd0169a2404c6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/utility_box_01/textures/utility_box_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/utility_box_01/utility_box_01_nor_gl_2k.jpg",
+  "sha256": "e97b9f34d7b00e697c9de9a47630a54fa089f68b1e0f1d2ef4b6c39f7f241bcd",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/utility_box_01/utility_box_01.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/utility_box_01/utility_box_01.bin",
+  "sha256": "e4249eb754d7802154eed36bb12070dc24c90fc331f355d60ef7570d61fc0f5c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/utility_box_01/textures/utility_box_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/utility_box_01/utility_box_01_arm_2k.jpg",
+  "sha256": "47631004401c1deb7927bf731d0e5eacead056e8fe1beb5906d21db10b1fb88b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/utility_box_01/textures/utility_box_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/utility_box_01/utility_box_01_diff_2k.jpg",
+  "sha256": "c0b5560ef0bc650139232edb5ae489012eb58bb1d0dfd4b1fde3ad737e11dc56",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/water_manhole_cover/water_manhole_cover_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/water_manhole_cover/water_manhole_cover_2k.gltf",
+  "sha256": "43fefd4fedda1ce67f5571f4e02fb78852583daa43c5de92fd9cb56c870a2ad1",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/water_manhole_cover/textures/water_manhole_cover_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/water_manhole_cover/water_manhole_cover_nor_gl_2k.jpg",
+  "sha256": "abdfc1f149e31989b9a29dd7d812e4751ec7fe7593a71213db8774c12b65814b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/water_manhole_cover/water_manhole_cover.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/water_manhole_cover/water_manhole_cover.bin",
+  "sha256": "ada713d1f6f879164d3475e2ee18d69b4c4ecc8f100126e3921b7b3ea42c9267",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/water_manhole_cover/textures/water_manhole_cover_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/water_manhole_cover/water_manhole_cover_diff_2k.jpg",
+  "sha256": "f3038b11493dd09626e7b1e34c8eb72a8f594d77d9084d06d67bef34a35a8371",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/water_manhole_cover/textures/water_manhole_cover_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/water_manhole_cover/water_manhole_cover_arm_2k.jpg",
+  "sha256": "e58a4c473f0233d6c41c71d5a0b7b5d616160432d5fe299f071a1351b3640a15",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/modular_wooden_pier_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_wooden_pier/modular_wooden_pier_2k.gltf",
+  "sha256": "1bbfe5ce034790db55cdeef51f9ca015ea506913a4ca52dfc630a76bfcc6bc0a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/modular_wooden_pier.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_wooden_pier/modular_wooden_pier.bin",
+  "sha256": "6ec10b84aaaa02800b095850fc92cf850632e5becd76698dc6609f40f05e1b60",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_planks_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_planks_arm_2k.jpg",
+  "sha256": "2b1141c77052449c1da01e60951211a79fb8c4553f7cc9349894e9d3c996cec0",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_planks_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_planks_nor_gl_2k.jpg",
+  "sha256": "ac17e902940037d13508b0763cb5f07a267117ff6ae74197b9883d70665d914d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_planks_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_planks_diff_2k.jpg",
+  "sha256": "2c7249c008b19732634c86e9dfd4759fac04ff8c69e0d7c4c6518881398a83ff",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_poles_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_poles_arm_2k.jpg",
+  "sha256": "4bf16be51286362ff725cd34b25f125d7c16ece3ac4aa29752f345226437c8fa",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_poles_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_poles_nor_gl_2k.jpg",
+  "sha256": "ae83a82f0666a47dacdc6a1477a162367317ec448bfe9e5f1ddef0514c29846f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/props/modular_wooden_pier/textures/modular_wooden_pier_poles_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_wooden_pier/modular_wooden_pier_poles_diff_2k.jpg",
+  "sha256": "002fdfbba4149d918daa1f7109f2602d0c0737434c08f09beebc4347ebf97dd9",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/modular_urban_apartments_facade_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_2k.gltf",
+  "sha256": "ce1ef4af29b37ca558ca05c29f0b1cc65d5a51dd66627f9d979b5ffc948b5333",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_arm_2k.jpg",
+  "sha256": "c34c3eb081a60a8d5daacc217bdca889c945225be79b272135abd08fb6b8aa85",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_diff_2k.jpg",
+  "sha256": "9fa34f2f5c1c421f700b16bd21e143d34c0b5e65423b8d7b5203d2b8761594e4",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_diff_2k.jpg",
+  "sha256": "56189b59a07675924e8c82d2aa963f861c60191fef337e29cca8f09b47767f72",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_nor_gl_2k.jpg",
+  "sha256": "eef1cf6efafd3cb92a23d382d09db5817f51dd3f1c09b5785e192bf4561e70c5",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_diff_2k.jpg",
+  "sha256": "6446a76c4b45a88101f2ba14723ca53f5f2269721249461fcff4c666914b626a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg",
+  "sha256": "582ac0de84d07e45d467ac898d2c14492db2258d06fbeba65644c25a346564ec",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_arm_2k.jpg",
+  "sha256": "0658b150074321691cdd81e04d0c42966034f45f4c74b501ec497a29c4144375",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_arm_2k.jpg",
+  "sha256": "bab306cc2a40a9f699e5c33fd97e0f3a4ac1817e71afa47518861fb452011e86",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_diff_2k.jpg",
+  "sha256": "0fe0a7ef75c49a7f4f16699b6bfe99f8455f384aefe256d5d0f568fd730c4a26",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_nor_gl_2k.jpg",
+  "sha256": "cecff1160db9801e7c7d7eb2be4cae63cc883f8e1af9e496a0025a0776610813",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_nor_gl_2k.jpg",
+  "sha256": "8c3cfb763c1343eed3082ba5f256f9d9c80775f6199aca9dc6434843e7b7a9dd",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_arm_2k.jpg",
+  "sha256": "8573bb7a15e809f635aa71fb0348355f93195394f1788bf05ea68ca4daa2e887",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+  "sha256": "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/modular_factory_facade_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_factory_facade/modular_factory_facade_2k.gltf",
+  "sha256": "f659bc368b07878202dbacca63bc60c8150bb61a3ede4869b540864e4dcb1e48",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_trim_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_trim_01_diff_2k.jpg",
+  "sha256": "bc4e041d46829466f8a7cb45b2b84f26e6cd7a41464b89590423d7ba65075c6d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_brick_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_brick_nor_gl_2k.jpg",
+  "sha256": "a31341b4b1329bb2c27ce74da866aa56b359a5a60fcddbc6cd5be0029e410611",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_doors_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_doors_nor_gl_2k.jpg",
+  "sha256": "4c885d8170310e9b26c80780458eee000dcb67ea057cb14b782d10e835b2a698",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_garage_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_garage_nor_gl_2k.jpg",
+  "sha256": "d42a8cbcffe9a08d4fea5d12dbac82da0622efa49ad083361eead5b94927a086",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_trim_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_trim_01_arm_2k.jpg",
+  "sha256": "3c70a0bb5e9f4d46183bebe5494d7665a775ea13c428af0dcea2fc29c950d48f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_garage_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_garage_diff_2k.jpg",
+  "sha256": "83722741c6bbdfafd285b6f5d0a2913c133d91b11705fb684d526a6695da0537",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_trim_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_trim_01_nor_gl_2k.jpg",
+  "sha256": "1f43fa78247a60f4f06096c95df26b95b94727167e917a18962963b2993eb650",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_brick_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_brick_arm_2k.jpg",
+  "sha256": "dc313e13bd12687bd8827b5e439c1ea2b56fbc883d935f26132b44781a21be14",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_windows_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_windows_nor_gl_2k.jpg",
+  "sha256": "7d66b69bf4715555085b1d3c0f95fc2e28f325d8a1ab7a68d1078dca7db7ab04",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_garage_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_garage_arm_2k.jpg",
+  "sha256": "0efc9b69568cf6b13bb22256edf8bec347fbc0ac5496d5736c8dc3eb69e800dd",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_windows_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_windows_diff_2k.jpg",
+  "sha256": "2ca66aa0a753ab7fb6dcf605ec64a90fe116d6271719b20ee1a2069b568d2edd",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_doors_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_doors_arm_2k.jpg",
+  "sha256": "07af095d6ecb4966ec029968ff7b0d111de8b2e1910bbea168dc9c958a4da3d1",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_windows_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_windows_arm_2k.jpg",
+  "sha256": "963ececefba6c4a104a32258e611f250ea1f715fba747f7a0a640b7e4603f1b6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_doors_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_doors_diff_2k.jpg",
+  "sha256": "1189acbe5ed4ecaccda9ec40f0a4a4a454016a22dbab0f18d3bdb61a01d9821a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/modular_factory_facade.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_factory_facade/modular_factory_facade.bin",
+  "sha256": "12702fb065a838695e0621e1aac3947af92d32c439fb965c8b0563ad691fed70",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_factory_facade/textures/modular_factory_facade_brick_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_factory_facade/modular_factory_facade_brick_diff_2k.jpg",
+  "sha256": "02204a7971f406dcd2b6e1e3bc90e5656c5749a4417cfd5977dc7dfa5042a5d4",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/modular_fire_escape_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_fire_escape/modular_fire_escape_2k.gltf",
+  "sha256": "f928224d622e2e518ae917ab92fcef341693a2c32a839f6c814b1f8dff531133",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/modular_fire_escape.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fire_escape/modular_fire_escape.bin",
+  "sha256": "5173033f47b33cbfe47fb38fb18ad99e6d78070ab7e1faf6fcc5a002afe98728",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_diff_2k.jpg",
+  "sha256": "6890195b554f7d3bc9caa098be30673b7c21d08af8ce49f8379d93e56dd3438a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_nor_gl_2k.jpg",
+  "sha256": "967001955d1a3049ac90e26c87920199c281e709749961bb83838fa0e7cf4614",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_02_nor_gl_2k.jpg",
+  "sha256": "8277e70a2695b237c168a332831a1fe0daadb4f9ba300988873e4eb421c9ae04",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_arm_2k.jpg",
+  "sha256": "afabe05d73d27cb7079f9acf8bf05ba21460dd92ecea7b6eca4d2b395644b8e6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_02_diff_2k.jpg",
+  "sha256": "f2dfa6154feec86d2eb9e72a16695614ffa337487af65007915f71e45d703e86",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/modular_fire_escape/textures/modular_fire_escape_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_02_arm_2k.jpg",
+  "sha256": "ec1916947900e19706fa06935b9f4ce8f837cf392e01e758b28a60ba1c586770",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/rollershutter_door_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+  "sha256": "2e577ec6e0cd3535a49039f3ce5dd50e5358fe7475d77b64104a1addb886a673",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/rollershutter_door.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rollershutter_door/rollershutter_door.bin",
+  "sha256": "155cd44e199d4edd19769503c7ed22b0b4007869166d0193a7e2d5e3134dc38d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/textures/rollershutter_door_graffiti_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_graffiti_diff_2k.jpg",
+  "sha256": "1639d5c3a620d8557195168900c4e5bdbcea80a047e2f637b4ca072c139b59d3",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/textures/rollershutter_door_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_diff_2k.jpg",
+  "sha256": "1e7c6f6caf3d3cdcdcb3c7ae589ee536cf015c2fc6acfa34a2a08d3f9902dda4",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/textures/rollershutter_door_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_nor_gl_2k.jpg",
+  "sha256": "77ad1ba5b657f0d76422dd820eb32301059f00c27087d172d451338d3b6791bc",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/facades/rollershutter_door/textures/rollershutter_door_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_arm_2k.jpg",
+  "sha256": "10bdbc409d48981b3acb6616303c0479d10243cedb1890ef8dbe8e1d36afde18",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/island_tree_01_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/island_tree_01/island_tree_01_2k.gltf",
+  "sha256": "6024cf385e9e0add29030925f8b891de264b813948f1cb9fb95633e256f50dc7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_nor_gl_2k.jpg",
+  "sha256": "d93014f038fc2dfab942ec89cfc1679345bad2a279a0be63fbe58ef0817900b5",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_diff_2k.jpg",
+  "sha256": "08df798e0cadae17359d480bfda1dba59f757a7b1d03e288d3360c289dd28f78",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_arm_2k.jpg",
+  "sha256": "c9754d0a62cb6d97eb9bf0f82effbdd81cfba613ba451a27054438e2eba8188f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_leaves_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_leaves_nor_gl_2k.jpg",
+  "sha256": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_leaves_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_leaves_diff_2k.jpg",
+  "sha256": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_leaves_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_leaves_arm_2k.jpg",
+  "sha256": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_branches_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_branches_nor_gl_2k.jpg",
+  "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_branches_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_branches_diff_2k.jpg",
+  "sha256": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/textures/island_tree_01_branches_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_branches_arm_2k.jpg",
+  "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_01/island_tree_01.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/island_tree_01/island_tree_01.bin",
+  "sha256": "1faa817b46e24ed6fc90d3ec72188a0dc5ac75e82c89b3dd3c5fdaecf7cc005c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/island_tree_02_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/island_tree_02/island_tree_02_2k.gltf",
+  "sha256": "134b85d69f89fa6ad84555999ea02ae28ddf4713d4672e18e03d5917fd43ae62",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_nor_gl_2k.jpg",
+  "sha256": "3b088058cd9c8759f1ee223fad90f860257f574ae2ba7401cd4982c687b853cf",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_diff_2k.jpg",
+  "sha256": "2ca2706adc5bde6bc46fa4a4680041a1797cf6684a31629259559935a97e0057",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_arm_2k.jpg",
+  "sha256": "89e20810f614231578314846acff92821249f4124f4aa6e2f630df45d7acb6b2",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_leaves_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_leaves_nor_gl_2k.jpg",
+  "sha256": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_leaves_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_leaves_diff_2k.jpg",
+  "sha256": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_leaves_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_leaves_arm_2k.jpg",
+  "sha256": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_branches_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_branches_nor_gl_2k.jpg",
+  "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_branches_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_branches_diff_2k.jpg",
+  "sha256": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/textures/island_tree_02_branches_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_branches_arm_2k.jpg",
+  "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_02/island_tree_02.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/island_tree_02/island_tree_02.bin",
+  "sha256": "427d69ccc1ea12d1fb9c6af89691563b4a097f39a6f34c15be6e45ef5e5fd4ce",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/island_tree_03_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/island_tree_03/island_tree_03_2k.gltf",
+  "sha256": "7c61eb6b7a019386c3de1fdf35c33e01a356b8f0bf475591bf96eaa8f0b58c30",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_nor_gl_2k.jpg",
+  "sha256": "03336e479c80e51d06ecf8e17cc976f457d21eef66608968b690977ad8e56f5d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_diff_2k.jpg",
+  "sha256": "92a39dc4c4add8c22c296d7383bfa8376c7db93be04d246e5788ccb30f8bb131",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_arm_2k.jpg",
+  "sha256": "42e37475c83dc7dc8edd5e5ee2f9439dc3ad20407069da873456fc5e02f46d95",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_leaves_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_leaves_nor_gl_2k.jpg",
+  "sha256": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_leaves_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_leaves_diff_2k.jpg",
+  "sha256": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_leaves_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_leaves_arm_2k.jpg",
+  "sha256": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_branches_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_branches_nor_gl_2k.jpg",
+  "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_branches_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_branches_diff_2k.jpg",
+  "sha256": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/textures/island_tree_03_branches_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_03/island_tree_03_branches_arm_2k.jpg",
+  "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/island_tree_03/island_tree_03.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/island_tree_03/island_tree_03.bin",
+  "sha256": "ac0631f236502155307ac0320b53201a0d3bab6348699ad9edd3172322aaf08b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/jacaranda_tree_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/jacaranda_tree/jacaranda_tree_2k.gltf",
+  "sha256": "5c98732eae5a139f3883eca22766c7a523f37c2629cea1d74fd16e43cbf8a472",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_branches_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_nor_gl_2k.jpg",
+  "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_branches_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_diff_2k.jpg",
+  "sha256": "0c558fe09ce7e74e211ed181607be323f299724caf131af8605cc91b11335b66",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_branches_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_branches_arm_2k.jpg",
+  "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_trunk_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_nor_gl_2k.jpg",
+  "sha256": "bb7b2c4914c139bc61c9ac5e0e1fd1c4b38f781351ead433a1e93dd886c732d6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_trunk_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_diff_2k.jpg",
+  "sha256": "d3ab4fd9f3d6237a4e7c3d2b7ac0fde9f34a8d09c3aee443c0a3e1a033ce7d96",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_trunk_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_trunk_arm_2k.jpg",
+  "sha256": "c98dfe0951bcc1fe40ecbf12bf893c3d6bd37fd06c2d450ebc6f9be6239e2b62",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_leaves_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_nor_gl_2k.jpg",
+  "sha256": "b5515c611ae7faa6245a0f1a056d50905118366e7ebf1aacb9e220160c7b989f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_leaves_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_diff_2k.jpg",
+  "sha256": "8915643cdd8b4eb8abb3020bc3a3c2c239daccee0d4adbe3194935439f693d8e",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/textures/jacaranda_tree_leaves_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/jacaranda_tree/jacaranda_tree_leaves_arm_2k.jpg",
+  "sha256": "f3847a854562c8ac49d2d35ac8b08ca4d20c879c0f38bf25d414f777a0afe729",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/jacaranda_tree/jacaranda_tree.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/jacaranda_tree/jacaranda_tree.bin",
+  "sha256": "4310d1e25db8ac63d6d345afc8154a1df7e85b301dfad228be66d85d6c52bbfc",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/coast_rocks_01/coast_rocks_01_2k.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/coast_rocks_01/coast_rocks_01_2k.gltf",
+  "sha256": "9e75ec94594ce0a2e7625ed4339e2f2b35da192eb41630c59aaa8ccaa9e49240",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/coast_rocks_01/coast_rocks_01.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coast_rocks_01/coast_rocks_01.bin",
+  "sha256": "3d1c33b18fdcf0efebab46526e94d17efccbc3c9a06dc14b89b04b93109fa3d2",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/coast_rocks_01/textures/coast_rocks_01_diff_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coast_rocks_01/coast_rocks_01_diff_2k.jpg",
+  "sha256": "6c0f25720f0fa2142a569b5516a3539cd2cb3f02dc2312b3c1d2a9ae156d42fc",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/coast_rocks_01/textures/coast_rocks_01_arm_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coast_rocks_01/coast_rocks_01_arm_2k.jpg",
+  "sha256": "3bccfb7e593a7944b1a3564170206765a98f0669a78ba9167b483fb3a6b109f0",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/nature/coast_rocks_01/textures/coast_rocks_01_nor_gl_2k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coast_rocks_01/coast_rocks_01_nor_gl_2k.jpg",
+  "sha256": "eb65a0b9f916825538471777f12c42ce20fd3fe59849d582d1557ea410e66dae",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/vehicles/CarConcept.glb",
+  "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb",
+  "sha256": "c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b",
+  "license": "CC-BY-4.0"
+ },
+ {
+  "file": "assets/models/vehicles/vehicle-truck-yellow.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/vehicle-truck-yellow.glb",
+  "sha256": "1ebd83174eab6d2fdf69eb5d8e32bd06a23a86d9edc4fe915a4160430a7c36a5",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/vehicles/vehicle-truck-green.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/vehicle-truck-green.glb",
+  "sha256": "df362d027a09b19395be0e96abd7cc2dc54608dfb920b592e64357b589f9fcd6",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/vehicles/vehicle-truck-purple.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/vehicle-truck-purple.glb",
+  "sha256": "03e32f5abcbbd03da3591f42fdaae2cf7d27ed379df7ce0d1f233bea02998565",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/vehicles/vehicle-truck-red.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/vehicle-truck-red.glb",
+  "sha256": "eca99bd9ab0a2b02125f915e65d1ec8f1c5a93be7c6d4840efdac6633f47772c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/audio/vehicles/engine.ogg",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/audio/engine.ogg",
+  "sha256": "6d665dfc961e2d522c866bdcf12fc0ac56c885c0c7117e830df84ba8eecd655c",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/audio/vehicles/skid.ogg",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/audio/skid.ogg",
+  "sha256": "e62a42c0a4af29ed69b37cfc80d088a6808c59f8f725285ebcc3f409267965a0",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/audio/vehicles/impact.ogg",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/audio/impact.ogg",
+  "sha256": "964c5fcfb91e7710e2af25c2243c8b7160756b223b0984bacc9eb25bfeea057b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/vfx/smoke.png",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/sprites/smoke.png",
+  "sha256": "371590cb06875916ee1ab783217a2b8680ef792fbc358937e917afdfa413a1f1",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/road-straight.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/road-straight.glb",
+  "sha256": "008a6305de778439d1a99be78a3e0945c72a9bc9cc0bade1b51a666d5db01d0b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/road-straight-lightposts.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/road-straight-lightposts.glb",
+  "sha256": "fc5340621fefdd43ab0bbf4bdaa41de9822dc545ce787fbfd92b75ce85d51e62",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/road-corner.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/road-corner.glb",
+  "sha256": "85aec60d66c5084bb658274a1468139a5def1e9e9575c01286ed6c2069916789",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/road-intersection.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/road-intersection.glb",
+  "sha256": "0212ffe9945b933535503372855c54dee20d54ddfc07e1c72963e67558a14183",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/road-split.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/road-split.glb",
+  "sha256": "31bf582953db8315edfade4ba49d81145a78bda9757b6442dc417e14cc84b5ff",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/pavement.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/pavement.glb",
+  "sha256": "60152776325d436761a13eb0c2ec9368b393bc82cf754b63cab810d79639ade9",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/building-small-a.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/building-small-a.glb",
+  "sha256": "22ce989013bd16b1732e81798e343cf85f947e92b6c93825b18131feded48e07",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/building-small-b.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/building-small-b.glb",
+  "sha256": "0bc8459045975158524753d6b648ff77e5f91fe8c033bc4886930b6d55543a2b",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/building-small-c.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/building-small-c.glb",
+  "sha256": "3ea0f46fbed4e0acba7fda365cd968b3f23a6e02b9fee79dd54c99c42ffadf2f",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/building-small-d.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/building-small-d.glb",
+  "sha256": "0ab476fbd7956cea52e590a8e68e351ce2f6fc04df158aa3f5a76b7744bf37a0",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/building-garage.glb",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/building-garage.glb",
+  "sha256": "7373b558fc9b1e27e60b60ca1ce53000af7e132d7304eeb6d49b47528a3b6806",
+  "license": "CC0"
+ },
+ {
+  "file": "assets/models/city/kenney/Textures/colormap.png",
+  "url": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-City-Builder/main/models/Textures/colormap.png",
+  "sha256": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3",
+  "license": "CC0"
+ }
+]

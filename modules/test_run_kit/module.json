@@ -1,0 +1,1 @@
+{"id": "test_run_kit", "name": "test_run_kit", "version": "1.0.0", "entry_script": "res://modules/test_run_kit/test_run_kit_module.gd", "enabled_by_default": true, "dependencies": []}

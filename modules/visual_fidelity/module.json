@@ -1,0 +1,39 @@
+{
+  "id": "visual_fidelity",
+  "name": "visual_fidelity",
+  "version": "1.8.0",
+  "entry_script": "res://modules/visual_fidelity/visual_fidelity_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "short_code": "vfx",
+  "show_in_launcher": false,
+  "input_actions": {
+    "vfx_compare": "F11",
+    "vfx_headlights": "H",
+    "vfx_scale_down": "BracketLeft",
+    "vfx_scale_up": "BracketRight"
+  },
+  "settings": {
+    "look": "neo_noir_dusk",
+    "default_preset": "auto",
+    "default_weather": "after_rain",
+    "override_sun": true,
+    "follow_time_of_day": false,
+    "high_sdfgi": true,
+    "distance_cull": true,
+    "trim_sun_shadows": true,
+    "adaptive_guard": true,
+    "adaptive_min_fps": 55.0,
+    "vehicle_forward_axis": "-z",
+    "vehicle_groups": [
+      "drivable_vehicle",
+      "enterable_vehicle",
+      "player_vehicle",
+      "traffic_vehicle",
+      "vfx_vehicle"
+    ],
+    "upgrade_budget_usec": 1500,
+    "show_status_toast": true,
+    "log_hitches": true
+  }
+}

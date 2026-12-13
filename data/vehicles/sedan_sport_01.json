@@ -1,0 +1,16 @@
+{
+  "vehicle_id": "sedan_sport_01",
+  "display_name": "Vanguard GT-S",
+  "class": "sport",
+  "mass_kg": 1520.0,
+  "max_speed_mps": 62.0,
+  "engine_force_n": 6800.0,
+  "brake_force_n": 9200.0,
+  "max_steer_deg": 34.0,
+  "grip_lateral": 1.45,
+  "camera_distance_m": 6.2,
+  "seat_offsets": {
+    "driver": [-0.45, 0.95, 0.15],
+    "passenger_front": [0.45, 0.95, 0.15]
+  }
+}

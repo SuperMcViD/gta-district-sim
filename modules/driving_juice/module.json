@@ -1,0 +1,1 @@
+{"id": "driving_juice", "name": "driving_juice", "version": "1.0.0", "entry_script": "res://modules/driving_juice/driving_juice_module.gd", "enabled_by_default": true, "dependencies": []}

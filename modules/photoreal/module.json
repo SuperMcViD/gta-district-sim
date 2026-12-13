@@ -1,0 +1,14 @@
+{
+  "id": "photoreal",
+  "name": "photoreal",
+  "version": "0.1.1",
+  "entry_script": "res://modules/photoreal/photoreal_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["visual_fidelity"],
+  "short_code": "pr",
+  "show_in_launcher": false,
+  "input_actions": {
+    "photoreal_toggle": "F10",
+    "photoreal_cycle_look": "Shift+F10"
+  }
+}

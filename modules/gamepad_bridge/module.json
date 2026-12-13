@@ -1,0 +1,1 @@
+{"id": "gamepad_bridge", "name": "gamepad_bridge", "version": "1.0.0", "entry_script": "res://modules/gamepad_bridge/gamepad_bridge_module.gd", "enabled_by_default": true, "dependencies": []}

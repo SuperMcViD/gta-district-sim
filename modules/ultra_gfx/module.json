@@ -1,0 +1,7 @@
+{
+  "id": "ultra_gfx",
+  "name": "Ultra Graphics & PBR Polish",
+  "version": "1.0.0",
+  "description": "Apple M4 Forward+ graphics optimizer: 4K 4-split soft PSSM shadows, high-quality SSAO/SSIL/SSR/bicubic glow/debanding, 16x anisotropy, 512 sky radiance, box-projected local ReflectionProbes, automotive clearcoat PBR, foliage translucency, 2K concrete normal detail on flat slabs, subtle far DOF, and flush vehicle light quads. Toggle with F8.",
+  "entry": "ultra_gfx_module.gd"
+}

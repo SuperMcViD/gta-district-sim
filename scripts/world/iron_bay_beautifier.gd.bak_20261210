@@ -1,0 +1,991 @@
+extends Node3D
+
+const ASSET_HDRI_SUNSET := "res://assets/hdri/belfast_sunset_puresky_2k.hdr"
+const ASSET_HDRI_DUSK := "res://assets/hdri/industrial_sunset_02_puresky_2k.hdr"
+const ASSET_CAR_CONCEPT := "res://assets/models/vehicles/CarConcept.glb"
+const ASSET_TRUCKS := [
+	"res://assets/models/vehicles/vehicle-truck-red.glb",
+	"res://assets/models/vehicles/vehicle-truck-yellow.glb",
+	"res://assets/models/vehicles/vehicle-truck-green.glb",
+	"res://assets/models/vehicles/vehicle-truck-purple.glb",
+]
+
+var _world_env: WorldEnvironment
+var _sun: DirectionalLight3D
+var _is_dusk: bool = false
+var _dusk_lights: Array[OmniLight3D] = []
+var _lanes: Array[Path3D] = []
+var _traffic_cars: Array[TrafficCar] = []
+var _peds: Array[PedestrianAgent] = []
+var _rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	_rng.seed = 20261211
+	_setup_environment_and_sun()
+	_setup_quality_manager()
+	_build_ocean_and_beach()
+	_build_city_grid_and_coast_road()
+	_build_buildings_and_facades()
+	_build_street_props_and_nature()
+	_build_marina_pier()
+	_upgrade_hero_vehicles()
+	_upgrade_player_visual()
+	_setup_camera_rig()
+	_build_lane_network_and_signals()
+	_spawn_real_traffic()
+	_spawn_real_pedestrians()
+	call_deferred("_silence_legacy_ambient_pools")
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey:
+		var ek: InputEventKey = e as InputEventKey
+		if ek.pressed and not ek.echo and ek.keycode == KEY_L:
+			_is_dusk = not _is_dusk
+			_apply_lighting_preset(_is_dusk)
+
+func _silence_legacy_ambient_pools() -> void:
+	var root: Node = get_tree().current_scene
+	if root == null:
+		return
+	var legacy: Node = root.find_child("AmbientPools", true, false)
+	if legacy:
+		legacy.set_process(false)
+		legacy.set_physics_process(false)
+		if legacy is Node3D:
+			(legacy as Node3D).visible = false
+		for child in legacy.get_children():
+			child.set_process(false)
+			child.set_physics_process(false)
+			if child is Node3D:
+				(child as Node3D).visible = false
+	var mod_reg: Node = get_node_or_null("/root/ModuleRegistry")
+	if mod_reg and mod_reg.has_method("get_module"):
+		var smod: Variant = mod_reg.call("get_module", "sandbox_scalability")
+		if smod is Node:
+			(smod as Node).set_process(false)
+			(smod as Node).set_physics_process(false)
+
+func _setup_environment_and_sun() -> void:
+	var root: Node = get_parent()
+	_world_env = root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if _world_env == null:
+		_world_env = WorldEnvironment.new()
+		_world_env.name = "WorldEnvironment"
+		add_child(_world_env)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	if ResourceLoader.exists(ASSET_HDRI_SUNSET):
+		var pm := PanoramaSkyMaterial.new()
+		pm.panorama = load(ASSET_HDRI_SUNSET) as Texture2D
+		pm.energy_multiplier = 1.0
+		sky.sky_material = pm
+	else:
+		var psm := ProceduralSkyMaterial.new()
+		psm.sky_top_color = Color(0.18, 0.34, 0.62)
+		psm.sky_horizon_color = Color(0.95, 0.56, 0.36)
+		sky.sky_material = psm
+	env.sky = sky
+	env.sky_rotation = Vector3(0.0, deg_to_rad(-115.0), 0.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.2
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 1.5
+	env.ssr_enabled = true
+	env.ssr_max_steps = 64
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+	env.fog_enabled = true
+	env.fog_density = 0.0012
+	env.fog_sky_affect = 0.3
+	env.fog_aerial_perspective = 0.6
+	env.volumetric_fog_density = 0.008
+	_world_env.environment = env
+
+	_sun = root.find_child("DirectionalLight3D", true, false) as DirectionalLight3D
+	if _sun == null:
+		_sun = DirectionalLight3D.new()
+		_sun.name = "SunLight"
+		add_child(_sun)
+	_sun.rotation_degrees = Vector3(-16.0, -115.0, 0.0)
+	_sun.light_color = Color(1.0, 0.82, 0.62)
+	_sun.light_energy = 1.4
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = 220.0
+	_sun.shadow_blur = 1.0
+
+func _apply_lighting_preset(dusk: bool) -> void:
+	if _world_env == null or _world_env.environment == null:
+		return
+	var env: Environment = _world_env.environment
+	var target_hdri: String = ASSET_HDRI_DUSK if dusk else ASSET_HDRI_SUNSET
+	if ResourceLoader.exists(target_hdri) and env.sky and env.sky.sky_material is PanoramaSkyMaterial:
+		(env.sky.sky_material as PanoramaSkyMaterial).panorama = load(target_hdri) as Texture2D
+	if _sun:
+		_sun.light_energy = 0.4 if dusk else 1.4
+		_sun.light_color = Color(0.95, 0.52, 0.38) if dusk else Color(1.0, 0.82, 0.62)
+	for lamp in _dusk_lights:
+		lamp.light_energy = 2.2 if dusk else 0.0
+
+func _setup_quality_manager() -> void:
+	var qm := GraphicsQualityManager.new()
+	qm.name = "GraphicsQualityManager"
+	qm.world_env = _world_env
+	qm.sun = _sun
+	add_child(qm)
+
+func _make_noise_normal(freq: float) -> NoiseTexture2D:
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	nt.as_normal_map = true
+	nt.bump_strength = 6.0
+	var fn := FastNoiseLite.new()
+	fn.frequency = freq
+	nt.noise = fn
+	return nt
+
+func _make_puddle_noise() -> NoiseTexture2D:
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.03
+	nt.noise = fn
+	return nt
+
+func _make_wet_surface_mat(tex_id: String, wetness: float, uv_scale: float) -> Material:
+	var sh_path := "res://shaders/iron_bay_road.gdshader"
+	var diff_p := "res://assets/textures/%s/%s_diff_2k.jpg" % [tex_id, tex_id]
+	var nor_p := "res://assets/textures/%s/%s_nor_gl_2k.jpg" % [tex_id, tex_id]
+	var arm_p := "res://assets/textures/%s/%s_arm_2k.jpg" % [tex_id, tex_id]
+	if ResourceLoader.exists(sh_path) and ResourceLoader.exists(diff_p):
+		var sm := ShaderMaterial.new()
+		sm.shader = load(sh_path) as Shader
+		sm.set_shader_parameter("albedo_tex", load(diff_p))
+		if ResourceLoader.exists(nor_p):
+			sm.set_shader_parameter("normal_tex", load(nor_p))
+		if ResourceLoader.exists(arm_p):
+			sm.set_shader_parameter("arm_tex", load(arm_p))
+		sm.set_shader_parameter("puddle_noise", _make_puddle_noise())
+		sm.set_shader_parameter("uv_scale", uv_scale)
+		sm.set_shader_parameter("wetness", wetness)
+		sm.set_shader_parameter("puddle_coverage", 0.4)
+		return sm
+	var fallback := StandardMaterial3D.new()
+	fallback.albedo_color = Color(0.18, 0.19, 0.21) if tex_id == "asphalt_02" else Color(0.62, 0.61, 0.58)
+	fallback.roughness = 0.45
+	return fallback
+
+func _build_ocean_and_beach() -> void:
+	var ocean := MeshInstance3D.new()
+	ocean.name = "IronBayOcean"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(460.0, 560.0)
+	var gpu: String = RenderingServer.get_video_adapter_name().to_lower()
+	var subdiv: int = 160 if gpu.contains("apple") else 96
+	plane.subdivide_width = subdiv
+	plane.subdivide_depth = subdiv
+	ocean.mesh = plane
+	ocean.position = Vector3(-285.0, -0.65, 20.0)
+	if ResourceLoader.exists("res://shaders/iron_bay_ocean.gdshader"):
+		var omat := ShaderMaterial.new()
+		omat.shader = load("res://shaders/iron_bay_ocean.gdshader") as Shader
+		omat.set_shader_parameter("normal_a", _make_noise_normal(0.02))
+		omat.set_shader_parameter("normal_b", _make_noise_normal(0.035))
+		ocean.material_override = omat
+	else:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.04, 0.34, 0.42)
+		m.roughness = 0.08
+		ocean.material_override = m
+	add_child(ocean)
+
+	var beach := MeshInstance3D.new()
+	beach.name = "CoastalBeach"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(58.0, 1.0, 460.0)
+	beach.mesh = bm
+	beach.position = Vector3(-76.0, -0.52, 20.0)
+	var sand_mat := StandardMaterial3D.new()
+	sand_mat.roughness = 0.88
+	sand_mat.uv1_triplanar = true
+	sand_mat.uv1_scale = Vector3(0.18, 0.18, 0.18)
+	if ResourceLoader.exists("res://assets/textures/coast_sand_01/coast_sand_01_diff_2k.jpg"):
+		sand_mat.albedo_texture = load("res://assets/textures/coast_sand_01/coast_sand_01_diff_2k.jpg") as Texture2D
+		if ResourceLoader.exists("res://assets/textures/coast_sand_01/coast_sand_01_nor_gl_2k.jpg"):
+			sand_mat.normal_enabled = true
+			sand_mat.normal_texture = load("res://assets/textures/coast_sand_01/coast_sand_01_nor_gl_2k.jpg") as Texture2D
+	else:
+		sand_mat.albedo_color = Color(0.84, 0.76, 0.60)
+	beach.material_override = sand_mat
+	add_child(beach)
+
+func _build_city_grid_and_coast_road() -> void:
+	var road_mat: Material = _make_wet_surface_mat("asphalt_02", 0.38, 0.25)
+	var walk_mat: Material = _make_wet_surface_mat("concrete_pavement_02", 0.16, 0.22)
+	var stripe_mat := StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color(0.92, 0.78, 0.24)
+	stripe_mat.roughness = 0.65
+	var white_mat := StandardMaterial3D.new()
+	white_mat.albedo_color = Color(0.92, 0.92, 0.92)
+	white_mat.roughness = 0.65
+
+	var base_pad := MeshInstance3D.new()
+	base_pad.name = "CitySidewalkDeck"
+	var deck_mesh := BoxMesh.new()
+	deck_mesh.size = Vector3(360.0, 0.14, 380.0)
+	base_pad.mesh = deck_mesh
+	base_pad.position = Vector3(115.0, -0.08, 20.0)
+	base_pad.material_override = walk_mat
+	add_child(base_pad)
+
+	var ns_roads: Array[float] = [-38.0, 36.0, 110.0, 184.0]
+	for rx in ns_roads:
+		var rm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(14.0, 0.04, 340.0)
+		rm.mesh = bm
+		rm.position = Vector3(rx, 0.015, 20.0)
+		rm.material_override = road_mat
+		add_child(rm)
+
+		for sx in [-0.18, 0.18]:
+			var st := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.14, 0.015, 336.0)
+			st.mesh = sm
+			st.position = Vector3(rx + sx, 0.04, 20.0)
+			st.material_override = stripe_mat
+			add_child(st)
+
+	var ew_roads: Array[float] = [-90.0, -16.0, 58.0, 132.0]
+	for rz in ew_roads:
+		var rm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(244.0, 0.04, 14.0)
+		rm.mesh = bm
+		rm.position = Vector3(73.0, 0.016, rz)
+		rm.material_override = road_mat
+		add_child(rm)
+
+		for sz in [-0.18, 0.18]:
+			var st := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(240.0, 0.015, 0.14)
+			st.mesh = sm
+			st.position = Vector3(73.0, 0.041, rz + sz)
+			st.material_override = stripe_mat
+			add_child(st)
+
+	for rx in ns_roads:
+		for rz in ew_roads:
+			for c_idx in range(-2, 3):
+				var cw := MeshInstance3D.new()
+				var cm := BoxMesh.new()
+				cm.size = Vector3(1.8, 0.015, 0.45)
+				cw.mesh = cm
+				cw.position = Vector3(rx + float(c_idx) * 2.2, 0.043, rz - 8.2)
+				cw.material_override = white_mat
+				add_child(cw)
+
+func _add_aabb_collider(parent_node: Node3D, box_size: Vector3, offset: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box_size
+	cs.shape = shape
+	cs.position = offset
+	sb.add_child(cs)
+	parent_node.add_child(sb)
+
+func _try_instance(path: String) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var packed: PackedScene = load(path) as PackedScene
+	if packed == null:
+		return null
+	return packed.instantiate() as Node3D
+
+func _build_buildings_and_facades() -> void:
+	var facade_paths: Array[String] = [
+		"res://assets/models/city/facades/modular_urban_apartments_facade/modular_urban_apartments_facade_2k.gltf",
+		"res://assets/models/city/facades/modular_factory_facade/modular_factory_facade_2k.gltf",
+	]
+	var kenney_buildings: Array[String] = [
+		"res://assets/models/city/kenney/building-small-a.glb",
+		"res://assets/models/city/kenney/building-small-b.glb",
+		"res://assets/models/city/kenney/building-small-c.glb",
+		"res://assets/models/city/kenney/building-small-d.glb",
+		"res://assets/models/city/kenney/building-garage.glb",
+	]
+	var block_xs: Array[float] = [-1.0, 73.0, 147.0]
+	var block_zs: Array[float] = [-53.0, 21.0, 95.0]
+	var palette: Array[Color] = [
+		Color(0.76, 0.72, 0.66),
+		Color(0.62, 0.68, 0.74),
+		Color(0.82, 0.74, 0.68),
+		Color(0.48, 0.54, 0.60),
+	]
+	var neon_colors: Array[Color] = [
+		Color(1.0, 0.16, 0.62),
+		Color(0.10, 0.92, 1.0),
+		Color(1.0, 0.62, 0.12),
+	]
+
+	var b_idx: int = 0
+	for bx in block_xs:
+		for bz in block_zs:
+			for qx in [-14.0, 14.0]:
+				for qz in [-14.0, 14.0]:
+					var wx: float = bx + qx
+					var wz: float = bz + qz
+					if absf(wx - 0.0) < 20.0 and absf(wz - 0.0) < 20.0:
+						continue
+					var holder := Node3D.new()
+					holder.name = "CityBldg_%d" % b_idx
+					holder.position = Vector3(wx, 0.0, wz)
+					add_child(holder)
+
+					var h: float = _rng.randf_range(14.0, 38.0)
+					var w: float = _rng.randf_range(16.0, 22.0)
+					var d: float = _rng.randf_range(16.0, 22.0)
+
+					var core := MeshInstance3D.new()
+					var cm := BoxMesh.new()
+					cm.size = Vector3(w, h, d)
+					core.mesh = cm
+					core.position = Vector3(0.0, h * 0.5, 0.0)
+					var bmat := StandardMaterial3D.new()
+					bmat.albedo_color = palette[b_idx % palette.size()]
+					bmat.roughness = 0.72
+					bmat.metallic = 0.12
+					core.material_override = bmat
+					holder.add_child(core)
+					_add_aabb_collider(holder, Vector3(w, h, d), Vector3(0.0, h * 0.5, 0.0))
+
+					var fpath: String = facade_paths[b_idx % facade_paths.size()]
+					var fac: Node3D = _try_instance(fpath)
+					if fac:
+						fac.position = Vector3(0.0, 0.0, d * 0.5 + 0.15)
+						fac.scale = Vector3(2.2, 2.2, 2.2)
+						holder.add_child(fac)
+					else:
+						var kb: Node3D = _try_instance(kenney_buildings[b_idx % kenney_buildings.size()])
+						if kb:
+							kb.scale = Vector3(12.0, 12.0, 12.0)
+							holder.add_child(kb)
+
+					if b_idx % 3 == 0:
+						var neon := MeshInstance3D.new()
+						var nm := BoxMesh.new()
+						nm.size = Vector3(w * 0.65, 0.8, 0.25)
+						neon.mesh = nm
+						neon.position = Vector3(0.0, 5.2, d * 0.5 + 0.35)
+						var nmat := StandardMaterial3D.new()
+						var nc: Color = neon_colors[b_idx % neon_colors.size()]
+						nmat.albedo_color = nc
+						nmat.emission_enabled = true
+						nmat.emission = nc
+						nmat.emission_energy_multiplier = 4.6
+						neon.material_override = nmat
+						holder.add_child(neon)
+					b_idx += 1
+
+func _build_street_props_and_nature() -> void:
+	var lamp_path := "res://assets/models/city/props/street_lamp_01/street_lamp_01_2k.gltf"
+	var barrier_path := "res://assets/models/city/props/concrete_road_barrier/concrete_road_barrier_2k.gltf"
+	var hydrant_path := "res://assets/models/city/props/fire_hydrant/fire_hydrant_2k.gltf"
+	var rock_path := "res://assets/models/city/nature/coast_rocks_01/coast_rocks_01_2k.gltf"
+	var trees: Array[String] = [
+		"res://assets/models/city/nature/island_tree_01/island_tree_01_2k.gltf",
+		"res://assets/models/city/nature/island_tree_02/island_tree_02_2k.gltf",
+		"res://assets/models/city/nature/island_tree_03/island_tree_03_2k.gltf",
+		"res://assets/models/city/nature/jacaranda_tree/jacaranda_tree_2k.gltf",
+	]
+
+	for i in range(10):
+		var z_pos: float = -105.0 + float(i) * 28.0
+		var lamp: Node3D = _try_instance(lamp_path)
+		if lamp:
+			lamp.position = Vector3(-46.5, 0.0, z_pos)
+			lamp.rotation_degrees.y = 90.0
+			add_child(lamp)
+			var ol := OmniLight3D.new()
+			ol.position = Vector3(-44.8, 5.2, z_pos)
+			ol.light_color = Color(1.0, 0.84, 0.56)
+			ol.omni_range = 13.0
+			ol.light_energy = 0.0
+			ol.shadow_enabled = false
+			add_child(ol)
+			_dusk_lights.append(ol)
+
+		var bar: Node3D = _try_instance(barrier_path)
+		if bar:
+			bar.position = Vector3(-47.5, 0.0, z_pos + 6.0)
+			bar.rotation_degrees.y = 90.0
+			add_child(bar)
+
+		var tree: Node3D = _try_instance(trees[i % trees.size()])
+		if tree:
+			tree.position = Vector3(-56.0 - _rng.randf_range(0.0, 12.0), -0.05, z_pos)
+			var sc: float = _rng.randf_range(1.1, 1.55)
+			tree.scale = Vector3(sc, sc, sc)
+			tree.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+			add_child(tree)
+
+		if i % 2 == 0:
+			var hyd: Node3D = _try_instance(hydrant_path)
+			if hyd:
+				hyd.position = Vector3(28.0, 0.0, z_pos)
+				add_child(hyd)
+			var rock: Node3D = _try_instance(rock_path)
+			if rock:
+				rock.position = Vector3(-92.0, -0.25, z_pos)
+				rock.scale = Vector3(1.8, 1.4, 1.8)
+				add_child(rock)
+
+func _build_marina_pier() -> void:
+	var pier_path := "res://assets/models/city/props/modular_wooden_pier/modular_wooden_pier_2k.gltf"
+	for i in range(6):
+		var seg: Node3D = _try_instance(pier_path)
+		if seg:
+			seg.position = Vector3(-94.0 - float(i) * 8.0, 0.15, -40.0)
+			seg.rotation_degrees.y = 90.0
+			seg.scale = Vector3(1.6, 1.6, 1.6)
+			add_child(seg)
+
+func _compute_local_aabb(root: Node3D) -> AABB:
+	var combined := AABB()
+	var has_any: bool = false
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi and mi.mesh and mi.visible:
+			var a: AABB = mi.mesh.get_aabb()
+			if not has_any:
+				combined = a
+				has_any = true
+			else:
+				combined = combined.merge(a)
+	return combined
+
+func _mount_vehicle_model(veh: VehicleBody3D, glb_path: String, target_len: float, paint_tint: Color) -> void:
+	var model: Node3D = _try_instance(glb_path)
+	if model == null:
+		return
+	for child in veh.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).visible = false
+		elif child.name.begins_with("UpgradedBody"):
+			child.queue_free()
+	var holder := Node3D.new()
+	holder.name = "UpgradedBody"
+	veh.add_child(holder)
+	holder.add_child(model)
+	CarMaterials.apply(model, paint_tint)
+	var aabb: AABB = _compute_local_aabb(model)
+	var longest: float = maxf(aabb.size.x, maxf(aabb.size.z, 0.1))
+	var sc: float = target_len / longest
+	model.scale = Vector3(sc, sc, sc)
+	if aabb.size.x > aabb.size.z * 1.15:
+		model.rotation_degrees.y = 90.0
+	model.position.y = -aabb.position.y * sc + 0.08
+
+func _tune_hero_vehicle(veh: VehicleBody3D, is_sport: bool) -> void:
+	veh.collision_layer = 1
+	veh.collision_mask = veh.collision_mask | 16
+	veh.mass = 1350.0 if is_sport else 1850.0
+	veh.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	veh.center_of_mass = Vector3(0.0, -0.35 if is_sport else -0.25, 0.0)
+	for child in veh.get_children():
+		if child is VehicleWheel3D:
+			var w: VehicleWheel3D = child as VehicleWheel3D
+			w.suspension_stiffness = 70.0 if is_sport else 50.0
+			w.suspension_travel = 0.20 if is_sport else 0.30
+			w.wheel_rest_length = 0.35 if is_sport else 0.45
+			w.damping_compression = 0.35 if is_sport else 0.30
+			w.damping_relaxation = 0.50 if is_sport else 0.45
+			w.wheel_roll_influence = 0.15 if is_sport else 0.20
+			if w.use_as_steering:
+				w.wheel_friction_slip = 3.2 if is_sport else 2.8
+			else:
+				w.wheel_friction_slip = 3.0 if is_sport else 2.6
+	if veh.get_node_or_null("VehicleFeel") == null:
+		var vf := VehicleFeel.new()
+		vf.name = "VehicleFeel"
+		vf.low_speed_max_steer = 0.42 if is_sport else 0.38
+		veh.add_child(vf)
+
+func _upgrade_hero_vehicles() -> void:
+	var root: Node = get_parent()
+	var sedan: VehicleBody3D = root.find_child("SedanSport01", true, false) as VehicleBody3D
+	if sedan:
+		_tune_hero_vehicle(sedan, true)
+		_mount_vehicle_model(sedan, ASSET_CAR_CONCEPT, 4.45, Color(0.86, 0.12, 0.24, 1.0))
+	var pickup: VehicleBody3D = root.find_child("PickupUtility01", true, false) as VehicleBody3D
+	if pickup:
+		_tune_hero_vehicle(pickup, false)
+		_mount_vehicle_model(pickup, ASSET_TRUCKS[0], 4.65, Color(0.10, 0.36, 0.68, 1.0))
+
+func _find_first_glb(dir_path: String) -> String:
+	var d: DirAccess = DirAccess.open(dir_path)
+	if d == null:
+		return ""
+	d.list_dir_begin()
+	var fname: String = d.get_next()
+	while not fname.is_empty():
+		if fname.to_lower().ends_with(".glb") or fname.to_lower().ends_with(".gltf"):
+			return dir_path.path_join(fname)
+		fname = d.get_next()
+	return ""
+
+func _build_clean_humanoid(jacket_col: Color, pants_col: Color) -> Node3D:
+	var root := Node3D.new()
+	var ual_glb: String = _find_first_glb("res://assets/models/characters/ual")
+	if not ual_glb.is_empty():
+		var inst: Node3D = _try_instance(ual_glb)
+		if inst:
+			root.add_child(inst)
+			return root
+
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.82, 0.64, 0.52)
+	skin.roughness = 0.65
+	var jacket := StandardMaterial3D.new()
+	jacket.albedo_color = jacket_col
+	jacket.roughness = 0.58
+	var pants := StandardMaterial3D.new()
+	pants.albedo_color = pants_col
+	pants.roughness = 0.75
+	var hair := StandardMaterial3D.new()
+	hair.albedo_color = Color(0.14, 0.11, 0.09)
+	hair.roughness = 0.8
+
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.135
+	hm.height = 0.27
+	head.mesh = hm
+	head.position = Vector3(0.0, 1.62, 0.0)
+	head.material_override = skin
+	root.add_child(head)
+
+	var cap := MeshInstance3D.new()
+	var cm := SphereMesh.new()
+	cm.radius = 0.14
+	cm.height = 0.16
+	cap.mesh = cm
+	cap.position = Vector3(0.0, 1.68, 0.0)
+	cap.material_override = hair
+	root.add_child(cap)
+
+	var torso := MeshInstance3D.new()
+	var tm := CapsuleMesh.new()
+	tm.radius = 0.19
+	tm.height = 0.66
+	torso.mesh = tm
+	torso.position = Vector3(0.0, 1.18, 0.0)
+	torso.material_override = jacket
+	root.add_child(torso)
+
+	for side_pair in [["LegL", -0.10], ["LegR", 0.10]]:
+		var leg := MeshInstance3D.new()
+		leg.name = str(side_pair[0])
+		var lm := CapsuleMesh.new()
+		lm.radius = 0.085
+		lm.height = 0.78
+		leg.mesh = lm
+		leg.position = Vector3(float(side_pair[1]), 0.44, 0.0)
+		leg.material_override = pants
+		root.add_child(leg)
+
+	for arm_pair in [["ArmL", -0.25], ["ArmR", 0.25]]:
+		var arm := MeshInstance3D.new()
+		arm.name = str(arm_pair[0])
+		var am := CapsuleMesh.new()
+		am.radius = 0.06
+		am.height = 0.56
+		arm.mesh = am
+		arm.position = Vector3(float(arm_pair[1]), 1.15, 0.0)
+		arm.material_override = jacket
+		root.add_child(arm)
+	return root
+
+func _upgrade_player_visual() -> void:
+	var root: Node = get_parent()
+	var player: Node3D = root.find_child("Player", true, false) as Node3D
+	if player == null:
+		return
+	if not player.is_in_group(&"player_on_foot"):
+		player.add_to_group(&"player_on_foot")
+	for child in player.get_children():
+		if child is MeshInstance3D or child.name.contains("Avatar") or child.name.contains("Visual"):
+			if child is Node3D:
+				(child as Node3D).visible = false
+	var hero := _build_clean_humanoid(Color(0.14, 0.52, 0.62), Color(0.16, 0.18, 0.24))
+	hero.name = "IronBayHeroVisual"
+	player.add_child(hero)
+
+func _setup_camera_rig() -> void:
+	var root: Node = get_parent()
+	var existing: Node = root.find_child("IronBayCameraRig", true, false)
+	if existing:
+		return
+	var rig := IronBayCameraRig.new()
+	rig.name = "IronBayCameraRig"
+	add_child(rig)
+
+func _make_lane(lane_name: String, pts: Array[Vector3], speed_factor: float) -> Path3D:
+	var p := Path3D.new()
+	p.name = lane_name
+	var c := Curve3D.new()
+	for pt in pts:
+		c.add_point(pt)
+	p.curve = c
+	p.set_meta("speed_factor", speed_factor)
+	return p
+
+func _build_lane_network_and_signals() -> void:
+	var net := Node3D.new()
+	net.name = "LaneNetwork"
+	add_child(net)
+
+	var coast_n := _make_lane("Lane_Coast_N", [Vector3(-34.5, 0.1, 145.0), Vector3(-34.5, 0.1, -105.0)], 1.5)
+	var north_e := _make_lane("Lane_North_E", [Vector3(-34.5, 0.1, -105.0), Vector3(113.5, 0.1, -105.0)], 1.1)
+	var mid_s := _make_lane("Lane_Mid_S", [Vector3(113.5, 0.1, -105.0), Vector3(113.5, 0.1, 145.0)], 1.0)
+	var south_w := _make_lane("Lane_South_W", [Vector3(113.5, 0.1, 145.0), Vector3(-34.5, 0.1, 145.0)], 1.1)
+
+	var ave_n := _make_lane("Lane_Ave_N", [Vector3(39.5, 0.1, 145.0), Vector3(39.5, 0.1, -105.0)], 1.0)
+	var ave_s := _make_lane("Lane_Ave_S", [Vector3(32.5, 0.1, -105.0), Vector3(32.5, 0.1, 145.0)], 1.0)
+	var cross_e := _make_lane("Lane_Cross_E", [Vector3(-34.5, 0.1, 61.5), Vector3(113.5, 0.1, 61.5)], 0.95)
+	var cross_w := _make_lane("Lane_Cross_W", [Vector3(113.5, 0.1, 54.5), Vector3(-34.5, 0.1, 54.5)], 0.95)
+
+	for l in [coast_n, north_e, mid_s, south_w, ave_n, ave_s, cross_e, cross_w]:
+		net.add_child(l)
+		_lanes.append(l)
+
+	coast_n.set_meta("next_lanes", [NodePath("../Lane_North_E")])
+	north_e.set_meta("next_lanes", [NodePath("../Lane_Mid_S"), NodePath("../Lane_Ave_S")])
+	mid_s.set_meta("next_lanes", [NodePath("../Lane_South_W")])
+	south_w.set_meta("next_lanes", [NodePath("../Lane_Coast_N"), NodePath("../Lane_Ave_N")])
+	ave_n.set_meta("next_lanes", [NodePath("../Lane_North_E")])
+	ave_s.set_meta("next_lanes", [NodePath("../Lane_South_W")])
+	cross_e.set_meta("next_lanes", [NodePath("../Lane_Mid_S")])
+	cross_w.set_meta("next_lanes", [NodePath("../Lane_Coast_N")])
+
+	var signals_root := Node3D.new()
+	signals_root.name = "Signals"
+	net.add_child(signals_root)
+	_create_intersection_signal(signals_root, "Signal_Ave_Cross", Vector3(36.0, 0.0, 58.0))
+	_create_intersection_signal(signals_root, "Signal_Ave_North", Vector3(36.0, 0.0, -16.0))
+
+func _create_intersection_signal(parent_node: Node3D, sig_id: String, pos: Vector3) -> void:
+	var sig := TrafficSignal.new()
+	sig.name = sig_id
+	sig.signal_id = sig_id
+	sig.position = pos
+	parent_node.add_child(sig)
+
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.16, 0.18, 0.20)
+	pole_mat.metallic = 0.6
+	pole_mat.roughness = 0.4
+
+	for dir_cfg in [[Vector3(8.5, 0.0, 8.5), "ns"], [Vector3(-8.5, 0.0, -8.5), "ew"]]:
+		var p_pos: Vector3 = dir_cfg[0] as Vector3
+		var axis_tag: String = str(dir_cfg[1])
+		var pole := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.top_radius = 0.12
+		pm.bottom_radius = 0.15
+		pm.height = 5.6
+		pole.mesh = pm
+		pole.position = p_pos + Vector3(0.0, 2.8, 0.0)
+		pole.material_override = pole_mat
+		sig.add_child(pole)
+
+		var mats: Dictionary = {}
+		var lamp_specs: Array = [
+			["red", Color(1.0, 0.12, 0.08), 5.2],
+			["amber", Color(1.0, 0.72, 0.08), 4.8],
+			["green", Color(0.12, 1.0, 0.34), 4.4],
+		]
+		for spec in lamp_specs:
+			var bulb := MeshInstance3D.new()
+			var bm := SphereMesh.new()
+			bm.radius = 0.18
+			bm.height = 0.36
+			bulb.mesh = bm
+			bulb.position = p_pos + Vector3(0.0, float(spec[2]), 0.0)
+			var lmat := StandardMaterial3D.new()
+			var col: Color = spec[1] as Color
+			lmat.albedo_color = col
+			lmat.emission_enabled = true
+			lmat.emission = col
+			lmat.emission_energy_multiplier = 0.15
+			bulb.material_override = lmat
+			sig.add_child(bulb)
+			mats[str(spec[0])] = lmat
+		if axis_tag == "ns":
+			sig.ns_mats = mats
+		else:
+			sig.ew_mats = mats
+
+	for z_cfg in [
+		[Vector3(3.5, 1.0, 10.5), Vector3(3.6, 2.0, 6.0), true],
+		[Vector3(-3.5, 1.0, -10.5), Vector3(3.6, 2.0, 6.0), true],
+		[Vector3(-10.5, 1.0, 3.5), Vector3(6.0, 2.0, 3.6), false],
+		[Vector3(10.5, 1.0, -3.5), Vector3(6.0, 2.0, 3.6), false],
+	]:
+		var area := Area3D.new()
+		area.collision_layer = 8
+		area.collision_mask = 0
+		area.monitorable = true
+		area.monitoring = false
+		area.position = z_cfg[0] as Vector3
+		area.set_meta("is_red", false)
+		area.set_script(preload("res://systems/traffic/stop_zone.gd"))
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = z_cfg[1] as Vector3
+		cs.shape = bs
+		area.add_child(cs)
+		sig.add_child(area)
+		if bool(z_cfg[2]):
+			sig.ns_zones.append(area)
+		else:
+			sig.ew_zones.append(area)
+
+func _collect_traffic_models() -> Array[String]:
+	var pool: Array[String] = []
+	var kit_dir := "res://assets/models/vehicles/kenney_car_kit"
+	var d: DirAccess = DirAccess.open(kit_dir)
+	if d:
+		d.list_dir_begin()
+		var f: String = d.get_next()
+		while not f.is_empty():
+			if f.to_lower().ends_with(".glb") and not f.to_lower().contains("wheel"):
+				pool.append(kit_dir.path_join(f))
+			f = d.get_next()
+	if pool.is_empty():
+		for p in ASSET_TRUCKS:
+			if ResourceLoader.exists(p):
+				pool.append(p)
+		if ResourceLoader.exists(ASSET_CAR_CONCEPT):
+			pool.append(ASSET_CAR_CONCEPT)
+	return pool
+
+func _spawn_real_traffic() -> void:
+	if _lanes.is_empty():
+		return
+	var traffic_root := Node3D.new()
+	traffic_root.name = "IronBayTraffic"
+	add_child(traffic_root)
+	var models: Array[String] = _collect_traffic_models()
+	var tints: Array[Color] = [
+		Color(0.85, 0.22, 0.20, 1.0),
+		Color(0.16, 0.45, 0.85, 1.0),
+		Color(0.92, 0.72, 0.14, 1.0),
+		Color(0.20, 0.65, 0.45, 1.0),
+		Color(0.88, 0.88, 0.90, 1.0),
+	]
+
+	for i in range(8):
+		var car := TrafficCar.new()
+		car.name = "TrafficCar_%02d" % i
+		var chassis := CollisionShape3D.new()
+		chassis.name = "Chassis"
+		var cbox := BoxShape3D.new()
+		cbox.size = Vector3(1.9, 1.4, 4.3)
+		chassis.shape = cbox
+		chassis.position = Vector3(0.0, 0.75, 0.0)
+		car.add_child(chassis)
+
+		var sensor := ShapeCast3D.new()
+		sensor.name = "SensorFront"
+		var sbox := BoxShape3D.new()
+		sbox.size = Vector3(1.7, 1.0, 0.6)
+		sensor.shape = sbox
+		sensor.position = Vector3(0.0, 0.8, -2.35)
+		sensor.target_position = Vector3(0.0, 0.0, -10.0)
+		car.add_child(sensor)
+
+		var vis := VisibleOnScreenNotifier3D.new()
+		vis.name = "OnScreen"
+		car.add_child(vis)
+
+		var eng := AudioStreamPlayer3D.new()
+		eng.name = "Engine"
+		eng.unit_size = 6.0
+		eng.volume_db = -14.0
+		if ResourceLoader.exists("res://assets/audio/vehicles/engine.ogg"):
+			var est: AudioStream = load("res://assets/audio/vehicles/engine.ogg") as AudioStream
+			if est is AudioStreamOggVorbis:
+				(est as AudioStreamOggVorbis).loop = true
+			eng.stream = est
+		car.add_child(eng)
+
+		var hrn := AudioStreamPlayer3D.new()
+		hrn.name = "Horn"
+		hrn.unit_size = 10.0
+		if ResourceLoader.exists("res://assets/audio/vehicles/horn.wav"):
+			hrn.stream = load("res://assets/audio/vehicles/horn.wav") as AudioStream
+		car.add_child(hrn)
+
+		if not models.is_empty():
+			var m_inst: Node3D = _try_instance(models[i % models.size()])
+			if m_inst:
+				var body := Node3D.new()
+				body.name = "Body"
+				car.add_child(body)
+				body.add_child(m_inst)
+				CarMaterials.apply(m_inst, tints[i % tints.size()])
+				var aabb: AABB = _compute_local_aabb(m_inst)
+				var longest: float = maxf(aabb.size.x, maxf(aabb.size.z, 0.1))
+				var sc: float = 4.3 / longest
+				m_inst.scale = Vector3(sc, sc, sc)
+				if aabb.size.x > aabb.size.z * 1.15:
+					m_inst.rotation_degrees.y = -90.0
+				else:
+					m_inst.rotation_degrees.y = 180.0
+				m_inst.position.y = -aabb.position.y * sc + 0.05
+
+		traffic_root.add_child(car)
+		var lane: Path3D = _lanes[i % _lanes.size()]
+		var off: float = fmod(20.0 + float(i) * 32.0, maxf(lane.curve.get_baked_length() - 10.0, 5.0))
+		car.spawn_on(lane, off)
+		car.wrecked.connect(_on_traffic_wrecked)
+		_traffic_cars.append(car)
+
+func _on_traffic_wrecked(car: TrafficCar) -> void:
+	if _lanes.is_empty():
+		return
+	var lane: Path3D = _lanes[_rng.randi_range(0, _lanes.size() - 1)]
+	car.spawn_on(lane, 12.0)
+
+func _spawn_real_pedestrians() -> void:
+	var ped_root := Node3D.new()
+	ped_root.name = "IronBayPedestrians"
+	add_child(ped_root)
+
+	var loops: Array[Path3D] = []
+	var loop_coords: Array = [
+		[Vector3(-29.0, 0.05, -78.0), Vector3(26.5, 0.05, -78.0), Vector3(26.5, 0.05, -26.0), Vector3(-29.0, 0.05, -26.0), Vector3(-29.0, 0.05, -78.0)],
+		[Vector3(-29.0, 0.05, -6.0), Vector3(26.5, 0.05, -6.0), Vector3(26.5, 0.05, 48.0), Vector3(-29.0, 0.05, 48.0), Vector3(-29.0, 0.05, -6.0)],
+		[Vector3(45.5, 0.05, -6.0), Vector3(100.5, 0.05, -6.0), Vector3(100.5, 0.05, 48.0), Vector3(45.5, 0.05, 48.0), Vector3(45.5, 0.05, -6.0)],
+	]
+	for idx in range(loop_coords.size()):
+		var p := Path3D.new()
+		p.name = "SidewalkLoop_%d" % idx
+		p.add_to_group(&"sidewalk_path")
+		var c := Curve3D.new()
+		for pt in loop_coords[idx]:
+			c.add_point(pt as Vector3)
+		p.curve = c
+		p.set_meta("half_width", 1.2)
+		p.set_meta("road_side", 1.0)
+		ped_root.add_child(p)
+		loops.append(p)
+
+	var outfits: Array[Color] = [
+		Color(0.85, 0.34, 0.28),
+		Color(0.24, 0.62, 0.82),
+		Color(0.90, 0.76, 0.24),
+		Color(0.32, 0.72, 0.44),
+		Color(0.76, 0.38, 0.72),
+	]
+
+	for i in range(10):
+		var ped := PedestrianAgent.new()
+		ped.name = "Pedestrian_%02d" % i
+		var col := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.28
+		cap.height = 1.72
+		col.shape = cap
+		col.position = Vector3(0.0, 0.88, 0.0)
+		ped.add_child(col)
+
+		var danger := Area3D.new()
+		danger.name = "DangerSense"
+		danger.collision_layer = 0
+		danger.collision_mask = 1 | 2
+		var dcs := CollisionShape3D.new()
+		var dsp := SphereShape3D.new()
+		dsp.radius = 7.0
+		dcs.shape = dsp
+		danger.add_child(dcs)
+		ped.add_child(danger)
+
+		var vis := _build_clean_humanoid(outfits[i % outfits.size()], Color(0.20, 0.22, 0.28))
+		vis.name = "Visual"
+		ped.add_child(vis)
+
+		ped_root.add_child(ped)
+		var loop: Path3D = loops[i % loops.size()]
+		ped.setup_on_path(loop, float(i) * 18.0, 1.0 if i % 2 == 0 else -1.0)
+		_peds.append(ped)
+
+func _spawn_sculpted_palm_tree(pos: Vector3, height_m: float, lean_rad: float) -> void:
+	var palm := Node3D.new()
+	palm.position = pos
+	palm.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+	add_child(palm)
+
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.46, 0.36, 0.26)
+	trunk_mat.roughness = 0.88
+
+	var frond_mat := StandardMaterial3D.new()
+	frond_mat.albedo_color = Color(0.16, 0.56, 0.24)
+	frond_mat.roughness = 0.48
+	frond_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var segs := 6
+	var seg_h := height_m / float(segs)
+	var cur_pos := Vector3.ZERO
+	var cur_pitch := 0.0
+	for s in range(segs):
+		var t := float(s) / float(segs)
+		cur_pitch += lean_rad / float(segs)
+		var seg := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = lerpf(0.28, 0.14, t)
+		cm.top_radius = lerpf(0.25, 0.12, t)
+		cm.height = seg_h + 0.08
+		seg.mesh = cm
+		seg.material_override = trunk_mat
+		seg.position = cur_pos + Vector3(0.0, seg_h * 0.5, 0.0)
+		seg.rotation.x = cur_pitch
+		palm.add_child(seg)
+		cur_pos += Vector3(0.0, cos(cur_pitch) * seg_h, sin(cur_pitch) * seg_h)
+
+	for f in range(9):
+		var frond_pivot := Node3D.new()
+		frond_pivot.position = cur_pos
+		frond_pivot.rotation_degrees.y = float(f) * 40.0 + _rng.randf_range(-8.0, 8.0)
+		frond_pivot.rotation_degrees.x = _rng.randf_range(26.0, 48.0)
+		palm.add_child(frond_pivot)
+
+		var blade := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.55, 0.04, 2.75)
+		blade.mesh = bm
+		blade.position = Vector3(0.0, 0.0, 1.35)
+		blade.material_override = frond_mat
+		frond_pivot.add_child(blade)

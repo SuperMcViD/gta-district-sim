@@ -1,0 +1,13 @@
+# Godot 4 cache (rebuilt on import)
+.godot/
+
+# Iron Bay generated output
+logs/
+build/
+
+# Pre-edit copies; Git history replaces them from the baseline commit on
+backups/
+
+# macOS and temp files
+.DS_Store
+*.tmp

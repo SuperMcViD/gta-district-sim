@@ -1,0 +1,13 @@
+{
+  "id": "modern_city",
+  "name": "modern_city",
+  "version": "1.9.0",
+  "entry_script": "res://modules/modern_city/modern_city_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "short_code": "mc",
+  "show_in_launcher": false,
+  "input_actions": {
+    "modern_city_toggle": "F9"
+  }
+}

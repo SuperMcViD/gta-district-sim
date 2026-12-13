@@ -1,0 +1,1 @@
+{"id": "coastal_stunts", "name": "coastal_stunts", "version": "1.0.0", "entry_script": "res://modules/coastal_stunts/coastal_stunts_module.gd", "enabled_by_default": true, "dependencies": []}

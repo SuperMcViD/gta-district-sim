@@ -1,0 +1,1 @@
+{"id": "vehicle_entry_assist", "name": "vehicle_entry_assist", "version": "1.0.0", "entry_script": "res://modules/vehicle_entry_assist/vehicle_entry_assist_module.gd", "enabled_by_default": true, "dependencies": []}

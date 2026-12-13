@@ -1,0 +1,1 @@
+{"id": "pursuit_director", "name": "pursuit_director", "version": "1.0.0", "entry_script": "res://modules/pursuit_director/pursuit_director_module.gd", "enabled_by_default": true, "dependencies": []}

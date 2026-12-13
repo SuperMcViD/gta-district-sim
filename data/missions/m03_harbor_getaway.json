@@ -1,0 +1,51 @@
+{
+  "mission_id": "m03_harbor_getaway",
+  "title": "Harbor Getaway",
+  "district_id": "district_01_blockout",
+  "giver_npc": "marcus_v",
+  "start_pos": [
+    -40.0,
+    0.5,
+    110.0
+  ],
+  "max_wanted_tier": 2,
+  "time_limit_sec": 210.0,
+  "reward_cash": 1500,
+  "objectives": [
+    {
+      "step_id": "s1_reach_yard",
+      "type": "reach_point",
+      "target_pos": [
+        -52.0,
+        0.5,
+        128.0
+      ],
+      "radius_m": 5.0,
+      "next_step_id": "s2_enter_truck"
+    },
+    {
+      "step_id": "s2_enter_truck",
+      "type": "enter_vehicle",
+      "target_pos": [
+        -56.0,
+        0.5,
+        134.0
+      ],
+      "radius_m": 4.5,
+      "required_vehicle_id": "pickup_utility_01",
+      "next_step_id": "s3_deliver_truck"
+    },
+    {
+      "step_id": "s3_deliver_truck",
+      "type": "deliver_vehicle",
+      "target_pos": [
+        95.0,
+        0.5,
+        -15.0
+      ],
+      "radius_m": 8.0,
+      "required_vehicle_id": "pickup_utility_01",
+      "next_step_id": null
+    }
+  ]
+}

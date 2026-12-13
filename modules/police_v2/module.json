@@ -1,0 +1,8 @@
+{
+  "id": "police_v2",
+  "name": "Police Cars v2",
+  "version": "1.0.0-q1",
+  "phase": "Q1",
+  "description": "Real VehicleBody3D police interceptors and pure car-input AI driver (engine_force, brake, steering), with F7 fallback to pursuit_director v1.7 and v1.1 COPDRIVE/COPCHECK harness.",
+  "entry": "police_v2_module.gd"
+}

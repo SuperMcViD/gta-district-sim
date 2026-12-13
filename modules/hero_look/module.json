@@ -1,0 +1,7 @@
+{
+  "id": "hero_look",
+  "name": "Hero Character Visual Upgrade",
+  "version": "1.0.0",
+  "description": "Upgrades the Iron Bay player protagonist visual (stylized jacket, sculpted head/hair/sunglasses, articulated limbs, sneakers) and mounts Arsenal weapons cleanly in the right hand. Toggle with F6.",
+  "entry": "hero_look_module.gd"
+}
