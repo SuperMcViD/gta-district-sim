@@ -462,6 +462,10 @@ func _modernize_building(holder: Node3D) -> void:
 	var metal_key: String = "light_metal" if r.randf() < 0.5 else "dark_metal"
 	var cap_key: String = metal_key if style == STYLE_GLASS else "concrete"
 
+	# Read the base tier size now: _apply_tier() below can swap tiers[0].mesh for a
+	# chamfered ArrayMesh, and a later `as BoxMesh` cast would then return null (line 489 error).
+	var base_size: Vector3 = (tiers[0].mesh as BoxMesh).size
+
 	# Restyle each existing tier
 	for t in tiers:
 		var size: Vector3 = (t.mesh as BoxMesh).size
@@ -485,8 +489,7 @@ func _modernize_building(holder: Node3D) -> void:
 		if balconies:
 			_add_balconies(ctr, bottom_y, top_y, size.x, size.z)
 
-	# Ground floor canopy toward the street
-	var base_size: Vector3 = (tiers[0].mesh as BoxMesh).size
+	# Ground floor canopy toward the street (base_size was read before the restyle loop)
 	var face: Vector3 = _street_face(Vector2(hpos.x, hpos.z))
 	if face != Vector3.ZERO and r.randf() < 0.8:
 		var half: float = base_size.x * 0.5 if absf(face.x) > 0.5 else base_size.z * 0.5
