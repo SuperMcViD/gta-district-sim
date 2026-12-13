@@ -23,6 +23,7 @@ const WHEEL_X: float = 0.90
 const WHEEL_Y: float = 0.16
 const WHEEL_Z_FRONT: float = 1.42
 const WHEEL_Z_REAR: float = -1.42
+const ASSET_CRUISER_GLB: String = "res://assets/models/vehicles/CarConcept.glb"
 
 var unit_id: int = 0
 var is_stowed: bool = true
@@ -31,6 +32,16 @@ var wall_hit_count: int = 0
 
 var _last_wall_hit_msec: int = 0
 var _reposition_cd: float = 0.0
+var _flash_t: float = 0.0
+var _mat_red_bar: StandardMaterial3D = null
+var _mat_blue_bar: StandardMaterial3D = null
+var _mat_white_bar: StandardMaterial3D = null
+var _omni_red: OmniLight3D = null
+var _omni_blue: OmniLight3D = null
+var _siren_player: AudioStreamPlayer3D = null
+var _siren_pb: AudioStreamGeneratorPlayback = null
+var _siren_phase: float = 0.0
+var _siren_lfo: float = 0.0
 
 
 func _ready() -> void:
@@ -52,7 +63,8 @@ func _ready() -> void:
 	_configure_collision_bits()
 	_build_collider()
 	_build_wheels()
-	_build_q1_placeholder_visual()
+	_build_q3_cruiser_visual()
+	_build_siren_audio()
 
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
@@ -147,92 +159,254 @@ func _build_wheels() -> void:
 		wheels.append(w)
 
 
-func _build_q1_placeholder_visual() -> void:
-	## Minimal Q1 cruiser silhouette (full model/livery/lightbar arrive in Q3).
+func _build_q3_cruiser_visual() -> void:
+	## Police v2 Q3: CarConcept.glb midnight-black cruiser + push bumper + door emblems +
+	## 6-segment alternating red/blue lightbar + 2 shadowless road-wash OmniLight3Ds.
 	var visual := Node3D.new()
-	visual.name = "PV2VisualQ1"
+	visual.name = "PV2VisualQ3"
 	add_child(visual)
 
 	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.05, 0.07, 0.11)
-	body_mat.roughness = 0.35
-	body_mat.metallic = 0.60
+	body_mat.albedo_color = Color(0.04, 0.05, 0.08)
+	body_mat.roughness = 0.24
+	body_mat.metallic = 0.72
 	body_mat.clearcoat_enabled = true
 	body_mat.clearcoat = 1.0
-	body_mat.clearcoat_roughness = 0.05
+	body_mat.clearcoat_roughness = 0.04
 
-	var white_mat := StandardMaterial3D.new()
-	white_mat.albedo_color = Color(0.92, 0.93, 0.95)
-	white_mat.roughness = 0.30
-	white_mat.clearcoat_enabled = true
-	white_mat.clearcoat = 1.0
-	white_mat.clearcoat_roughness = 0.05
+	var trim_mat := StandardMaterial3D.new()
+	trim_mat.albedo_color = Color(0.10, 0.11, 0.13)
+	trim_mat.roughness = 0.55
+	trim_mat.metallic = 0.45
 
 	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.06, 0.09, 0.13)
-	glass_mat.roughness = 0.08
-	glass_mat.metallic = 0.25
+	glass_mat.albedo_color = Color(0.03, 0.05, 0.08, 0.92)
+	glass_mat.roughness = 0.06
+	glass_mat.metallic = 0.30
 
-	var red_mat := StandardMaterial3D.new()
-	red_mat.albedo_color = Color(1.0, 0.12, 0.10)
-	red_mat.emission_enabled = true
-	red_mat.emission = Color(1.0, 0.12, 0.10)
-	red_mat.emission_energy_multiplier = 4.0
+	var roof_y: float = 1.24
+	var mounted_glb: bool = false
+	if ResourceLoader.exists(ASSET_CRUISER_GLB):
+		var ps: PackedScene = load(ASSET_CRUISER_GLB) as PackedScene
+		if ps != null:
+			var model: Node3D = ps.instantiate() as Node3D
+			if model != null:
+				visual.add_child(model)
+				var aabb: AABB = _compute_local_aabb(model)
+				if aabb.size.length() > 0.05:
+					if aabb.size.x > aabb.size.z * 1.15:
+						model.rotation_degrees.y = 90.0
+					var sc: float = 4.45 / maxf(maxf(aabb.size.x, aabb.size.z), 0.1)
+					model.scale = Vector3(sc, sc, sc)
+					var vaabb: AABB = model.transform * aabb
+					model.position = Vector3(-vaabb.get_center().x, -0.20 - vaabb.position.y, -vaabb.get_center().z)
+					vaabb = model.transform * aabb
+					roof_y = maxf(1.18, vaabb.end.y - 0.02)
+				# Hide interior/engine submeshes for draw-call efficiency and apply black interceptor livery
+				for mi in model.find_children("*", "MeshInstance3D", true, false):
+					var m: MeshInstance3D = mi as MeshInstance3D
+					var nm: String = m.name.to_lower()
+					if nm.begins_with("interior") or nm.begins_with("engine"):
+						m.visible = false
+						continue
+					if nm.contains("glass") or nm.contains("window") or nm.contains("windshield"):
+						m.material_override = glass_mat
+					elif nm.contains("wheel") or nm.contains("tire") or nm.contains("rim"):
+						m.visible = false  # VehicleWheel3D already draws spinning wheels
+					elif nm.contains("body") or nm.contains("chassis") or nm.contains("hood") or nm.contains("door") or nm.contains("roof") or nm.contains("fender"):
+						m.material_override = body_mat
+					m.visibility_range_end = 220.0
+					m.visibility_range_end_margin = 15.0
+				mounted_glb = true
 
-	var blue_mat := StandardMaterial3D.new()
-	blue_mat.albedo_color = Color(0.10, 0.35, 1.0)
-	blue_mat.emission_enabled = true
-	blue_mat.emission = Color(0.10, 0.35, 1.0)
-	blue_mat.emission_energy_multiplier = 4.0
+	if not mounted_glb:
+		var chassis := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(1.88, 0.58, 4.38)
+		chassis.mesh = cm
+		chassis.material_override = body_mat
+		chassis.position = Vector3(0.0, 0.50, 0.0)
+		visual.add_child(chassis)
+		var cabin := MeshInstance3D.new()
+		var cbm := BoxMesh.new()
+		cbm.size = Vector3(1.62, 0.46, 2.05)
+		cabin.mesh = cbm
+		cabin.material_override = glass_mat
+		cabin.position = Vector3(0.0, 0.99, -0.10)
+		visual.add_child(cabin)
 
-	var chassis := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(1.88, 0.58, 4.38)
-	chassis.mesh = cm
-	chassis.material_override = body_mat
-	chassis.position = Vector3(0.0, 0.50, 0.0)
-	visual.add_child(chassis)
+	# Heavy-duty front police push bumper
+	var bumper := MeshInstance3D.new()
+	var bpm := BoxMesh.new()
+	bpm.size = Vector3(1.52, 0.34, 0.16)
+	bumper.mesh = bpm
+	bumper.material_override = trim_mat
+	bumper.position = Vector3(0.0, 0.48, 2.26)
+	visual.add_child(bumper)
 
-	var doors := MeshInstance3D.new()
-	var dm := BoxMesh.new()
-	dm.size = Vector3(1.90, 0.52, 1.85)
-	doors.mesh = dm
-	doors.material_override = white_mat
-	doors.position = Vector3(0.0, 0.51, 0.05)
-	visual.add_child(doors)
+	# Left and right "IRON BAY PD" crisp door emblems
+	for side: float in [-1.0, 1.0]:
+		var lbl := Label3D.new()
+		lbl.name = "DoorBadge_%s" % ("L" if side < 0.0 else "R")
+		lbl.text = "IRON BAY PD\nINTERCEPTOR"
+		lbl.font_size = 24
+		lbl.pixel_size = 0.0045
+		lbl.modulate = Color(0.96, 0.97, 0.99)
+		lbl.outline_modulate = Color(0.03, 0.05, 0.12)
+		lbl.outline_size = 6
+		lbl.position = Vector3(side * 0.98, 0.64, 0.08)
+		lbl.rotation_degrees.y = -90.0 if side < 0.0 else 90.0
+		lbl.visibility_range_end = 75.0
+		visual.add_child(lbl)
 
-	var cabin := MeshInstance3D.new()
-	var cbm := BoxMesh.new()
-	cbm.size = Vector3(1.62, 0.46, 2.05)
-	cabin.mesh = cbm
-	cabin.material_override = glass_mat
-	cabin.position = Vector3(0.0, 0.99, -0.10)
-	visual.add_child(cabin)
+	# 6-segment emergency lightbar (3 red left, center white strobe, 3 blue right)
+	_mat_red_bar = _make_bar_mat(Color(1.0, 0.10, 0.08), 7.5)
+	_mat_blue_bar = _make_bar_mat(Color(0.08, 0.38, 1.0), 7.5)
+	_mat_white_bar = _make_bar_mat(Color(0.95, 0.97, 1.0), 5.0)
 
-	var roof := MeshInstance3D.new()
-	var rfm := BoxMesh.new()
-	rfm.size = Vector3(1.56, 0.06, 1.75)
-	roof.mesh = rfm
-	roof.material_override = white_mat
-	roof.position = Vector3(0.0, 1.24, -0.10)
-	visual.add_child(roof)
+	var bar_mount := MeshInstance3D.new()
+	var bmm := BoxMesh.new()
+	bmm.size = Vector3(1.18, 0.04, 0.24)
+	bar_mount.mesh = bmm
+	bar_mount.material_override = trim_mat
+	bar_mount.position = Vector3(0.0, roof_y + 0.02, -0.05)
+	visual.add_child(bar_mount)
 
-	var bar_l := MeshInstance3D.new()
-	var blm := BoxMesh.new()
-	blm.size = Vector3(0.55, 0.12, 0.24)
-	bar_l.mesh = blm
-	bar_l.material_override = red_mat
-	bar_l.position = Vector3(-0.30, 1.33, -0.05)
-	visual.add_child(bar_l)
+	var seg_xs: Array[float] = [-0.48, -0.32, -0.16, 0.0, 0.16, 0.32, 0.48]
+	var seg_mesh := BoxMesh.new()
+	seg_mesh.size = Vector3(0.145, 0.11, 0.22)
+	for i in range(seg_xs.size()):
+		var seg := MeshInstance3D.new()
+		seg.name = "LightbarSeg_%d" % i
+		seg.mesh = seg_mesh
+		if i < 3:
+			seg.material_override = _mat_red_bar
+		elif i == 3:
+			seg.material_override = _mat_white_bar
+		else:
+			seg.material_override = _mat_blue_bar
+		seg.position = Vector3(seg_xs[i], roof_y + 0.09, -0.05)
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(seg)
 
-	var bar_r := MeshInstance3D.new()
-	var brm := BoxMesh.new()
-	brm.size = Vector3(0.55, 0.12, 0.24)
-	bar_r.mesh = brm
-	brm.size = Vector3(0.55, 0.12, 0.24)
-	bar_r.material_override = blue_mat
-	bar_r.position = Vector3(0.30, 1.33, -0.05)
-	visual.add_child(bar_r)
+	# 2 shadowless red/blue road-wash OmniLight3Ds
+	_omni_red = OmniLight3D.new()
+	_omni_red.name = "RoadWashRed"
+	_omni_red.light_color = Color(1.0, 0.14, 0.10)
+	_omni_red.omni_range = 10.5
+	_omni_red.light_energy = 0.0
+	_omni_red.shadow_enabled = false
+	_omni_red.position = Vector3(-0.45, roof_y + 0.32, -0.05)
+	visual.add_child(_omni_red)
+
+	_omni_blue = OmniLight3D.new()
+	_omni_blue.name = "RoadWashBlue"
+	_omni_blue.light_color = Color(0.12, 0.42, 1.0)
+	_omni_blue.omni_range = 10.5
+	_omni_blue.light_energy = 0.0
+	_omni_blue.shadow_enabled = false
+	_omni_blue.position = Vector3(0.45, roof_y + 0.32, -0.05)
+	visual.add_child(_omni_blue)
+
+
+func _make_bar_mat(col: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = energy
+	m.roughness = 0.18
+	return m
+
+
+func _compute_local_aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first: bool = true
+	var inv: Transform3D = root.transform.affine_inverse()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var rel: Transform3D = Transform3D.IDENTITY
+			var cur: Node = mi
+			while cur != null and cur != root:
+				if cur is Node3D:
+					rel = (cur as Node3D).transform * rel
+				cur = cur.get_parent()
+			var a: AABB = (inv * rel) * mi.get_aabb()
+			if first:
+				out = a
+				first = false
+			else:
+				out = out.merge(a)
+		for c in n.get_children():
+			stack.append(c)
+	return out
+
+
+func _build_siren_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_siren_player = AudioStreamPlayer3D.new()
+	_siren_player.name = "PV2DopplerSiren"
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.18
+	_siren_player.stream = gen
+	_siren_player.unit_size = 16.0
+	_siren_player.max_distance = 135.0
+	_siren_player.volume_db = -10.0
+	_siren_player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+	if AudioServer.get_bus_index(&"Sirens") >= 0:
+		_siren_player.bus = &"Sirens"
+	_siren_player.position = Vector3(0.0, 1.35, 0.2)
+	add_child(_siren_player)
+
+
+func _process(delta: float) -> void:
+	if is_stowed:
+		return
+	_flash_t += delta
+	# Authentic alternating double-flash red/blue lightbar + road wash
+	var cyc: float = fmod(_flash_t * 3.2 + float(unit_id) * 0.35, 1.0)
+	var red_on: bool = (cyc < 0.16) or (cyc >= 0.22 and cyc < 0.38)
+	var blue_on: bool = (cyc >= 0.50 and cyc < 0.66) or (cyc >= 0.72 and cyc < 0.88)
+	var white_on: bool = (cyc >= 0.40 and cyc < 0.46) or (cyc >= 0.90 and cyc < 0.96)
+	if _mat_red_bar != null:
+		_mat_red_bar.emission_energy_multiplier = 9.5 if red_on else 0.45
+	if _mat_blue_bar != null:
+		_mat_blue_bar.emission_energy_multiplier = 9.5 if blue_on else 0.45
+	if _mat_white_bar != null:
+		_mat_white_bar.emission_energy_multiplier = 8.0 if white_on else 0.35
+	if _omni_red != null:
+		_omni_red.light_energy = 2.6 if red_on else 0.0
+	if _omni_blue != null:
+		_omni_blue.light_energy = 2.6 if blue_on else 0.0
+	_pump_siren_audio()
+
+
+func _pump_siren_audio() -> void:
+	if _siren_player == null or not _siren_player.playing:
+		return
+	if _siren_pb == null:
+		_siren_pb = _siren_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if _siren_pb == null:
+		return
+	var frames: int = _siren_pb.get_frames_available()
+	if frames <= 0:
+		return
+	var sr: float = 22050.0
+	var lfo_hz: float = 0.45 if (unit_id % 2 == 0) else 1.55  # wail on unit 0, yelp on unit 1
+	for _i in range(frames):
+		_siren_lfo = fmod(_siren_lfo + lfo_hz / sr, 1.0)
+		var sweep: float = 0.5 - 0.5 * cos(_siren_lfo * TAU)
+		var freq: float = lerpf(620.0, 1280.0, sweep)
+		_siren_phase = fmod(_siren_phase + freq / sr, 1.0)
+		# Soft clipped harmonic siren tone (click-free continuous phase)
+		var s: float = sin(_siren_phase * TAU) * 0.72 + sin(_siren_phase * TAU * 2.0) * 0.18
+		var amp: float = clampf(s * 0.28, -0.35, 0.35)
+		_siren_pb.push_frame(Vector2(amp, amp))
 
 
 func stow() -> void:
@@ -244,6 +418,13 @@ func stow() -> void:
 	angular_velocity = Vector3.ZERO
 	visible = false
 	process_mode = Node.PROCESS_MODE_DISABLED
+	if _omni_red != null:
+		_omni_red.light_energy = 0.0
+	if _omni_blue != null:
+		_omni_blue.light_energy = 0.0
+	if _siren_player != null and _siren_player.playing:
+		_siren_player.stop()
+		_siren_pb = null
 	set_meta("pv2_state", "stowed")
 	if is_inside_tree():
 		var xf := Transform3D(Basis.IDENTITY, Vector3(0.0, -60.0 - float(unit_id) * 6.0, 0.0))
@@ -278,6 +459,9 @@ func deploy_at(ground_pos: Vector3, face_dir: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	visible = true
+	if _siren_player != null and not _siren_player.playing:
+		_siren_player.play()
+		_siren_pb = _siren_player.get_stream_playback() as AudioStreamGeneratorPlayback
 	set_meta("pv2_state", "chase")
 
 
