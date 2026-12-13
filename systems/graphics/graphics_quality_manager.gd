@@ -10,15 +10,15 @@ extends Node
 ##    100 %) so frame time stays inside the 60 FPS budget on Retina / 4K outputs.
 ##  - MEDIUM (GTX 1660 Ti Max-Q default) keeps FSR 2 at 77 % and drops to 2 shadow splits.
 
-enum Quality { LOW, MEDIUM, HIGH, ULTRA }
-const QUALITY_NAMES: Array[String] = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+enum Quality { LOW, MEDIUM, HIGH, ULTRA, LAPTOP }
+const QUALITY_NAMES: Array[String] = ["LOW", "MEDIUM", "HIGH", "ULTRA", "LAPTOP"]
 const SAVE_KEY := "graphics/quality"
 const GPU_BUDGET_HIGH_MS := 14.0
 const GPU_BUDGET_LOW_MS := 10.5
 const DYN_SCALE_MIN := 0.6
 const DYN_SCALE_STEP := 0.05
-const SSR_STEPS: Array[int] = [16, 24, 40, 64]
-const SHADOW_DISTANCES: Array[float] = [90.0, 140.0, 200.0, 240.0]
+const SSR_STEPS: Array[int] = [16, 24, 40, 64, 0]
+const SHADOW_DISTANCES: Array[float] = [90.0, 140.0, 200.0, 240.0, 120.0]
 
 ## Survives Esc > Restart Scene so an F4 choice sticks for the session.
 static var session_quality: int = -1
@@ -54,6 +54,12 @@ func _apply_initial() -> void:
 
 
 func _pick_quality() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--preset="):
+			var wanted: String = a.get_slice("=", 1).to_upper()
+			var idx: int = QUALITY_NAMES.find(wanted)
+			if idx >= 0:
+				return idx
 	if force_quality >= 0:
 		return force_quality
 	if session_quality >= 0:
@@ -66,6 +72,8 @@ func _pick_quality() -> int:
 	var gpu: String = RenderingServer.get_video_adapter_name().to_lower()
 	if gpu.contains("apple"):
 		return Quality.HIGH
+	if gpu.contains("1660") or gpu.contains("max-q") or OS.get_name() == "Windows":
+		return Quality.LAPTOP
 	return Quality.MEDIUM
 
 
@@ -95,20 +103,21 @@ func get_stats() -> Dictionary:
 
 
 func apply(q: int) -> void:
-	var cq: int = clampi(q, Quality.LOW, Quality.ULTRA)
+	var cq: int = clampi(q, Quality.LOW, Quality.LAPTOP)
 	current_quality = cq
 	session_quality = cq
 	if DisplayServer.get_name() == "headless":
 		return
+	var is_laptop: bool = cq == Quality.LAPTOP
 	var ultra: bool = cq == Quality.ULTRA
-	var high_up: bool = cq >= Quality.HIGH
+	var high_up: bool = cq == Quality.HIGH or cq == Quality.ULTRA
 	if world_env and world_env.environment:
 		var env: Environment = world_env.environment
 		env.sdfgi_enabled = ultra
 		env.volumetric_fog_enabled = ultra
-		env.ssr_enabled = cq >= Quality.MEDIUM
+		env.ssr_enabled = (cq == Quality.MEDIUM or high_up)
 		env.ssr_max_steps = SSR_STEPS[cq]
-		env.ssao_enabled = cq >= Quality.MEDIUM
+		env.ssao_enabled = (cq != Quality.LOW)
 		env.ssil_enabled = false
 		env.glow_enabled = true
 		env.fog_enabled = true
@@ -118,6 +127,7 @@ func apply(q: int) -> void:
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
 		RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 	]
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft_modes[cq])
 	if sun:
@@ -126,6 +136,9 @@ func apply(q: int) -> void:
 	var vp: Viewport = get_viewport()
 	if vp:
 		dynamic_resolution = high_up
+		# Trim mip/LOD pressure on 8 GB RAM / Laptop GPUs while keeping crisp detail on M4 HIGH/ULTRA.
+		vp.mesh_lod_threshold = 1.6 if (is_laptop or cq == Quality.LOW) else 1.0
+		vp.texture_mipmap_bias = 0.5 if is_laptop else (0.75 if cq == Quality.LOW else 0.0)
 		if high_up:
 			vp.use_taa = true
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -135,7 +148,7 @@ func apply(q: int) -> void:
 			vp.use_taa = false
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
-			render_scale = 0.77 if cq == Quality.MEDIUM else 0.67
+			render_scale = 0.77 if (cq == Quality.MEDIUM or is_laptop) else 0.67
 			vp.scaling_3d_scale = render_scale
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	var bus: Node = get_node_or_null("/root/EventBus")
