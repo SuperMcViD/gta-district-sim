@@ -430,14 +430,15 @@ func _build_buildings_and_facades() -> void:
 
 func _build_street_props_and_nature() -> void:
 	var lamp_path := "res://assets/models/city/props/street_lamp_01/street_lamp_01_2k.gltf"
-	var barrier_path := "res://assets/models/city/props/concrete_road_barrier/concrete_road_barrier_2k.gltf"
-	var hydrant_path := "res://assets/models/city/props/fire_hydrant/fire_hydrant_2k.gltf"
 	# Budgeted coastal & jacaranda canopies (~490 tris/tree) replacing raw 1.07M-3.86M tri Poly Haven glTFs
 	# after A/B --bench proved those 10 trees dropped M4 FPS from 59.0 to 39.7 (+11.2M avg primitives).
 	var tree_mesh_green: ArrayMesh = _build_budget_coastal_tree_mesh(false)
 	var tree_mesh_jacaranda: ArrayMesh = _build_budget_coastal_tree_mesh(true)
 	# Budgeted coastal boulder outcrop (~280 tris vs 680k tris per coast_rocks_01_2k.gltf).
 	var rock_mesh: ArrayMesh = _build_budget_coastal_rock_mesh()
+	# Budgeted Jersey barrier (~44 tris vs 61k tris) and hydrant (~180 tris vs 86k tris).
+	var barrier_mesh: ArrayMesh = _build_budget_barrier_mesh()
+	var hydrant_mesh: ArrayMesh = _build_budget_hydrant_mesh()
 
 	for i in range(10):
 		var z_pos: float = -105.0 + float(i) * 28.0
@@ -455,11 +456,14 @@ func _build_street_props_and_nature() -> void:
 			add_child(ol)
 			_dusk_lights.append(ol)
 
-		var bar: Node3D = _try_instance(barrier_path)
-		if bar:
-			bar.position = Vector3(-47.5, 0.0, z_pos + 6.0)
-			bar.rotation_degrees.y = 90.0
-			add_child(bar)
+		var bar_mi := MeshInstance3D.new()
+		bar_mi.name = "RoadBarrier_%02d" % i
+		bar_mi.mesh = barrier_mesh
+		bar_mi.position = Vector3(-47.5, 0.0, z_pos + 6.0)
+		bar_mi.rotation_degrees.y = 90.0
+		bar_mi.visibility_range_end = 150.0
+		bar_mi.visibility_range_end_margin = 15.0
+		add_child(bar_mi)
 
 		var tree_mi := MeshInstance3D.new()
 		tree_mi.name = "CoastalTree_%02d" % i
@@ -473,10 +477,13 @@ func _build_street_props_and_nature() -> void:
 		add_child(tree_mi)
 
 		if i % 2 == 0:
-			var hyd: Node3D = _try_instance(hydrant_path)
-			if hyd:
-				hyd.position = Vector3(28.0, 0.0, z_pos)
-				add_child(hyd)
+			var hyd_mi := MeshInstance3D.new()
+			hyd_mi.name = "FireHydrant_%02d" % i
+			hyd_mi.mesh = hydrant_mesh
+			hyd_mi.position = Vector3(28.0, 0.0, z_pos)
+			hyd_mi.visibility_range_end = 130.0
+			hyd_mi.visibility_range_end_margin = 15.0
+			add_child(hyd_mi)
 			var rock_mi := MeshInstance3D.new()
 			rock_mi.name = "CoastalRock_%02d" % i
 			rock_mi.mesh = rock_mesh
@@ -486,6 +493,82 @@ func _build_street_props_and_nature() -> void:
 			rock_mi.visibility_range_end = 220.0
 			rock_mi.visibility_range_end_margin = 20.0
 			add_child(rock_mi)
+
+
+func _build_budget_barrier_mesh() -> ArrayMesh:
+	# Jersey concrete road barrier (~2.4 m wide, 0.85 m tall, tapered profile) using 2K concrete textures.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prof: Array[Vector2] = [
+		Vector2(-0.32, 0.0), Vector2(0.32, 0.0),
+		Vector2(0.30, 0.14), Vector2(0.14, 0.42),
+		Vector2(0.10, 0.85), Vector2(-0.10, 0.85),
+		Vector2(-0.14, 0.42), Vector2(-0.30, 0.14),
+	]
+	var hl: float = 1.2
+	var n: int = prof.size()
+	for i in range(n):
+		var a: Vector2 = prof[i]
+		var b: Vector2 = prof[(i + 1) % n]
+		var v00 := Vector3(-hl, a.y, a.x)
+		var v01 := Vector3(hl, a.y, a.x)
+		var v11 := Vector3(hl, b.y, b.x)
+		var v10 := Vector3(-hl, b.y, b.x)
+		var ctr := Vector3(0.0, 0.35, 0.0)
+		_add_rock_tri(st, v00, v01, v11, ctr)
+		_add_rock_tri(st, v00, v11, v10, ctr)
+	for side_x: float in [-hl, hl]:
+		var cap_c := Vector3(side_x, 0.35, 0.0)
+		var ref_c := Vector3(0.0, 0.35, 0.0)
+		for i in range(n):
+			var a: Vector2 = prof[i]
+			var b: Vector2 = prof[(i + 1) % n]
+			_add_rock_tri(st, cap_c, Vector3(side_x, a.y, a.x), Vector3(side_x, b.y, b.x), ref_c)
+	st.generate_normals()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.88
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.8, 0.8, 0.8)
+	var diff_p := "res://assets/models/city/props/concrete_road_barrier/textures/concrete_road_barrier_diff_2k.jpg"
+	var norm_p := "res://assets/models/city/props/concrete_road_barrier/textures/concrete_road_barrier_nor_gl_2k.jpg"
+	if ResourceLoader.exists(diff_p):
+		mat.albedo_texture = load(diff_p) as Texture2D
+		mat.albedo_color = Color(0.90, 0.89, 0.86)
+	else:
+		mat.albedo_color = Color(0.62, 0.61, 0.59)
+	if ResourceLoader.exists(norm_p):
+		mat.normal_enabled = true
+		mat.normal_texture = load(norm_p) as Texture2D
+		mat.normal_scale = 1.0
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+func _build_budget_hydrant_mesh() -> ArrayMesh:
+	# Compact sculpted fire hydrant (~180 tris) reusing existing 2K hydrant normal detail.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_tapered_branch(st, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.12, 0.0), 0.19, 0.15, 10)
+	_add_tapered_branch(st, Vector3(0.0, 0.10, 0.0), Vector3(0.0, 0.66, 0.0), 0.145, 0.135, 10)
+	_add_tapered_branch(st, Vector3(0.0, 0.64, 0.0), Vector3(0.0, 0.72, 0.0), 0.175, 0.165, 10)
+	_add_tapered_branch(st, Vector3(0.0, 0.71, 0.0), Vector3(0.0, 0.84, 0.0), 0.14, 0.045, 10)
+	_add_tapered_branch(st, Vector3(-0.21, 0.50, 0.0), Vector3(0.21, 0.50, 0.0), 0.055, 0.055, 8)
+	_add_tapered_branch(st, Vector3(0.0, 0.48, 0.0), Vector3(0.0, 0.48, 0.20), 0.068, 0.068, 8)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.76, 0.14, 0.12)
+	mat.metallic = 0.25
+	mat.roughness = 0.48
+	var norm_p := "res://assets/models/city/props/fire_hydrant/textures/fire_hydrant_nor_gl_2k.jpg"
+	if ResourceLoader.exists(norm_p):
+		mat.normal_enabled = true
+		mat.normal_texture = load(norm_p) as Texture2D
+		mat.normal_scale = 0.85
+	mesh.surface_set_material(0, mat)
+	return mesh
 
 
 func _build_budget_coastal_rock_mesh() -> ArrayMesh:
