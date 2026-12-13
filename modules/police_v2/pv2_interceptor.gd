@@ -11,10 +11,10 @@ const WHEEL_REST_LEN_M: float = 0.18
 const SUSP_TRAVEL_M: float = 0.26
 const SUSP_STIFFNESS: float = 55.0
 const SUSP_MAX_FORCE: float = 9500.0
-const DAMP_COMP: float = 0.50
-const DAMP_RELAX: float = 0.72
-const FRONT_GRIP: float = 2.6
-const REAR_GRIP: float = 2.4
+const DAMP_COMP: float = 0.58
+const DAMP_RELAX: float = 0.80
+const FRONT_GRIP: float = 2.75
+const REAR_GRIP: float = 2.75
 const ROLL_INFLUENCE: float = 0.02
 
 const CHASSIS_SIZE: Vector3 = Vector3(1.90, 0.78, 4.40)
@@ -105,9 +105,10 @@ func _build_wheels() -> void:
 	rim_mesh.height = 0.255
 	rim_mesh.radial_segments = 12
 
+	# Q1 Round 3: AWD (4 traction wheels) to eliminate RWD fishtail and yaw wobble.
 	var specs: Array = [
-		["WheelFL", Vector3(-WHEEL_X, WHEEL_Y, WHEEL_Z_FRONT), true, false, FRONT_GRIP],
-		["WheelFR", Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z_FRONT), true, false, FRONT_GRIP],
+		["WheelFL", Vector3(-WHEEL_X, WHEEL_Y, WHEEL_Z_FRONT), true, true, FRONT_GRIP],
+		["WheelFR", Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z_FRONT), true, true, FRONT_GRIP],
 		["WheelRL", Vector3(-WHEEL_X, WHEEL_Y, WHEEL_Z_REAR), false, true, REAR_GRIP],
 		["WheelRR", Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z_REAR), false, true, REAR_GRIP],
 	]

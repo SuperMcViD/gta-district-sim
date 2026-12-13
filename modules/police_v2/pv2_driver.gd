@@ -16,7 +16,7 @@ const PEDESTRIAN_LAYER_BIT: int = 16
 const STUCK_SPEED_MPS: float = 1.0
 const STUCK_TRIGGER_SEC: float = 1.5
 const REVERSE_MANOEUVRE_SEC: float = 2.0
-const MAX_LAT_ACCEL: float = 12.5
+const MAX_LAT_ACCEL: float = 8.5
 
 var _stuck_t: float = 0.0
 var _reverse_t: float = 0.0
@@ -159,8 +159,11 @@ func drive_step(
 		cop.brake = 0.0
 	elif fwd_speed < target_speed - 0.3:
 		var spd_err: float = target_speed - fwd_speed
+		# Q1 Round 3: steering-proportional traction control reduces drive torque in hard turns
+		var steer_frac: float = clampf(absf(cop.steering) / MAX_STEER_RAD, 0.0, 1.0)
+		var tc_scale: float = lerpf(1.0, 0.42, steer_frac)
 		cop.brake = 0.0
-		cop.engine_force = clampf(spd_err * 650.0 + 1200.0, 0.0, MAX_ENGINE_FORCE)
+		cop.engine_force = clampf((spd_err * 650.0 + 1200.0) * tc_scale, 0.0, MAX_ENGINE_FORCE)
 	elif fwd_speed > target_speed + 1.0:
 		var over: float = fwd_speed - target_speed
 		cop.engine_force = 0.0

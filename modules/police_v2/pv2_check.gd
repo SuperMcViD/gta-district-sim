@@ -124,8 +124,8 @@ func _exit_tree() -> void:
 func record_routes() -> Dictionary:
 	var loops_spec: Dictionary = {
 		"coast_perimeter": [
-			Vector3(-34.5, 0.1, 145.0),
-			Vector3(-34.5, 0.1, -105.0),
+			Vector3(-41.5, 0.1, 145.0),
+			Vector3(-41.5, 0.1, -105.0),
 			Vector3(113.5, 0.1, -105.0),
 			Vector3(113.5, 0.1, 145.0),
 		],
@@ -369,8 +369,8 @@ func _spawn_rabbit() -> void:
 			_rabbit_waypoints.append(Vector3(float(d.get("x", 0.0)), float(d.get("y", 0.1)) + 0.65, float(d.get("z", 0.0))))
 	if _rabbit_waypoints.is_empty():
 		_rabbit_waypoints = [
-			Vector3(-34.5, 0.75, 145.0),
-			Vector3(-34.5, 0.75, -105.0),
+			Vector3(-41.5, 0.75, 145.0),
+			Vector3(-41.5, 0.75, -105.0),
 			Vector3(113.5, 0.75, -105.0),
 			Vector3(113.5, 0.75, 145.0),
 		]
