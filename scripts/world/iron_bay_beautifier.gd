@@ -432,11 +432,12 @@ func _build_street_props_and_nature() -> void:
 	var lamp_path := "res://assets/models/city/props/street_lamp_01/street_lamp_01_2k.gltf"
 	var barrier_path := "res://assets/models/city/props/concrete_road_barrier/concrete_road_barrier_2k.gltf"
 	var hydrant_path := "res://assets/models/city/props/fire_hydrant/fire_hydrant_2k.gltf"
-	var rock_path := "res://assets/models/city/nature/coast_rocks_01/coast_rocks_01_2k.gltf"
 	# Budgeted coastal & jacaranda canopies (~490 tris/tree) replacing raw 1.07M-3.86M tri Poly Haven glTFs
 	# after A/B --bench proved those 10 trees dropped M4 FPS from 59.0 to 39.7 (+11.2M avg primitives).
 	var tree_mesh_green: ArrayMesh = _build_budget_coastal_tree_mesh(false)
 	var tree_mesh_jacaranda: ArrayMesh = _build_budget_coastal_tree_mesh(true)
+	# Budgeted coastal boulder outcrop (~280 tris vs 680k tris per coast_rocks_01_2k.gltf).
+	var rock_mesh: ArrayMesh = _build_budget_coastal_rock_mesh()
 
 	for i in range(10):
 		var z_pos: float = -105.0 + float(i) * 28.0
@@ -476,11 +477,88 @@ func _build_street_props_and_nature() -> void:
 			if hyd:
 				hyd.position = Vector3(28.0, 0.0, z_pos)
 				add_child(hyd)
-			var rock: Node3D = _try_instance(rock_path)
-			if rock:
-				rock.position = Vector3(-92.0, -0.25, z_pos)
-				rock.scale = Vector3(1.8, 1.4, 1.8)
-				add_child(rock)
+			var rock_mi := MeshInstance3D.new()
+			rock_mi.name = "CoastalRock_%02d" % i
+			rock_mi.mesh = rock_mesh
+			rock_mi.position = Vector3(-92.0, -0.25, z_pos)
+			rock_mi.scale = Vector3(1.8, 1.4, 1.8)
+			rock_mi.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+			rock_mi.visibility_range_end = 220.0
+			rock_mi.visibility_range_end_margin = 20.0
+			add_child(rock_mi)
+
+
+func _build_budget_coastal_rock_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 3 overlapping organically displaced boulders forming a low-poly coastal outcrop (~280 tris)
+	var lobes: Array = [
+		[Vector3(0.0, 0.45, 0.0), Vector3(2.3, 1.15, 1.85), 11],
+		[Vector3(1.55, 0.25, 0.85), Vector3(1.45, 0.80, 1.30), 29],
+		[Vector3(-1.40, 0.22, -0.70), Vector3(1.55, 0.72, 1.25), 47],
+	]
+	var rings: int = 5
+	var segs: int = 9
+	for lobe in lobes:
+		var ctr: Vector3 = lobe[0] as Vector3
+		var rad: Vector3 = lobe[1] as Vector3
+		var sd: float = float(lobe[2])
+		for j in range(rings):
+			var t0: float = PI * float(j) / float(rings)
+			var t1: float = PI * float(j + 1) / float(rings)
+			for i in range(segs):
+				var a0: float = TAU * float(i) / float(segs)
+				var a1: float = TAU * float(i + 1) / float(segs)
+				var p00: Vector3 = _rock_pt(ctr, rad, t0, a0, sd)
+				var p01: Vector3 = _rock_pt(ctr, rad, t0, a1, sd)
+				var p10: Vector3 = _rock_pt(ctr, rad, t1, a0, sd)
+				var p11: Vector3 = _rock_pt(ctr, rad, t1, a1, sd)
+				if j == 0:
+					_add_rock_tri(st, p00, p10, p11, ctr)
+				elif j == rings - 1:
+					_add_rock_tri(st, p00, p01, p10, ctr)
+				else:
+					_add_rock_tri(st, p00, p10, p11, ctr)
+					_add_rock_tri(st, p00, p11, p01, ctr)
+	st.generate_normals()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	var rmat := StandardMaterial3D.new()
+	rmat.roughness = 0.86
+	rmat.uv1_triplanar = true
+	rmat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	var diff_p := "res://assets/models/city/nature/coast_rocks_01/textures/coast_rocks_01_diff_2k.jpg"
+	var norm_p := "res://assets/models/city/nature/coast_rocks_01/textures/coast_rocks_01_nor_gl_2k.jpg"
+	if ResourceLoader.exists(diff_p):
+		rmat.albedo_texture = load(diff_p) as Texture2D
+		rmat.albedo_color = Color(0.88, 0.86, 0.82)
+	else:
+		rmat.albedo_color = Color(0.42, 0.40, 0.37)
+	if ResourceLoader.exists(norm_p):
+		rmat.normal_enabled = true
+		rmat.normal_texture = load(norm_p) as Texture2D
+		rmat.normal_scale = 1.15
+	mesh.surface_set_material(0, rmat)
+	return mesh
+
+
+func _rock_pt(ctr: Vector3, rad: Vector3, theta: float, phi: float, sd: float) -> Vector3:
+	var dir := Vector3(sin(theta) * cos(phi), cos(theta), sin(theta) * sin(phi))
+	var n: float = 0.84 + 0.16 * sin(dir.x * 3.7 + sd) * cos(dir.z * 4.1 - sd * 0.5) + 0.10 * sin(dir.y * 5.2 + dir.x * 2.1)
+	var y_flat: float = dir.y * rad.y * (0.45 if dir.y < 0.0 else 1.0)
+	return ctr + Vector3(dir.x * rad.x * n, y_flat * n, dir.z * rad.z * n)
+
+
+func _add_rock_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ctr: Vector3) -> void:
+	var out_dir: Vector3 = ((a + b + c) / 3.0) - ctr
+	if (b - a).cross(c - a).dot(out_dir) > 0.0:
+		st.add_vertex(a)
+		st.add_vertex(c)
+		st.add_vertex(b)
+	else:
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.add_vertex(c)
 
 
 func _make_bark_material() -> StandardMaterial3D:
