@@ -548,7 +548,7 @@ func _apply_environment(eff: Dictionary) -> void:
 
 
 func _apply_sun() -> void:
-	if not is_instance_valid(_sun) or not bool(_cfg.get("override_sun", true)):
+	if not is_instance_valid(_sun) or not _sun.is_inside_tree() or not bool(_cfg.get("override_sun", true)):
 		return
 	var xf: Transform3D = _sun.global_transform
 	xf.basis = Basis.from_euler(Vector3(deg_to_rad(float(_look["sun_pitch_deg"])), deg_to_rad(float(_look["sun_yaw_deg"])), 0.0))
@@ -1306,14 +1306,14 @@ func _external_preset() -> String:
 
 func _map_quality(v: Variant) -> String:
 	if typeof(v) == TYPE_INT:
-		return ["low", "medium", "high", "high"][clampi(int(v), 0, 3)]
+		return ["low", "medium", "high", "high", "low"][clampi(int(v), 0, 4)]
 	var t: String = str(v).to_lower()
+	if t.contains("laptop") or t.contains("low") or t.contains("potato"):
+		return "low"
 	if t.contains("ultra") or t.contains("high") or t.contains("epic"):
 		return "high"
 	if t.contains("med") or t.contains("balanced"):
 		return "medium"
-	if t.contains("low") or t.contains("potato"):
-		return "low"
 	return ""
 
 

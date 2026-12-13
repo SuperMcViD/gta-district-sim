@@ -143,12 +143,20 @@ func apply(q: int) -> void:
 			vp.use_taa = true
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			_set_render_scale(1.0)
+		elif is_laptop or cq == Quality.LOW:
+			# Spatial FSR 1 + FXAA avoids FSR 2's temporal buffer VRAM/TAA overhead on 8 GB laptops.
+			vp.use_taa = false
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			vp.fsr_sharpness = 0.35
+			render_scale = 0.80 if is_laptop else 0.67
+			vp.scaling_3d_scale = render_scale
 		else:
 			# FSR 2 does its own temporal AA; TAA on top only blurs
 			vp.use_taa = false
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
-			render_scale = 0.77 if (cq == Quality.MEDIUM or is_laptop) else 0.67
+			render_scale = 0.77
 			vp.scaling_3d_scale = render_scale
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	var bus: Node = get_node_or_null("/root/EventBus")
