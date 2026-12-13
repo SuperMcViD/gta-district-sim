@@ -9,7 +9,7 @@
   "show_in_launcher": false,
   "input_actions": {
     "vfx_compare": "F11",
-    "vfx_headlights": "H",
+    "vfx_headlights": "F5",
     "vfx_scale_down": "BracketLeft",
     "vfx_scale_up": "BracketRight"
   },
