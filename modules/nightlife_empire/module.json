@@ -1,0 +1,8 @@
+{
+  "id": "nightlife_empire",
+  "name": "Nightlife Empire",
+  "version": "1.0.0",
+  "entry_script": "res://modules/nightlife_empire/nightlife_empire_module.gd",
+  "enabled_by_default": true,
+  "dependencies": []
+}

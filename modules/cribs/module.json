@@ -1,0 +1,8 @@
+{
+  "id": "cribs",
+  "name": "Cribs",
+  "version": "1.0.0",
+  "entry_script": "res://modules/cribs/cribs_module.gd",
+  "enabled_by_default": true,
+  "dependencies": []
+}

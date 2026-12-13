@@ -1,0 +1,8 @@
+{
+  "id": "nightlife_crew",
+  "name": "Nightlife Crew",
+  "version": "1.0.0",
+  "entry_script": "res://modules/nightlife_crew/nightlife_crew_module.gd",
+  "enabled_by_default": true,
+  "dependencies": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "sandbox_scalability",
+  "name": "Sandbox Scalability",
+  "version": "1.0.0",
+  "entry_script": "res://modules/sandbox_scalability/sandbox_scalability_module.gd",
+  "enabled_by_default": true,
+  "dependencies": []
+}
