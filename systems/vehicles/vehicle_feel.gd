@@ -9,7 +9,10 @@ extends Node
 @export var nitro_force: float = 9000.0
 @export var top_speed: float = 45.0
 @export var low_speed_max_steer: float = 0.42
-@export var high_speed_max_steer: float = 0.18
+@export var high_speed_max_steer: float = 0.16
+@export var countersteer_assist: bool = true
+@export var countersteer_strength: float = 0.28
+@export var max_yaw_spin_rad_s: float = 2.8
 
 var car: VehicleBody3D
 var wheels: Array[VehicleWheel3D] = []
@@ -128,8 +131,28 @@ func _physics_process(dt: float) -> void:
 	var roll: float = car.global_basis.x.dot(Vector3.UP)
 	car.apply_torque(-car.global_basis.z * roll * anti_roll)
 
-	var max_steer: float = lerpf(low_speed_max_steer, high_speed_max_steer, clampf(speed / 30.0, 0.0, 1.0))
-	car.steering = clampf(car.steering, -max_steer, max_steer)
+	var speed_t: float = clampf(speed / 38.0, 0.0, 1.0)
+	var curved_t: float = speed_t * (2.0 - speed_t)
+	var max_steer: float = lerpf(low_speed_max_steer, high_speed_max_steer, curved_t)
+	var target_steer: float = clampf(car.steering, -max_steer, max_steer)
+	if countersteer_assist and speed > 6.0:
+		var fwd_speed: float = car.linear_velocity.dot(car.global_basis.z * forward_sign)
+		if fwd_speed > 5.0:
+			var lat_speed: float = car.linear_velocity.dot(car.global_basis.x)
+			var slip_rad: float = atan2(lat_speed, maxf(fwd_speed, 3.0))
+			if absf(slip_rad) > 0.08:
+				var assist: float = clampf(-slip_rad * countersteer_strength, -0.18, 0.18)
+				target_steer = clampf(target_steer + assist, -max_steer, max_steer)
+	car.steering = target_steer
+
+	# Cap extreme impact spin-outs so curb/bumper hits feel weighty rather than launching into wild spins.
+	var av: Vector3 = car.angular_velocity
+	if absf(av.y) > max_yaw_spin_rad_s or absf(av.x) > 2.2 or absf(av.z) > 2.2:
+		car.angular_velocity = Vector3(
+			clampf(av.x, -2.2, 2.2),
+			clampf(av.y, -max_yaw_spin_rad_s, max_yaw_spin_rad_s),
+			clampf(av.z, -2.2, 2.2)
+		)
 
 	var hb: bool = active and InputMap.has_action(&"handbrake") and Input.is_action_pressed(&"handbrake")
 	if not (hb == _hb_was):
