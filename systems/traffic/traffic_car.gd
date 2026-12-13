@@ -43,8 +43,16 @@ func _ready() -> void:
 		sensor.collide_with_areas = true
 		sensor.collision_mask = 1 | 2 | 8 | 16
 	body_entered.connect(_on_body_entered)
-	if engine_audio and engine_audio.stream:
+	if engine_audio and engine_audio.stream and DisplayServer.get_name() != "headless":
 		engine_audio.play()
+
+func _exit_tree() -> void:
+	if engine_audio:
+		engine_audio.stop()
+		engine_audio.stream = null
+	if horn:
+		horn.stop()
+		horn.stream = null
 
 func spawn_on(new_lane: Path3D, offset: float) -> void:
 	lane = new_lane

@@ -548,10 +548,6 @@ func _build_waterfront_gantry_landmark() -> void:
 	for fx: float in [-28.0, -16.0, -4.0, 8.0]:
 		_add_st_box(st_glow, Vector3(fx, 28.2, 0.0), Vector3(1.6, 0.35, 3.8))
 
-	st_red.generate_normals()
-	st_steel.generate_normals()
-	st_glow.generate_normals()
-
 	var mesh := ArrayMesh.new()
 	var red_mat := StandardMaterial3D.new()
 	red_mat.albedo_color = Color(0.80, 0.19, 0.12)
@@ -627,13 +623,37 @@ func _add_st_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
 	var p110 := c + Vector3(h.x, h.y, -h.z)
 	var p111 := c + Vector3(h.x, h.y, h.z)
 	var faces: Array = [
-		[p100, p110, p111, p101], [p001, p011, p010, p000],
-		[p001, p101, p111, p011], [p100, p000, p010, p110],
-		[p010, p011, p111, p110], [p001, p000, p100, p101],
+		[p100, p110, p111, p101, Vector3.RIGHT],
+		[p001, p011, p010, p000, Vector3.LEFT],
+		[p001, p101, p111, p011, Vector3.BACK],
+		[p100, p000, p010, p110, Vector3.FORWARD],
+		[p010, p011, p111, p110, Vector3.UP],
+		[p001, p000, p100, p101, Vector3.DOWN],
 	]
+	var uv0 := Vector2(0.0, 0.0)
+	var uv1 := Vector2(0.0, 1.0)
+	var uv2 := Vector2(1.0, 1.0)
+	var uv3 := Vector2(1.0, 0.0)
 	for f in faces:
-		_add_rock_tri(st, f[0] as Vector3, f[1] as Vector3, f[2] as Vector3, c)
-		_add_rock_tri(st, f[0] as Vector3, f[2] as Vector3, f[3] as Vector3, c)
+		var v0: Vector3 = f[0] as Vector3
+		var v1: Vector3 = f[1] as Vector3
+		var v2: Vector3 = f[2] as Vector3
+		var v3: Vector3 = f[3] as Vector3
+		var nrm: Vector3 = f[4] as Vector3
+		if (v1 - v0).cross(v2 - v0).dot(nrm) > 0.0:
+			_st_vert(st, v0, nrm, uv0)
+			_st_vert(st, v2, nrm, uv2)
+			_st_vert(st, v1, nrm, uv1)
+			_st_vert(st, v0, nrm, uv0)
+			_st_vert(st, v3, nrm, uv3)
+			_st_vert(st, v2, nrm, uv2)
+		else:
+			_st_vert(st, v0, nrm, uv0)
+			_st_vert(st, v1, nrm, uv1)
+			_st_vert(st, v2, nrm, uv2)
+			_st_vert(st, v0, nrm, uv0)
+			_st_vert(st, v2, nrm, uv2)
+			_st_vert(st, v3, nrm, uv3)
 
 
 func _build_budget_barrier_mesh() -> ArrayMesh:
