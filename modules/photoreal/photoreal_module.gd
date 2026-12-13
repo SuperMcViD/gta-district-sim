@@ -50,6 +50,7 @@ var _retakes: Array[float] = []
 var _retake_paused: bool = false
 var _busy: bool = false           # calibration or look check running
 var _overlay_ref: Node = null     # TestRunKit controls card, found lazily
+var _intro_ref: Node = null       # IntroVideo overlay layer, found lazily
 var _lookcheck: bool = false
 var _soak: bool = false
 var _soak_t: float = 0.0
@@ -576,11 +577,15 @@ func _grab() -> Dictionary:
 	return st
 
 
-## True while TestRunKit's full-screen controls card is showing.
+## True while TestRunKit's full-screen controls card or IntroVideo splash is showing.
 func _overlay_blocking() -> bool:
 	if not is_instance_valid(_overlay_ref):
 		_overlay_ref = get_tree().root.find_child("ControlsCard", true, false)
-	return _overlay_ref is CanvasLayer and (_overlay_ref as CanvasLayer).visible
+	if not is_instance_valid(_intro_ref):
+		_intro_ref = get_tree().root.find_child("IntroVideoLayer", true, false)
+	var card_on: bool = _overlay_ref is CanvasLayer and (_overlay_ref as CanvasLayer).visible
+	var intro_on: bool = _intro_ref is CanvasLayer and (_intro_ref as CanvasLayer).visible
+	return card_on or intro_on
 
 
 ## Nudges exposure until the median screen brightness is near the look's target (max 3 steps).

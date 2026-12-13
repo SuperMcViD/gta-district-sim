@@ -1,0 +1,9 @@
+{
+  "id": "intro_video",
+  "name": "Intro Video",
+  "version": "1.0.0",
+  "entry_script": "res://modules/intro_video/intro_video_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {}
+}
