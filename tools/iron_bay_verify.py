@@ -9,7 +9,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_ACTIVE_MODEL_TRIS = 200_000
+MAX_ACTIVE_MODEL_TRIS = 100_000
 REQUIRED_BUSES = {"Vehicles", "Weapons", "Sirens", "Ambience", "Dialogue", "Music", "UI"}
 
 
