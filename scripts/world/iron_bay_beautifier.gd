@@ -52,6 +52,8 @@ var _car_mat_cache: Dictionary = {}
 var _city_colliders: StaticBody3D
 var _hdri_cache: Dictionary = {}
 var _flat_mat_cache: Dictionary = {}
+var _palm_trunk_mat: Material = null
+var _palm_frond_mat: Material = null
 
 func _ready() -> void:
 	_rng.seed = 20261211
@@ -1115,53 +1117,94 @@ func _spawn_real_pedestrians() -> void:
 		_peds.append(ped)
 
 func _spawn_sculpted_palm_tree(pos: Vector3, height_m: float, lean_rad: float) -> void:
-	var palm := Node3D.new()
+	if _palm_trunk_mat == null:
+		_palm_trunk_mat = _make_bark_material()
+	if _palm_frond_mat == null:
+		var sh_path := "res://shaders/iron_bay_palm_frond.gdshader"
+		if ResourceLoader.exists(sh_path):
+			var fm := ShaderMaterial.new()
+			fm.shader = load(sh_path) as Shader
+			_palm_frond_mat = fm
+		else:
+			var fb := StandardMaterial3D.new()
+			fb.albedo_color = Color(0.18, 0.50, 0.20)
+			fb.roughness = 0.55
+			fb.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_palm_frond_mat = fb
+
+	var mesh := ArrayMesh.new()
+	var trunk := SurfaceTool.new()
+	trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var segs: int = 8
+	var seg_h: float = height_m / float(segs)
+	var cur_pos := Vector3.ZERO
+	var cur_pitch: float = 0.0
+	for s in range(segs):
+		var t0: float = float(s) / float(segs)
+		var t1: float = float(s + 1) / float(segs)
+		cur_pitch += lean_rad / float(segs)
+		var next_pos: Vector3 = cur_pos + Vector3(0.0, cos(cur_pitch) * seg_h, sin(cur_pitch) * seg_h)
+		var r0: float = lerpf(0.30, 0.13, t0)
+		var r1: float = lerpf(0.30, 0.13, t1) * (1.06 if (s % 2 == 0) else 0.98)
+		_add_tapered_branch(trunk, cur_pos, next_pos, r0, r1, 8)
+		cur_pos = next_pos
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trunk.commit_to_arrays())
+	mesh.surface_set_material(0, _palm_trunk_mat)
+
+	var fronds := SurfaceTool.new()
+	fronds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var frond_count: int = 11
+	var span_segs: int = 5
+	for f in range(frond_count):
+		var yaw: float = (TAU * float(f) / float(frond_count)) + _rng.randf_range(-0.18, 0.18)
+		var upper_tier: bool = (f % 3 == 0)
+		var frond_len: float = _rng.randf_range(2.6, 3.35) if not upper_tier else _rng.randf_range(2.0, 2.55)
+		var half_w: float = _rng.randf_range(0.58, 0.76)
+		var lift: float = _rng.randf_range(0.75, 1.15) if upper_tier else _rng.randf_range(0.32, 0.65)
+		var droop: float = _rng.randf_range(0.75, 1.15) if upper_tier else _rng.randf_range(1.25, 1.75)
+		var f_seed: float = fmod(float(f) * 0.317 + pos.x * 0.07 + pos.z * 0.05, 1.0)
+		var dir_xz := Vector3(sin(yaw), 0.0, cos(yaw))
+		var side_xz := Vector3(cos(yaw), 0.0, -sin(yaw))
+		for k in range(span_segs):
+			var v0: float = float(k) / float(span_segs)
+			var v1: float = float(k + 1) / float(span_segs)
+			var c0: Vector3 = cur_pos + dir_xz * (frond_len * v0) + Vector3(0.0, lift * sin(v0 * PI * 0.72) - droop * v0 * v0, 0.0)
+			var c1: Vector3 = cur_pos + dir_xz * (frond_len * v1) + Vector3(0.0, lift * sin(v1 * PI * 0.72) - droop * v1 * v1, 0.0)
+			# Subtle V-fold along central spine for realistic palm frond depth
+			var fold0: float = -0.10 * sin(v0 * PI)
+			var fold1: float = -0.10 * sin(v1 * PI)
+			var n_up: Vector3 = (Vector3.UP + dir_xz * (0.25 + 0.45 * v0)).normalized()
+			var uv2 := Vector2(f_seed, 0.0)
+			var l0: Vector3 = c0 - side_xz * half_w + Vector3(0.0, fold0, 0.0)
+			var r0: Vector3 = c0 + side_xz * half_w + Vector3(0.0, fold0, 0.0)
+			var l1: Vector3 = c1 - side_xz * half_w + Vector3(0.0, fold1, 0.0)
+			var r1: Vector3 = c1 + side_xz * half_w + Vector3(0.0, fold1, 0.0)
+			# Left half of V-folded frond
+			_st_vert(fronds, l0, n_up, Vector2(0.0, v0), uv2)
+			_st_vert(fronds, l1, n_up, Vector2(0.0, v1), uv2)
+			_st_vert(fronds, c1, n_up, Vector2(0.5, v1), uv2)
+			_st_vert(fronds, l0, n_up, Vector2(0.0, v0), uv2)
+			_st_vert(fronds, c1, n_up, Vector2(0.5, v1), uv2)
+			_st_vert(fronds, c0, n_up, Vector2(0.5, v0), uv2)
+			# Right half of V-folded frond
+			_st_vert(fronds, c0, n_up, Vector2(0.5, v0), uv2)
+			_st_vert(fronds, c1, n_up, Vector2(0.5, v1), uv2)
+			_st_vert(fronds, r1, n_up, Vector2(1.0, v1), uv2)
+			_st_vert(fronds, c0, n_up, Vector2(0.5, v0), uv2)
+			_st_vert(fronds, r1, n_up, Vector2(1.0, v1), uv2)
+			_st_vert(fronds, r0, n_up, Vector2(1.0, v0), uv2)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fronds.commit_to_arrays())
+	mesh.surface_set_material(1, _palm_frond_mat)
+
+	var palm := MeshInstance3D.new()
+	palm.name = "CoastalPalm"
+	palm.mesh = mesh
 	palm.position = pos
 	palm.rotation_degrees.y = _rng.randf_range(0.0, 360.0)
+	palm.visibility_range_end = 220.0
+	palm.visibility_range_end_margin = 20.0
 	add_child(palm)
-
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.46, 0.36, 0.26)
-	trunk_mat.roughness = 0.88
-
-	var frond_mat := StandardMaterial3D.new()
-	frond_mat.albedo_color = Color(0.16, 0.56, 0.24)
-	frond_mat.roughness = 0.48
-	frond_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	var segs := 6
-	var seg_h := height_m / float(segs)
-	var cur_pos := Vector3.ZERO
-	var cur_pitch := 0.0
-	for s in range(segs):
-		var t := float(s) / float(segs)
-		cur_pitch += lean_rad / float(segs)
-		var seg := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.bottom_radius = lerpf(0.28, 0.14, t)
-		cm.top_radius = lerpf(0.25, 0.12, t)
-		cm.height = seg_h + 0.08
-		seg.mesh = cm
-		seg.material_override = trunk_mat
-		seg.position = cur_pos + Vector3(0.0, seg_h * 0.5, 0.0)
-		seg.rotation.x = cur_pitch
-		palm.add_child(seg)
-		cur_pos += Vector3(0.0, cos(cur_pitch) * seg_h, sin(cur_pitch) * seg_h)
-
-	for f in range(9):
-		var frond_pivot := Node3D.new()
-		frond_pivot.position = cur_pos
-		frond_pivot.rotation_degrees.y = float(f) * 40.0 + _rng.randf_range(-8.0, 8.0)
-		frond_pivot.rotation_degrees.x = _rng.randf_range(26.0, 48.0)
-		palm.add_child(frond_pivot)
-
-		var blade := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.55, 0.04, 2.75)
-		blade.mesh = bm
-		blade.position = Vector3(0.0, 0.0, 1.35)
-		blade.material_override = frond_mat
-		frond_pivot.add_child(blade)
 
 # =====================================================================
 # Visual pipeline fixes (Dec 2026)
