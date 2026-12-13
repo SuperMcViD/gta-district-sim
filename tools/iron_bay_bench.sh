@@ -25,6 +25,15 @@ STAMP="$(date +%Y%m%d_%H%M%S)"
 LOG="$PROJECT_DIR/logs/bench_run_$STAMP.log"
 "$GODOT_BIN" --path "$PROJECT_DIR" -- "${USER_ARGS[@]}" > "$LOG" 2>&1
 RC=$?
-grep "IronBayBench" "$LOG"
-echo "Log: $LOG"
+TERM_LOG="$(bash "$PROJECT_DIR/tools/next_terminal_log.sh" iron_bay_bench 2>/dev/null || true)"
+if [ -n "$TERM_LOG" ]; then
+  {
+    grep "IronBayBench" "$LOG"
+    echo "Log: $LOG"
+  } | tee "$TERM_LOG"
+  echo "Saved terminal response: $TERM_LOG"
+else
+  grep "IronBayBench" "$LOG"
+  echo "Log: $LOG"
+fi
 exit "$RC"
