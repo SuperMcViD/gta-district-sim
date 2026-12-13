@@ -17,6 +17,9 @@ const VERSION: String = "v1.9"
 const FACADE_SHADER: String = "res://modules/modern_city/shaders/mc_facade.gdshader"
 const PAVER_SHADER: String = "res://modules/modern_city/shaders/mc_paver.gdshader"
 const POOL_SHADER: String = "res://modules/modern_city/shaders/mc_light_pool.gdshader"
+const FOLIAGE_SHADER: String = "res://modules/modern_city/shaders/mc_foliage.gdshader"
+const BARK_DIFF_TEX: String = "res://assets/models/city/nature/island_tree_01/textures/island_tree_01_diff_2k.jpg"
+const BARK_NORM_TEX: String = "res://assets/models/city/nature/island_tree_01/textures/island_tree_01_nor_gl_2k.jpg"
 const TOGGLE_ACTION: String = "modern_city_toggle"
 const SELF_BIND_DELAY_SEC: float = 3.5
 const CHUNK_M: float = 100.0
@@ -180,10 +183,26 @@ func _make_materials() -> void:
 	_mats["marking"] = _std(Color(0.90, 0.90, 0.88), 0.6, 0.0)
 	_mats["helipad"] = _std(Color(0.16, 0.17, 0.18), 0.7, 0.0)
 	_mats["wood"] = _std(Color(0.47, 0.31, 0.18), 0.7, 0.0)
-	_mats["trunk"] = _std(Color(0.30, 0.22, 0.15), 0.9, 0.0)
-	var leaf := _std(Color(0.30, 0.52, 0.26), 0.85, 0.0)
-	leaf.vertex_color_use_as_albedo = true
-	_mats["leaf"] = leaf
+	var trunk_mat := _std(Color(0.75, 0.70, 0.65), 0.92, 0.0)
+	if ResourceLoader.exists(BARK_DIFF_TEX):
+		trunk_mat.albedo_texture = load(BARK_DIFF_TEX) as Texture2D
+		trunk_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
+	else:
+		trunk_mat.albedo_color = Color(0.30, 0.22, 0.15)
+	if ResourceLoader.exists(BARK_NORM_TEX):
+		trunk_mat.normal_enabled = true
+		trunk_mat.normal_texture = load(BARK_NORM_TEX) as Texture2D
+		trunk_mat.normal_scale = 1.15
+	_mats["trunk"] = trunk_mat
+	var foliage_shader: Shader = load(FOLIAGE_SHADER) as Shader
+	if foliage_shader != null:
+		var leaf_sh := ShaderMaterial.new()
+		leaf_sh.shader = foliage_shader
+		_mats["leaf"] = leaf_sh
+	else:
+		var leaf := _std(Color(0.30, 0.52, 0.26), 0.85, 0.0)
+		leaf.vertex_color_use_as_albedo = true
+		_mats["leaf"] = leaf
 	var glass := _std(Color(0.55, 0.70, 0.75, 0.3), 0.05, 0.2)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mats["glass"] = glass
@@ -334,7 +353,7 @@ func _commit_props() -> void:
 			mmi.multimesh = mm
 			mmi.set_meta("vfx_kind", "skip")
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if type == "tree" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mmi.visibility_range_end = 200.0 if type == "pool" else 280.0
+			mmi.visibility_range_end = 200.0 if (type == "pool" or type == "tree") else 280.0
 			mmi.visibility_range_end_margin = 20.0
 			_root.add_child(mmi)
 	_props.clear()
@@ -366,12 +385,23 @@ func _prop_mesh(type: String) -> Mesh:
 		parts = {"dark_metal": metal, "lamp_head": head}
 	elif type == "tree":
 		var pot: SurfaceTool = Geo.begin()
-		Geo.cylinder(pot, Vector3.ZERO, 0.75, 0.45, 10)
+		Geo.cylinder(pot, Vector3.ZERO, 0.78, 0.44, 12)
 		var trunk: SurfaceTool = Geo.begin()
-		Geo.cylinder(trunk, Vector3(0.0, 0.3, 0.0), 0.12, 3.6, 6, false)
+		# Smooth tapered main trunk with slight organic lean + 4 spreading primary boughs
+		Geo.tapered_branch(trunk, Vector3(0.0, 0.35, 0.0), Vector3(0.06, 2.25, -0.04), 0.20, 0.14, 8)
+		Geo.tapered_branch(trunk, Vector3(0.06, 2.20, -0.04), Vector3(0.02, 4.15, 0.03), 0.14, 0.075, 7)
+		Geo.tapered_branch(trunk, Vector3(0.05, 2.55, -0.02), Vector3(1.15, 3.85, 0.55), 0.09, 0.04, 6)
+		Geo.tapered_branch(trunk, Vector3(0.04, 2.75, 0.00), Vector3(-1.10, 4.00, 0.45), 0.085, 0.038, 6)
+		Geo.tapered_branch(trunk, Vector3(0.03, 2.95, 0.01), Vector3(0.35, 4.20, -1.15), 0.08, 0.035, 6)
+		Geo.tapered_branch(trunk, Vector3(0.03, 3.15, 0.02), Vector3(-0.55, 4.45, -0.85), 0.075, 0.032, 6)
 		var leaf: SurfaceTool = Geo.begin()
-		Geo.blob(leaf, Vector3(0.0, 4.4, 0.0), Vector3(1.8, 1.5, 1.8))
-		Geo.blob(leaf, Vector3(0.4, 5.3, -0.2), Vector3(1.1, 0.9, 1.1), 4, 7)
+		var crown_ctr := Vector3(0.0, 4.55, 0.0)
+		# Multi-cluster botanical sprig cards (~174 tris total per tree; sharp at all distances)
+		Geo.foliage_cluster(leaf, crown_ctr, Vector3(0.0, 4.85, 0.0), Vector3(1.45, 1.05, 1.45), 18, 1.35, 11)
+		Geo.foliage_cluster(leaf, crown_ctr, Vector3(1.10, 4.05, 0.50), Vector3(1.05, 0.78, 1.05), 10, 1.20, 23)
+		Geo.foliage_cluster(leaf, crown_ctr, Vector3(-1.05, 4.15, 0.42), Vector3(1.05, 0.80, 1.05), 10, 1.20, 37)
+		Geo.foliage_cluster(leaf, crown_ctr, Vector3(0.32, 4.30, -1.08), Vector3(1.00, 0.78, 1.00), 10, 1.18, 53)
+		Geo.foliage_cluster(leaf, crown_ctr, Vector3(-0.50, 4.60, -0.78), Vector3(0.95, 0.78, 0.95), 10, 1.15, 71)
 		parts = {"concrete": pot, "trunk": trunk, "leaf": leaf}
 	elif type == "bench":
 		var seat: SurfaceTool = Geo.begin()
