@@ -4,7 +4,7 @@
 #         zsh ~/gta-district-sim/run_iron_bay.sh --editor (check + open editor, press F5 there)
 set -u
 PROJECT_DIR="$HOME/gta-district-sim"
-GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
+GODOT="${GODOT_BIN:-/Applications/Godot.app/Contents/MacOS/Godot}"
 mkdir -p "$PROJECT_DIR/logs"
 LOG="$PROJECT_DIR/logs/headless_check_$(date +%Y%m%d_%H%M%S).log"
 

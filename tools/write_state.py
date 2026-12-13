@@ -114,7 +114,7 @@ def main():
     out.append(f"- Autoloads: {', '.join(autoloads) or 'none'}")
 
     rows, keys = modules()
-    out += ["", "## Modules (registry loads `*_module.gd` alphabetically; module.json is not read)", "",
+    out += ["", "## Modules (ModuleRegistry reads module.json and sorts by dependencies)", "",
             "| Module | module.json version | code VERSION | entry key | module.json | script |",
             "| --- | --- | --- | --- | --- | --- |"]
     out += [f"| {' | '.join(r)} |" for r in rows]
@@ -126,7 +126,14 @@ def main():
 
     assets = ROOT / "assets"
     files = [p for p in assets.rglob("*") if p.is_file() and not p.name.endswith(".import")]
-    big = sorted((p for p in files if p.stat().st_size > 50e6), key=lambda p: -p.stat().st_size)
+    big = sorted((p for p in files if p.stat().st_size > 25e6), key=lambda p: -p.stat().st_size)
+    active_sources = "\n".join(
+        p.read_text(errors="replace")
+        for base in ("modules", "scripts", "systems", "scenes")
+        if (ROOT / base).exists()
+        for p in (ROOT / base).rglob("*")
+        if p.suffix in (".gd", ".tscn") and p.is_file()
+    )
     out += ["", "## Assets", "", f"- Files (excluding .import): {len(files)}, "
             f"{sum(p.stat().st_size for p in files) / 1e6:.0f} MB"]
     for h in sorted((assets / "hdri").glob("*.hdr")) if (assets / "hdri").exists() else []:
@@ -134,10 +141,14 @@ def main():
         out.append(f"- HDRI {h.name}: {'imported' if imported else 'NOT imported yet'}")
     for g in sorted((assets / "models").rglob("*.gltf")) if (assets / "models").exists() else []:
         t = gltf_tris(g)
-        if t >= 200_000:
-            out.append(f"- Heavy model {g.relative_to(ROOT)}: {t:,} triangles")
+        if t >= 50_000:
+            rel = str(g.relative_to(ROOT))
+            tag = "ACTIVE" if rel in active_sources else "UNUSED_ON_DISK"
+            out.append(f"- Heavy model [{tag}] {rel}: {t:,} triangles")
     for p in big:
-        out.append(f"- Over 50 MB: {p.relative_to(ROOT)} ({p.stat().st_size / 1e6:.0f} MB; GitHub rejects files over 100 MB)")
+        mb = p.stat().st_size / 1e6
+        note = "; GitHub rejects files over 100 MB" if mb > 100 else ""
+        out.append(f"- Over 25 MB: {p.relative_to(ROOT)} ({mb:.0f} MB{note})")
     man = assets / "asset_manifest.json"
     if man.exists():
         try:
@@ -157,6 +168,11 @@ def main():
         t = logs[-1].read_text(errors="replace")
         out += ["", "## Last startup gate", "",
                 f"- {logs[-1].name}: SCRIPT ERROR {t.count('SCRIPT ERROR')}, Parse Error {t.count('Parse Error')}"]
+    benches = sorted(p for p in (ROOT / "logs").glob("bench_*.csv") if "headless" not in p.name) if (ROOT / "logs").exists() else []
+    if benches:
+        lines = [ln for ln in benches[-1].read_text(errors="replace").splitlines() if "IronBayBench SUMMARY:" in ln]
+        if lines:
+            out += ["", "## Last windowed benchmark", "", f"- {benches[-1].name}: {lines[-1].lstrip('# ')}"]
     (ROOT / "STATE.md").write_text("\n".join(out) + "\n")
     print(f"Wrote {ROOT / 'STATE.md'}")
 
