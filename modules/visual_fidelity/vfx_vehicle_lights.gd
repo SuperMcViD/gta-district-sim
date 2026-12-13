@@ -28,6 +28,8 @@ var _assign: Array[int] = []       # vehicle id per lit slot (pairs of spots/bea
 var _tick: float = 0.0
 var _rescan: float = 99.0
 var _player_id: int = 0          # set from EventBus.player_entered_vehicle
+var _is_daylight: bool = false
+var _sun_ref: DirectionalLight3D = null
 
 var _mat_head: StandardMaterial3D
 var _mat_tail: StandardMaterial3D
@@ -209,11 +211,20 @@ func _try_add(n: Node) -> void:
 	var size: Vector3 = box.size if box.size.length() > 0.5 else DEFAULT_SIZE
 	var center: Vector3 = box.get_center() if box.size.length() > 0.5 else Vector3(0, DEFAULT_SIZE.y * 0.5, 0)
 
-	var front_z: float = center.z + fwd.z * size.z * 0.5
-	var back_z: float = center.z - fwd.z * size.z * 0.5
-	var half_w: float = size.x * 0.5 * 0.72
+	var front_z: float = center.z + fwd.z * size.z * 0.48
+	var back_z: float = center.z - fwd.z * size.z * 0.48
+	var half_w: float = size.x * 0.5 * 0.64
 	var lamp_y: float = center.y - size.y * 0.12
 	var tail_y: float = center.y + size.y * 0.02
+	if node.has_meta("vfx_light_anchors"):
+		var anc: Variant = node.get_meta("vfx_light_anchors")
+		if anc is Dictionary:
+			var ad: Dictionary = anc as Dictionary
+			front_z = float(ad.get("front_z", front_z))
+			back_z = float(ad.get("back_z", back_z))
+			half_w = float(ad.get("half_w", half_w))
+			lamp_y = float(ad.get("lamp_y", lamp_y))
+			tail_y = float(ad.get("tail_y", tail_y))
 
 	var rig := Node3D.new()
 	rig.name = "VfxLightRig"
@@ -296,7 +307,25 @@ func _update_brake(v: Dictionary, node: Node3D, delta: float) -> void:
 
 # ---------- Pooled spot lights and beams ----------
 
+func _update_daylight_dimming() -> void:
+	if not is_instance_valid(_sun_ref):
+		var tree: SceneTree = get_tree()
+		if tree != null and tree.current_scene != null:
+			_sun_ref = tree.current_scene.find_child("DirectionalLight3D", true, false) as DirectionalLight3D
+	var day_now: bool = is_instance_valid(_sun_ref) and _sun_ref.visible and _sun_ref.light_energy >= 1.8
+	if day_now == _is_daylight:
+		return
+	_is_daylight = day_now
+	if _mat_head != null:
+		_mat_head.emission_energy_multiplier = 1.1 if day_now else 6.0
+	if _mat_tail != null:
+		_mat_tail.emission_energy_multiplier = 0.45 if day_now else 2.2
+	if _mat_brake != null:
+		_mat_brake.emission_energy_multiplier = 3.2 if day_now else 8.0
+
+
 func _rank_and_assign() -> void:
+	_update_daylight_dimming()
 	_assign.fill(0)
 	if not headlights_on or max_lit <= 0:
 		_hide_all_pool()
@@ -325,7 +354,7 @@ func _rank_and_assign() -> void:
 			s.light_energy = 5.0 if on else 0.0
 			var is_player: bool = on and float(ranked[slot][0]) < 0.0
 			s.shadow_enabled = is_player and side < shadowed_spots
-			_beams[slot * 2 + side].visible = on and beams_on and _beam_mat != null
+			_beams[slot * 2 + side].visible = on and beams_on and not _is_daylight and _beam_mat != null
 
 
 func _follow() -> void:
