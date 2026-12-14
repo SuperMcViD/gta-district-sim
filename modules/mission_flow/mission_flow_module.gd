@@ -13,7 +13,7 @@ extends "res://scripts/core/activity_module.gd"
 const CHAIN_DELAY_SEC := 3.5
 const RETRY_DELAY_SEC := 3.0
 const TEXT_REFRESH_SEC := 0.25
-const BEAM_HEIGHT := 160.0
+const BEAM_HEIGHT := 42.0
 const STAGE_VEHICLES_FOR := ["m02_dockside_pickup", "m03_harbor_getaway"]
 const PLACE_NAMES := {
 	"m01_coastal_drop:s2_drop_off": "the Coastal Drop plaza",
@@ -36,8 +36,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 beam_color : source_color = vec4(0.2, 1.0, 0.6, 1.0);
-uniform float intensity = 2.4;
-uniform float beam_height = 160.0;
+uniform float intensity = 0.85;
+uniform float beam_height = 42.0;
 
 varying float vy;
 
@@ -46,9 +46,9 @@ void vertex() {
 }
 
 void fragment() {
-	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.4);
-	float fade = pow(1.0 - vy, 1.8);
-	float bands = 0.8 + 0.2 * sin(vy * 120.0 - TIME * 5.0);
+	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
+	float fade = pow(1.0 - vy, 2.4);
+	float bands = 0.85 + 0.15 * sin(vy * 48.0 - TIME * 4.0);
 	ALBEDO = beam_color.rgb * intensity * edge * fade * bands;
 }
 """
@@ -277,8 +277,8 @@ func _build_beacon(root: Node) -> void:
 	var beam := MeshInstance3D.new()
 	beam.name = "LightPillar"
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.9
-	cm.bottom_radius = 1.7
+	cm.top_radius = 0.45
+	cm.bottom_radius = 1.10
 	cm.height = BEAM_HEIGHT
 	cm.radial_segments = 20
 	cm.rings = 1
@@ -397,7 +397,7 @@ func _update_beacon(delta: float) -> void:
 	if cam:
 		var d: float = cam.global_position.distance_to(_beacon.global_position)
 		near_fade = clampf((d - 6.0) / 30.0, 0.25, 1.0)
-	_beam_mat.set_shader_parameter("intensity", 2.4 * near_fade)
+	_beam_mat.set_shader_parameter("intensity", 0.85 * near_fade)
 
 
 func _set_beacon_visible(v: bool) -> void:
