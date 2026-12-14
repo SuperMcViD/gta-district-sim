@@ -12,11 +12,11 @@ const BenchScript = preload("res://modules/test_run_kit/trk_bench.gd")
 const RESPAWN_Y_FOOT := -3.0
 const RESPAWN_Y_VEHICLE := -1.6
 const FLIP_RESPAWN_SEC := 3.0
-## [x, z_min, z_max] centre lines of the north-south roads (aligned 7x6 grid)
-const NS_ROADS := [[-38.0, -171.0, 213.0], [0.0, -171.0, 213.0], [36.0, -171.0, 213.0], [110.0, -171.0, 213.0], [184.0, -171.0, 213.0], [258.0, -171.0, 213.0], [332.0, -171.0, 213.0]]
-## [z, x_min, x_max] centre lines of the east-west roads (aligned 7x6 grid + coastal causeway)
+## [x, z_min, z_max] centre lines of the north-south roads (aligned 7x6 grid + 10x Megamap highways)
+const NS_ROADS := [[-38.0, -171.0, 213.0], [0.0, -171.0, 213.0], [36.0, -171.0, 213.0], [110.0, -171.0, 213.0], [184.0, -171.0, 213.0], [258.0, -171.0, 213.0], [332.0, -171.0, 213.0], [-680.0, -600.0, 500.0], [140.0, 420.0, 1060.0], [740.0, 500.0, 1080.0]]
+## [z, x_min, x_max] centre lines of the east-west roads (aligned 7x6 grid + causeway + 10x Megamap highways)
 const EW_ROADS := [[-164.0, -45.0, 339.0], [-90.0, -45.0, 339.0], [-16.0, -45.0, 339.0],
-	[58.0, -45.0, 339.0], [132.0, -45.0, 339.0], [206.0, -45.0, 339.0], [185.0, -74.0, -31.0]]
+	[58.0, -45.0, 339.0], [132.0, -45.0, 339.0], [206.0, -45.0, 339.0], [185.0, -74.0, -31.0], [-460.0, -140.0, 440.0], [-620.0, -740.0, -380.0], [-620.0, 420.0, 1140.0], [640.0, -600.0, 620.0]]
 const CONTROLS := [
 	["Walk / drive", "W A S D", "Left stick"],
 	["Accelerate / brake-reverse", "W / S", "RT / LT"],

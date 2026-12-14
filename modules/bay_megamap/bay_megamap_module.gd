@@ -22,7 +22,11 @@ var _paused: bool = false
 var _ferris_wheel: Node3D = null
 var _lighthouse_beam: Node3D = null
 var _cam_check_t: float = 0.0
+var _player: CharacterBody3D = null
 var _rng := RandomNumberGenerator.new()
+var _hwy_cars: Array[Dictionary] = []          # {node, a, b, t, spd}
+var _explorer_rings: Array[Dictionary] = []    # {mesh, pos, name, collected}
+var _rings_found: int = 0
 
 
 func _init() -> void:
@@ -41,6 +45,9 @@ func register_world_nodes(root: Node) -> void:
 	_bound = false
 	_ferris_wheel = null
 	_lighthouse_beam = null
+	_hwy_cars.clear()
+	_explorer_rings.clear()
+	_rings_found = 0
 	call_deferred("_bind")
 
 
@@ -48,6 +55,11 @@ func _bind() -> void:
 	if not is_inside_tree() or not is_instance_valid(_root):
 		return
 	_bound = true
+	_player = null
+	for n in get_tree().get_nodes_in_group("player"):
+		if n is CharacterBody3D:
+			_player = n as CharacterBody3D
+			break
 	var bus: Node = get_node_or_null("/root/EventBus")
 	if bus != null and bus.has_signal("pause_toggled") and not bus.is_connected("pause_toggled", _on_pause):
 		bus.connect("pause_toggled", _on_pause)
@@ -66,6 +78,42 @@ func _process(delta: float) -> void:
 		_ferris_wheel.rotation.z += delta * 0.22
 	if is_instance_valid(_lighthouse_beam):
 		_lighthouse_beam.rotation.y += delta * 1.15
+	# Animate outer interstate traffic smoothly (zero physics cost)
+	for hc in _hwy_cars:
+		var nd: Node3D = hc["node"] as Node3D
+		if not is_instance_valid(nd):
+			continue
+		var a: Vector3 = hc["a"] as Vector3
+		var b: Vector3 = hc["b"] as Vector3
+		var seg: float = maxf(1.0, a.distance_to(b))
+		var t: float = fmod(float(hc["t"]) + (float(hc["spd"]) / seg) * delta, 1.0)
+		hc["t"] = t
+		nd.position = a.lerp(b, t)
+	# Spin & check 10 Megamap Golden Explorer Rings ($1,000 each + $10,000 World Explorer Bonus!)
+	var ppos: Vector3 = _player.global_position if is_instance_valid(_player) else Vector3(0.0, -999.0, 0.0)
+	for er in _explorer_rings:
+		if bool(er["collected"]):
+			continue
+		var rm: MeshInstance3D = er["mesh"] as MeshInstance3D
+		if is_instance_valid(rm):
+			rm.rotation.y += delta * 1.8
+		if ppos.distance_to(er["pos"] as Vector3) < 9.5:
+			er["collected"] = true
+			if is_instance_valid(rm):
+				rm.visible = false
+			_rings_found += 1
+			var sm: Node = get_node_or_null("/root/SaveManager")
+			var bonus: int = 10000 if _rings_found >= _explorer_rings.size() else 0
+			if sm != null and sm.has_method("add_cash"):
+				sm.call("add_cash", 1000 + bonus)
+				if sm.has_method("save_game"):
+					sm.call("save_game")
+			var eb: Node = get_node_or_null("/root/EventBus")
+			if eb != null and eb.has_method("notify"):
+				if bonus > 0:
+					eb.call("notify", "ALL %d MEGAMAP EXPLORER RINGS FOUND! +$11,000 GRAND BONUS!" % _rings_found, 5.0)
+				else:
+					eb.call("notify", "EXPLORER RING %d/%d (%s)! +$1,000" % [_rings_found, _explorer_rings.size(), str(er["name"])], 3.4)
 	_cam_check_t += delta
 	if _cam_check_t >= 2.0:
 		_cam_check_t = 0.0
@@ -108,7 +156,8 @@ func _build_megamap() -> void:
 	_build_palm_isles(body, asphalt, concrete, bridge_red)
 	_build_west_barrier_keys(body, asphalt, yellow)
 	_build_interstate_bridges(body, asphalt, concrete, yellow, bridge_red)
-	print("BayMegamap v%s: built 6 outer districts + 7.5km Interstate Loop (>10x total playable area)" % VERSION)
+	_build_outer_life_and_rings(body)
+	print("BayMegamap v%s: built 6 outer districts + 7.5km Interstate Loop + 12 highway cruisers + 10 Explorer Rings" % VERSION)
 
 
 ## 1. NW Redrock Canyon & Desert Proving Grounds (x = -1080..-120, z = -1100..-400)
@@ -348,6 +397,98 @@ func _build_interstate_bridges(body: StaticBody3D, asphalt: Material, concrete: 
 
 	# 5. East Skyline / South Suburbs -> Mega-Harbor Container Port Connector (x = 530..610, z = 640)
 	_add_solid_box(_holder, body, "HarborBridge", Vector3(120.0, 1.4, 18.0), Vector3(560.0, LAND_Y + 0.2, 640.0), asphalt)
+
+
+## 8. Palm Groves, Area-52 Hangar, Pinecrest Cabins, Highway Cruisers & 10 Golden Explorer Rings!
+func _build_outer_life_and_rings(body: StaticBody3D) -> void:
+	var palm_trunk := _mat(Color(0.42, 0.30, 0.18), 0.85, 0.0)
+	var palm_leaf := _mat(Color(0.16, 0.56, 0.22), 0.72, 0.0)
+	var steel := _mat(Color(0.28, 0.30, 0.34), 0.45, 0.72)
+	var cabin_wood := _mat(Color(0.44, 0.26, 0.14), 0.80, 0.0)
+	var gold_glow := _emissive(Color(1.0, 0.82, 0.14), 4.2)
+
+	# 110 Tropical Palm Trees across Palm Isles & West Barrier Keys (2 draw calls total!)
+	var pt_xfs: Array[Transform3D] = []
+	var pl_xfs: Array[Transform3D] = []
+	for i in range(110):
+		var px: float = _rng.randf_range(-1040.0, -420.0)
+		var pz: float = _rng.randf_range(-280.0, 960.0)
+		if absf(px + 680.0) < 26.0 or (pz > 220.0 and pz < 460.0):
+			continue
+		var s: float = _rng.randf_range(0.9, 1.4)
+		pt_xfs.append(Transform3D(Basis.IDENTITY.scaled(Vector3(s, s, s)), Vector3(px, LAND_Y + 3.2 * s, pz)))
+		pl_xfs.append(Transform3D(Basis.IDENTITY.scaled(Vector3(s, s, s)), Vector3(px, LAND_Y + 6.6 * s, pz)))
+	_add_multimesh_cyls("MegamapPalmTrunks", 0.22, 0.38, 6.4, palm_trunk, pt_xfs)
+	_add_multimesh_cyls("MegamapPalmCrowns", 0.4, 2.9, 1.6, palm_leaf, pl_xfs)
+
+	# Area-52 Desert Hangar & Control Shack (Redrock)
+	_add_solid_box(_holder, body, "Area52Hangar", Vector3(44.0, 14.0, 32.0), Vector3(-560.0, LAND_Y + 7.0, -565.0), steel)
+	# Pinecrest Lakeside Alpine Cabins (5 cozy timber lodges along Pine Highway)
+	for ci in range(5):
+		var cx: float = 520.0 + float(ci) * 52.0
+		_add_solid_box(_holder, body, "AlpineCabin_%d" % ci, Vector3(14.0, 6.5, 11.0), Vector3(cx, LAND_Y + 3.25, -565.0), cabin_wood)
+		_add_box(_holder, "CabinRoof", Vector3(16.0, 1.4, 13.0), Vector3(cx, LAND_Y + 7.0, -565.0), _mat(Color(0.24, 0.26, 0.28), 0.7, 0.2))
+	# West Barrier Keys Roadside Gas & Rest Plaza
+	_add_solid_box(_holder, body, "WestRestCanopy", Vector3(22.0, 0.8, 14.0), Vector3(-646.0, LAND_Y + 5.4, -40.0), _emissive(Color(0.18, 0.90, 1.0), 2.2))
+	_add_solid_box(_holder, body, "WestRestShop", Vector3(14.0, 4.5, 10.0), Vector3(-626.0, LAND_Y + 2.25, -40.0), _mat(Color(0.92, 0.92, 0.94), 0.5, 0.1))
+
+	# 12 Smooth Cruising Outer-Highway Vehicles bringing the 10x Megamap highways to life!
+	var hwy_lanes: Array = [
+		[Vector3(-120.0, ROAD_Y + 0.5, -456.0), Vector3(420.0, ROAD_Y + 0.5, -456.0), 30.0],
+		[Vector3(420.0, ROAD_Y + 0.5, -464.0), Vector3(-120.0, ROAD_Y + 0.5, -464.0), 34.0],
+		[Vector3(-220.0, ROAD_Y + 0.5, 636.0), Vector3(500.0, ROAD_Y + 0.5, 636.0), 28.0],
+		[Vector3(500.0, ROAD_Y + 0.5, 644.0), Vector3(-220.0, ROAD_Y + 0.5, 644.0), 32.0],
+		[Vector3(-676.0, ROAD_Y + 0.5, -580.0), Vector3(-676.0, ROAD_Y + 0.5, 480.0), 36.0],
+		[Vector3(-684.0, ROAD_Y + 0.5, 480.0), Vector3(-684.0, ROAD_Y + 0.5, -580.0), 34.0],
+		[Vector3(440.0, ROAD_Y + 0.5, -616.0), Vector3(1120.0, ROAD_Y + 0.5, -616.0), 30.0],
+		[Vector3(1120.0, ROAD_Y + 0.5, -624.0), Vector3(440.0, ROAD_Y + 0.5, -624.0), 32.0],
+	]
+	var car_cols: Array = [Color(0.90, 0.16, 0.18), Color(0.14, 0.72, 0.96), Color(0.98, 0.82, 0.16), Color(0.94, 0.95, 0.98), Color(0.16, 0.82, 0.42), Color(0.92, 0.24, 0.68)]
+	for i in range(12):
+		var ln: Array = hwy_lanes[i % hwy_lanes.size()] as Array
+		var a: Vector3 = ln[0] as Vector3
+		var b: Vector3 = ln[1] as Vector3
+		var car := Node3D.new()
+		car.name = "MegamapCruiser_%02d" % i
+		var cm := _mat(car_cols[i % car_cols.size()] as Color, 0.22, 0.50)
+		_add_box(car, "Body", Vector3(2.0, 0.85, 4.4), Vector3(0.0, 0.35, 0.0), cm)
+		_add_box(car, "Cab", Vector3(1.7, 0.65, 2.2), Vector3(0.0, 1.0, -0.2), _mat(Color(0.08, 0.12, 0.18), 0.1, 0.75))
+		_add_box(car, "Head", Vector3(1.6, 0.2, 0.12), Vector3(0.0, 0.45, 2.25), _emissive(Color(1.0, 0.98, 0.86), 3.2))
+		var mv: Vector3 = b - a
+		car.rotation.y = atan2(mv.x, mv.z)
+		var t0: float = fmod(float(i) * 0.37, 0.95)
+		car.position = a.lerp(b, t0)
+		_holder.add_child(car)
+		_hwy_cars.append({"node": car, "a": a, "b": b, "t": t0, "spd": float(ln[2])})
+
+	# 10 Golden Megamap Explorer Rings ($1,000 each + $10,000 bonus for finding all 10!)
+	var ring_spots: Array = [
+		{"name": "Redrock Area-52 Runway", "pos": Vector3(-560.0, ROAD_Y + 3.2, -620.0)},
+		{"name": "Redrock Solar Tower", "pos": Vector3(-310.0, LAND_Y + 3.2, -700.0)},
+		{"name": "Pinecrest Summit Lodge", "pos": Vector3(760.0, ROAD_Y + 3.2, -620.0)},
+		{"name": "Mt. Iron Observatory Peak", "pos": Vector3(920.0, LAND_Y + 58.0, -820.0)},
+		{"name": "Skyline Connector Bridge", "pos": Vector3(618.0, LAND_Y + 3.5, 60.0)},
+		{"name": "Mega-Harbor Container Quay", "pos": Vector3(740.0, ROAD_Y + 3.2, 760.0)},
+		{"name": "South Coast Neon Ferris Pier", "pos": Vector3(140.0, LAND_Y + 4.2, 1130.0)},
+		{"name": "Golden Bay Suspension Bridge", "pos": Vector3(-325.0, LAND_Y + 4.0, 640.0)},
+		{"name": "Palm Isles Lighthouse Cay", "pos": Vector3(-860.0, LAND_Y + 3.5, 880.0)},
+		{"name": "Orbital Space Station Dock (168m!)", "pos": Vector3(24.0, 168.0, -240.0)},
+	]
+	for rs in ring_spots:
+		var d: Dictionary = rs as Dictionary
+		var mi := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 2.6
+		tm.outer_radius = 3.1
+		tm.rings = 22
+		tm.ring_segments = 8
+		mi.mesh = tm
+		mi.material_override = gold_glow
+		mi.position = d["pos"] as Vector3
+		mi.rotation.x = PI * 0.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_holder.add_child(mi)
+		_explorer_rings.append({"mesh": mi, "pos": d["pos"] as Vector3, "name": str(d["name"]), "collected": false})
 
 
 func _build_ramped_bridge(body: StaticBody3D, p0: Vector3, p1: Vector3, width: float, deck_m: Material, rail_m: Material, line_m: Material) -> void:
