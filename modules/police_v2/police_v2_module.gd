@@ -1055,7 +1055,7 @@ func _build_overlay_hud() -> void:
 	_pursuit_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(_pursuit_label)
 
-	# Bottom-left compact Player Health bar
+	# Bottom-left compact Player Health bar (docked cleanly above the 180x180 radar + label)
 	_hp_card = PanelContainer.new()
 	_hp_card.name = "PlayerHealthCard"
 	_hp_card.anchor_left = 0.0
@@ -1063,9 +1063,9 @@ func _build_overlay_hud() -> void:
 	_hp_card.anchor_top = 1.0
 	_hp_card.anchor_bottom = 1.0
 	_hp_card.offset_left = 20.0
-	_hp_card.offset_right = 248.0
-	_hp_card.offset_top = -68.0
-	_hp_card.offset_bottom = -22.0
+	_hp_card.offset_right = 200.0
+	_hp_card.offset_top = -276.0
+	_hp_card.offset_bottom = -230.0
 	_hp_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hp_style := StyleBoxFlat.new()
 	hp_style.bg_color = Color(0.04, 0.05, 0.08, 0.72)
@@ -1197,6 +1197,11 @@ func _build_overlay_hud() -> void:
 	_outcome_sub.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
 	_outcome_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	op_vb.add_child(_outcome_sub)
+
+
+func heal_player(amount: float) -> void:
+	_player_hp = clampf(_player_hp + maxf(0.0, amount), 0.0, PLAYER_MAX_HP)
+	_refresh_hp_hud()
 
 
 func _refresh_hp_hud() -> void:
