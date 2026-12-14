@@ -1,0 +1,15 @@
+{
+  "id": "shader_warmup",
+  "name": "Shader Warmup",
+  "version": "1.0.0",
+  "entry_script": "res://modules/shader_warmup/shader_warmup_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {},
+  "settings": {
+    "enabled": true,
+    "warmup_frames": 4,
+    "max_meshes": 96,
+    "wait_timeout_sec": 4.0
+  }
+}
