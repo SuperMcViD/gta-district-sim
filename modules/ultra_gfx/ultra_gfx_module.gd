@@ -99,8 +99,42 @@ func _bind_deferred() -> void:
 	_sun = _find_sun(root)
 	_world_env = _find_world_env(root)
 
-	# Delay initial apply slightly so Photoreal, ModernCity, and VisualFidelity finish binding first
-	get_tree().create_timer(2.8, true).timeout.connect(_on_post_bind_ready)
+	# Apply as soon as Photoreal, ModernCity, CityBlocks, Skyline, and VisualFidelity finish binding
+	# (polling every 0.15s with a 2.8s ceiling so UltraGfx never fires mid-gameplay or mid-benchmark).
+	_wait_for_prereqs_and_apply(0.0)
+
+
+func _wait_for_prereqs_and_apply(elapsed: float) -> void:
+	if not is_inside_tree() or _applied:
+		return
+	if elapsed >= 2.8 or _prereq_modules_ready():
+		_on_post_bind_ready()
+		return
+	get_tree().create_timer(0.15, true).timeout.connect(_wait_for_prereqs_and_apply.bind(elapsed + 0.15))
+
+
+func _prereq_modules_ready() -> bool:
+	var reg: Node = get_node_or_null("/root/ModuleRegistry")
+	if reg == null or not reg.has_method("get_module"):
+		return false
+	var checks: Array = [
+		["visual_fidelity", "_tree_ready"],
+		["photoreal", "_applied"],
+		["modern_city", "_built"],
+		["city_blocks", "_built"],
+		["skyline", "_built"],
+	]
+	for item in checks:
+		var m: Variant = reg.call("get_module", str(item[0]))
+		if m is Node and is_instance_valid(m as Node):
+			var node: Node = m as Node
+			if "_active" in node and not bool(node.get("_active")):
+				continue
+			if "_enabled" in node and not bool(node.get("_enabled")):
+				continue
+			if str(item[1]) in node and not bool(node.get(str(item[1]))):
+				return false
+	return true
 
 
 func _on_post_bind_ready() -> void:
