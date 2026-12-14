@@ -1,0 +1,17 @@
+{
+  "id": "bay_outer_expansion",
+  "name": "Iron Bay Outer-District Expansion",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_outer_expansion/bay_outer_expansion_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["bay_megamap"],
+  "input_actions": {
+    "outer_ops_menu": "Equal"
+  },
+  "settings": {
+    "enabled": true,
+    "interact_radius_m": 3.8,
+    "interior_base_y": 310.0,
+    "outer_zone_threshold_m": 360.0
+  }
+}

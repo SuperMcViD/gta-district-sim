@@ -17,8 +17,9 @@ cd ~/gta-district-sim
 | **AeroVolt Sky-Roadster Hover-Flight / Descend** | `P` / `I` |
 | **First-Person View (FPS Mode)** | `Q` |
 | Fire / Aim / Reload / Weapons | `LMB` / `V` / `T` / `1`–`9` |
-| Buy & Enter Buildings (Cribs & Nightlife Venues) | `B` |
+| Buy & Enter Buildings (Cribs, Nightlife Venues & **4 Outer-District Interiors**) | `B` |
 | **Mission Board / COD-Style FPS Zombies** (`U` Mystery Box & Pack-a-Punch) | `M` / `Z` |
+| **10× Megamap Outer-District Ops** (5 Outer Missions, Interstate Patrol Chase, Interior Warps) | `=` |
 | **Waterfront Sports** (Crown 23 Hoops & Green & Gold Gridiron) | `J` / `N` |
 | **Car Radio** (4 FM Stations) | `.` / `,` |
 | **Coastal Weather** (Clear / Rain / Tropical Storm) | `-` |
@@ -34,4 +35,4 @@ cd ~/gta-district-sim
   - **Starbay Orbital Starport:** Press `O` at the Launch Console to launch the 65m Star-Lifter rocket, drive the 6×6 Cyber-Rover, fly the Crew Recovery Chopper, or fly straight up to the **76m Rotating Orbital Space Station** at `y = 168m`!
   - **Fort Iron Military Base:** Pilot the Nighthawk Stealth Jet & Valkyrie Gunship, drive 2 Main Battle Tanks & Tactical Humvee, claim free 100% Armor/HP at the Spec-Ops Crate.
   - **Airport, Shipyard & 3 Racetracks:** Executive Jet, 2 Super-Yachts, 4 Neon Jet Skis, Car Grand Prix Circuit, Motorcycle Superbike Track, Sky-Ring Air Race, and 72m Skyline BASE-Jump Deck!
-  - **10× Megamap Explorer Challenge:** Drive across ramped Interstate bridges or fast-travel to Redrock Canyon (Area-52), Pinecrest Highlands (Mt. Iron), Mega-Harbor Container Port, South Coast Neon Ferris Pier, and Palm Isles Lighthouse—collect all **10 Golden Explorer Rings** (`+$1,000` each + `+$10,000` bonus)!
+  - **10× Megamap Explorer Challenge & Outer-District Ops (`=`):** Drive across ramped Interstate bridges or fast-travel to Redrock Canyon (Area-52), Pinecrest Highlands (Mt. Iron), Mega-Harbor Container Port, South Coast Neon Ferris Pier, and Palm Isles Lighthouse—collect all **10 Golden Explorer Rings** (`+$1,000` each + `+$10,000` bonus), enter **4 Outer-District Interiors** (`B`: Area-52 Classified Vault, Pinecrest Alpine Lodge, Palm Isles Lighthouse Suite, South Coast Neon Arcade), run **5 Outer Missions**, or trigger **Interstate Highway Patrol Pursuits** with roadblocks & spike strips!
