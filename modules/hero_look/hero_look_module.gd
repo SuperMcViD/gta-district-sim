@@ -148,7 +148,8 @@ func _sync_hero_pose_and_weapon(delta: float) -> void:
 	if not _enabled or not is_instance_valid(_player) or not is_instance_valid(_new_hero):
 		return
 	var in_veh: bool = ("in_vehicle" in _player) and bool(_player.get("in_vehicle"))
-	if in_veh:
+	var fps_hidden: bool = _player.has_meta("fps_hide_hero") and bool(_player.get_meta("fps_hide_hero"))
+	if in_veh or fps_hidden:
 		_new_hero.visible = false
 		return
 	_new_hero.visible = true

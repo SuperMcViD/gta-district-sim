@@ -1,0 +1,17 @@
+{
+  "id": "first_person",
+  "name": "First Person View",
+  "version": "1.0.0",
+  "entry_script": "res://modules/first_person/first_person_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["arsenal"],
+  "input_actions": {
+    "fps_toggle": "Q"
+  },
+  "settings": {
+    "eye_height": 1.64,
+    "base_fov": 78.0,
+    "ads_fov": 58.0,
+    "auto_capture_mouse": true
+  }
+}
