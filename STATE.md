@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 22:46 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 22:50 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 2be08b6, 0 changed paths
+- Git: commit 1e2bd6a, 1 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
