@@ -1,0 +1,16 @@
+{
+  "id": "bay_sports",
+  "name": "Iron Bay Waterfront Sports",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_sports/bay_sports_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["arsenal", "first_person"],
+  "input_actions": {
+    "sports_menu": "J",
+    "sports_interact": "N"
+  },
+  "settings": {
+    "enabled": true,
+    "round_seconds": 60.0
+  }
+}
