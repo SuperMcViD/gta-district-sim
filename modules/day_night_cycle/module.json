@@ -1,0 +1,16 @@
+{
+  "id": "day_night_cycle",
+  "name": "Dynamic Day/Night Cycle (OpenCity Port)",
+  "version": "1.0.0",
+  "entry_script": "res://modules/day_night_cycle/day_night_cycle_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["photoreal", "modern_city"],
+  "input_actions": {
+    "day_night_toggle": "F12"
+  },
+  "settings": {
+    "auto_cycle_on_boot": false,
+    "day_length_minutes": 6.0,
+    "start_hour": 10.5
+  }
+}
