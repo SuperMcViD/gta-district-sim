@@ -1,0 +1,17 @@
+{
+  "id": "street_missions",
+  "name": "Street Missions & Dead Bay Zombies",
+  "version": "1.0.0",
+  "entry_script": "res://modules/street_missions/street_missions_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["arsenal", "first_person"],
+  "input_actions": {
+    "missions_menu": "M",
+    "zombie_quick_start": "Z"
+  },
+  "settings": {
+    "enabled": true,
+    "zombie_auto_fps": true,
+    "max_active_zombies": 14
+  }
+}
