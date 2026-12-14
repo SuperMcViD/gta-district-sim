@@ -1,0 +1,16 @@
+{
+  "id": "building_interiors",
+  "name": "Building Interiors",
+  "version": "1.0.0",
+  "entry_script": "res://modules/building_interiors/building_interiors_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["cribs", "nightlife_empire", "modern_city"],
+  "input_actions": {
+    "building_interact": "B"
+  },
+  "settings": {
+    "enabled": true,
+    "interact_radius_m": 3.4,
+    "interior_base_y": 260.0
+  }
+}
