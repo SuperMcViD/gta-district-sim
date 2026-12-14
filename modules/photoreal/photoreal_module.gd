@@ -630,8 +630,8 @@ func _calibrate() -> void:
 	var id: String = _look_id
 	var last_p50: float = -1.0
 	var clamped: bool = false
-	var min_exp: float = 0.40
-	var max_exp: float = 1.80
+	var min_exp: float = 0.50 if id == "night" else 0.78
+	var max_exp: float = 1.45 if id == "night" else 1.35
 	for i in range(CALIBRATE_STEPS):
 		await _wait_real(1.0)
 		# Measuring the dark controls card at boot set daytime exposure to 4.0.
