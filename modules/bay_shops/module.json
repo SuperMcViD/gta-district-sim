@@ -1,0 +1,16 @@
+{
+  "id": "bay_shops",
+  "name": "Iron Bay Shops, Exotics Dealership, Clothing & Beach Gym",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_shops/bay_shops_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["arsenal", "police_v2", "hero_look", "modern_city"],
+  "input_actions": {
+    "world_interact": "O",
+    "flight_toggle": "P",
+    "flight_descend": "I"
+  },
+  "settings": {
+    "enabled": true
+  }
+}
