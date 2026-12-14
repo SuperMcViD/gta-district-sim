@@ -1,7 +1,7 @@
 {
   "id": "building_interiors",
   "name": "Building Interiors",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry_script": "res://modules/building_interiors/building_interiors_module.gd",
   "enabled_by_default": true,
   "dependencies": ["cribs", "nightlife_empire", "modern_city"],

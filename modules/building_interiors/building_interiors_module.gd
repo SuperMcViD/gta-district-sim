@@ -5,10 +5,11 @@
 ## Safe Cash, Venue Upgrade, or Exit Door).
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const MANIFEST_PATH: String = "res://modules/building_interiors/module.json"
 const INTERACT_ACTION: String = "building_interact"
 const INTERIOR_Y: float = 260.0
+const SPORTS_PARK_POS := Vector3(-56.0, 0.25, 18.0)
 
 # Curated sidewalk-aligned street entrances for all 3 Cribs + 4 Nightlife Venues (clear of all 7x6 grid roads)
 const DOOR_SPOTS: Dictionary = {
@@ -43,7 +44,9 @@ var _transitioning: bool = false
 var _hud: CanvasLayer = null
 var _prompt_panel: PanelContainer = null
 var _prompt_label: Label = null
+var _room_banner: Label = null
 var _fade_rect: ColorRect = null
+var _club_rigs: Array[Node3D] = []
 var _ring_t: float = 0.0
 
 
@@ -116,6 +119,7 @@ func _build_world_doors_and_interiors() -> void:
 	if is_instance_valid(_interiors_holder):
 		_interiors_holder.queue_free()
 	_entries.clear()
+	_club_rigs.clear()
 
 	_world_holder = Node3D.new()
 	_world_holder.name = "BuildingInteriorDoors"
@@ -305,20 +309,41 @@ func _build_interior_room(prop_id: String, pname: String, is_crib: bool, accent:
 		_add_box(room, "CrateGlow", Vector3(1.6, 0.08, 0.6), Vector3(-4.5, 0.88, -3.2), neon_mat)
 		_add_station_marker(room, Vector3(-3.6, 0.0, -2.6), Color(1.0, 0.78, 0.22), "WEAPON STASH [B]")
 		stations.append({"action": "ammo", "label": "Refill All Weapon Ammo [B]", "pos": origin + Vector3(-3.6, 0.0, -2.6)})
+		# Framed wall art + Waterfront Sports Fast-Travel Desk
+		_add_box(room, "ArtFrame", Vector3(2.2, 1.1, 0.08), Vector3(w * 0.5 - 0.22, 2.0, 1.2), neon_mat)
+		_add_solid_box(room, body, "TravelDesk", Vector3(0.9, 0.9, 1.4), Vector3(w * 0.5 - 0.8, 0.45, 2.4), wood_mat)
+		_add_station_marker(room, Vector3(w * 0.5 - 1.8, 0.0, 2.4), Color(0.28, 0.88, 1.0), "SPORTS PARK WARP [B]")
+		stations.append({"action": "warp_sports", "label": "Fast-Travel to Waterfront Sports Park [B]", "pos": origin + Vector3(w * 0.5 - 1.8, 0.0, 2.4)})
 	else:
-		# Neon dancefloor center
+		# Neon dancefloor center + animated overhead light rig
 		var dance_mat := _mat(Color(0.10, 0.04, 0.16), 0.18, 0.4)
 		dance_mat.emission_enabled = true
 		dance_mat.emission = accent * 0.65
 		dance_mat.emission_energy_multiplier = 1.6
 		_add_box(room, "DanceFloor", Vector3(5.6, 0.04, 5.2), Vector3(0.0, 0.02, 0.5), dance_mat)
-		# DJ Booth on north wall
+		var rig := Node3D.new()
+		rig.position = Vector3(0.0, h - 0.45, 0.5)
+		room.add_child(rig)
+		_add_box(rig, "LightTruss", Vector3(3.8, 0.12, 0.12), Vector3.ZERO, metal_mat)
+		var cyan_m := _mat(Color(0.2, 0.95, 1.0), 0.2, 0.0)
+		cyan_m.emission_enabled = true
+		cyan_m.emission = Color(0.2, 0.95, 1.0)
+		cyan_m.emission_energy_multiplier = 4.2
+		_add_box(rig, "SpinBeamL", Vector3(0.42, 0.18, 0.24), Vector3(-1.6, -0.14, 0.0), neon_mat)
+		_add_box(rig, "SpinBeamR", Vector3(0.42, 0.18, 0.24), Vector3(1.6, -0.14, 0.0), cyan_m)
+		_club_rigs.append(rig)
+		# DJ Booth + DJ Figure on north wall
 		_add_solid_box(room, body, "DJStage", Vector3(4.8, 0.45, 2.2), Vector3(0.0, 0.22, -4.4), wood_mat)
 		_add_solid_box(room, body, "DJDesk", Vector3(2.8, 1.05, 0.85), Vector3(0.0, 0.95, -3.8), metal_mat)
 		_add_box(room, "DJNeon", Vector3(2.6, 0.18, 0.10), Vector3(0.0, 1.48, -3.35), neon_mat)
-		# Bar counter on west wall
+		_add_box(room, "DJTorso", Vector3(0.45, 0.62, 0.26), Vector3(0.0, 1.42, -4.45), fabric_mat)
+		_add_box(room, "DJHead", Vector3(0.24, 0.24, 0.24), Vector3(0.0, 1.90, -4.45), _mat(Color(0.74, 0.56, 0.44), 0.6, 0.0))
+		# Bar counter + barstools on west wall
 		_add_solid_box(room, body, "BarCounter", Vector3(1.1, 1.1, 6.2), Vector3(-5.2, 0.55, 0.2), wood_mat)
 		_add_box(room, "BarTop", Vector3(1.25, 0.08, 6.4), Vector3(-5.2, 1.12, 0.2), neon_mat)
+		for sz in [-2.0, -0.5, 1.0, 2.5]:
+			_add_box(room, "StoolSeat", Vector3(0.42, 0.10, 0.42), Vector3(-4.15, 0.72, float(sz)), fabric_mat)
+			_add_box(room, "StoolLeg", Vector3(0.09, 0.70, 0.09), Vector3(-4.15, 0.35, float(sz)), metal_mat)
 		# Wall Safe (Collect Cash) on east wall
 		_add_solid_box(room, body, "WallSafe", Vector3(0.9, 1.25, 0.9), Vector3(5.8, 0.62, -2.2), metal_mat)
 		_add_station_marker(room, Vector3(4.8, 0.0, -2.2), Color(0.24, 0.96, 0.52), "VENUE SAFE [B]")
@@ -370,6 +395,11 @@ func _process(delta: float) -> void:
 		var rm: StandardMaterial3D = e["ring_mat"] as StandardMaterial3D
 		if rm != null:
 			rm.emission_energy_multiplier = pulse
+	for rig in _club_rigs:
+		if is_instance_valid(rig):
+			rig.rotation.y = _ring_t * 1.4
+	if is_instance_valid(_room_banner):
+		_room_banner.visible = not _inside_key.is_empty()
 
 	if _in_vehicle or _transitioning:
 		_set_prompt("")
@@ -442,6 +472,9 @@ func _execute_near_action() -> void:
 				if is_instance_valid(_arsenal_mod) and _arsenal_mod.has_method("refill_ammo"):
 					_arsenal_mod.call("refill_ammo")
 					_notify("Arsenal ammo refilled at %s!" % str(ent["name"]))
+			"warp_sports":
+				_inside_key = ""
+				_teleport_with_fade(SPORTS_PARK_POS, "Fast-Traveled to Iron Bay Waterfront Sports Park! [J] / [N]")
 			"safe":
 				if is_instance_valid(_nightlife_mod) and _nightlife_mod.has_method("collect_safe"):
 					var got: int = int(_nightlife_mod.call("collect_safe", str(ent["id"])))
@@ -480,6 +513,10 @@ func _refresh_door_visual(ent: Dictionary, owned: bool) -> void:
 func _enter_building(ent: Dictionary) -> void:
 	_return_pos = ent["door_exit_pos"] as Vector3
 	_inside_key = str(ent["key"])
+	if is_instance_valid(_room_banner):
+		var prop: Dictionary = _get_live_prop(ent)
+		var sub: String = "OWNED CRIB" if str(ent["kind"]) == "crib" else ("TIER %d NIGHTCLUB" % int(prop.get("tier", 1)))
+		_room_banner.text = "%s  —  %s" % [str(ent["name"]).to_upper(), sub]
 	_teleport_with_fade(ent["spawn_pos"] as Vector3, "Entered %s" % str(ent["name"]))
 
 
@@ -586,6 +623,22 @@ func _build_hud() -> void:
 	_prompt_label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
 	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.add_child(_prompt_label)
+
+	_room_banner = Label.new()
+	_room_banner.anchor_left = 0.5
+	_room_banner.anchor_right = 0.5
+	_room_banner.offset_left = -220.0
+	_room_banner.offset_right = 220.0
+	_room_banner.offset_top = 74.0
+	_room_banner.offset_bottom = 98.0
+	_room_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_room_banner.add_theme_font_size_override("font_size", 15)
+	_room_banner.add_theme_color_override("font_color", Color(0.95, 0.88, 0.52, 0.94))
+	_room_banner.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_room_banner.add_theme_constant_override("outline_size", 4)
+	_room_banner.visible = false
+	_room_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_room_banner)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
