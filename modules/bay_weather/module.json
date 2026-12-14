@@ -1,0 +1,14 @@
+{
+  "id": "bay_weather",
+  "name": "Iron Bay Coastal Weather (OpenCity Port)",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_weather/bay_weather_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {
+    "weather_cycle": "Minus"
+  },
+  "settings": {
+    "default_state": "clear"
+  }
+}
