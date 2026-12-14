@@ -1,0 +1,12 @@
+{
+  "id": "bay_parachute",
+  "name": "Iron Bay Parachute & BASE Jump (OpenCity Port)",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_parachute/bay_parachute_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {},
+  "settings": {
+    "min_deploy_height_m": 6.5
+  }
+}

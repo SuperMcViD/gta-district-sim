@@ -56,6 +56,7 @@ const FAST_TRAVEL_DESTS: Array = [
 	{"name": "Grand Prix Car Racetrack (East)", "pos": Vector3(374.0, 0.3, 66.0)},
 	{"name": "Motorcycle Superbike Track (East-South)", "pos": Vector3(374.0, 0.3, 226.0)},
 	{"name": "Sky-Ring Air Race Course (Airport Tarmac)", "pos": Vector3(60.0, 0.3, 272.0)},
+	{"name": "Skyline BASE-Jump Launch Deck (72m Parachute!)", "pos": Vector3(106.0, 72.4, 26.0)},
 ]
 
 var _root: Node = null
@@ -607,7 +608,18 @@ func _apply_fitness_speed() -> void:
 
 
 func _open_directory_modal() -> void:
-	_prepare_modal("IRON BAY DIRECTORY & FAST-TRAVEL  [O]")
+	_prepare_modal("IRON BAY DIRECTORY, VALET & FAST-TRAVEL  [O]")
+	# Personal Valet Delivery (ported GTA/OpenCity valet delivery right beside the player!)
+	_add_modal_btn("CALL VALET: Deliver AeroVolt Sky-Roadster Here (Free)", func():
+		_close_modal()
+		_valet_deliver_exotic(LUXURY_CARS[3] as Dictionary))
+	for car_spec in LUXURY_CARS:
+		var cs: Dictionary = car_spec as Dictionary
+		var cid: String = str(cs["id"])
+		if _owned_cars.has(cid) and cid != "aerovolt":
+			_add_modal_btn("CALL VALET: Deliver My %s Here" % str(cs["name"]), func():
+				_close_modal()
+				_valet_deliver_exotic(cs))
 	for dest in FAST_TRAVEL_DESTS:
 		var d: Dictionary = dest as Dictionary
 		_add_modal_btn("Go to: %s" % str(d["name"]), func():
@@ -618,6 +630,17 @@ func _open_directory_modal() -> void:
 				_player.reset_physics_interpolation()
 				_notify("Arrived at %s!" % str(d["name"])))
 	_add_modal_btn("Close [O]", _close_modal)
+
+
+func _valet_deliver_exotic(spec: Dictionary) -> void:
+	if not is_instance_valid(_player):
+		return
+	var yaw: float = _player.rotation.y
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var spawn_p: Vector3 = _player.global_position + fwd * 6.0
+	spawn_p.y = maxf(0.25, _player.global_position.y + 0.25)
+	_spawn_exotic_car(spec, spawn_p, yaw + PI * 0.5)
+	_notify("VALET DELIVERED: %s parked right in front of you! Press [O] to drive/fly." % str(spec["name"]), 3.8)
 
 
 # ======================================================================
