@@ -11,7 +11,7 @@
 ## T reload, X holster / draw, Y test unlock (all weapons, full ammo; turn off in module.json).
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.4"
+const VERSION: String = "1.5"
 const MANIFEST_PATH: String = "res://modules/arsenal/module.json"
 const DATA_PATH: String = "res://modules/arsenal/arsenal_weapons.json"
 const SELF_BIND_DELAY_SEC: float = 3.0
@@ -109,7 +109,7 @@ var _cross: Label = null                   # kept for backward compatibility if 
 func _init() -> void:
 	module_id = "arsenal"
 	display_name = "Arsenal"
-	version = "1.4.0"
+	version = "1.5.0"
 
 
 func _ready() -> void:
@@ -640,9 +640,46 @@ func _grant(weapon_id: String, announce: bool) -> bool:
 	_owned.append(weapon_id)
 	var w: Dictionary = _weapons[weapon_id]
 	_ammo[weapon_id] = {"mag": int(w["mag"]), "reserve": int(w["reserve"])}
+	if _current.is_empty():
+		_current = weapon_id
+		_holstered = false
+		weapon_changed.emit(_current)
+	_refresh_hud()
 	if announce:
 		_notify("New weapon: %s" % str(w["name"]))
 	return true
+
+
+func purchase_weapon(weapon_id: String, price_override: int = -1) -> bool:
+	if not _weapons.has(weapon_id):
+		return false
+	var w: Dictionary = _weapons[weapon_id]
+	var cost: int = price_override if price_override >= 0 else int(w.get("price", 0))
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if _owned.has(weapon_id):
+		var ammo_cost: int = maxi(100, int(cost / 10))
+		if sm != null and sm.has_method("spend_cash") and not bool(sm.call("spend_cash", ammo_cost)):
+			_notify("Need $%d for %s ammo." % [ammo_cost, str(w["name"])])
+			return false
+		_ammo[weapon_id] = {"mag": int(w["mag"]), "reserve": int(w["reserve"])}
+		_select(weapon_id)
+		if sm != null and sm.has_method("save_game"):
+			sm.call("save_game")
+		_notify("Refilled %s ammo (-$%d)" % [str(w["name"]), ammo_cost])
+		return true
+	if cost > 0 and sm != null and sm.has_method("spend_cash") and not bool(sm.call("spend_cash", cost)):
+		_notify("Need $%d to buy %s." % [cost, str(w["name"])])
+		return false
+	_grant(weapon_id, false)
+	_select(weapon_id)
+	if sm != null and sm.has_method("save_game"):
+		sm.call("save_game")
+	_notify("Purchased %s (-$%d)!" % [str(w["name"]), cost])
+	return true
+
+
+func get_owned_weapons() -> PackedStringArray:
+	return _owned.duplicate()
 
 
 # ======================================================================
@@ -657,15 +694,20 @@ func get_hud_summary() -> Dictionary:
 
 
 func save_state() -> Dictionary:
-	return {"owned": Array(_owned), "ammo": _ammo.duplicate(true), "current": _current, "holstered": _holstered}
+	return {"shop_era": true, "owned": Array(_owned), "ammo": _ammo.duplicate(true), "current": _current, "holstered": _holstered}
 
 
 func load_state(data):
 	if not (data is Dictionary) or (data as Dictionary).is_empty():
 		return
-	var owned: Array = data.get("owned", [])
-	if owned.is_empty():
+	if not bool((data as Dictionary).get("shop_era", false)):
+		# Pre-Armory saves had free starter weapons; start unarmed so the player buys what they want.
+		_owned.clear()
+		_ammo.clear()
+		_current = ""
+		_refresh_hud()
 		return
+	var owned: Array = data.get("owned", [])
 	_owned.clear()
 	for id in owned:
 		if _weapons.has(str(id)):
@@ -722,7 +764,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_tick_fx(delta)
-	if not _bound or _current == "":
+	if not _bound:
+		return
+	if _current == "":
+		if is_instance_valid(_reticle_root):
+			_reticle_root.visible = false
+		if is_instance_valid(_muzzle_block_marker):
+			_muzzle_block_marker.visible = false
+		if is_instance_valid(_hud_card):
+			_hud_card.visible = not _in_vehicle and not _suppressed_by_minigame
+		_pose_gun(false)
 		return
 	if _player != null and not is_instance_valid(_player):
 		_find_player()
@@ -1608,9 +1659,9 @@ func _refresh_hud() -> void:
 	if _ammo_label == null:
 		return
 	if _current == "":
-		_ammo_label.text = ""
 		if _weapon_label != null:
-			_weapon_label.text = ""
+			_weapon_label.text = "UNARMED"
+		_ammo_label.text = "Bay Armory [O]"
 		return
 	if _holstered:
 		if _weapon_label != null:

@@ -63,9 +63,10 @@ var _last_target_pos: Vector3 = Vector3.ZERO
 var _est_target_vel: Vector3 = Vector3.ZERO
 var _have_last_pos: bool = false
 
-# Q2 Combat, Arrest, & Player Health state
+# Q2 Combat, Arrest, & Player Health / Armor state
 var _lethal_authorized: bool = false
 var _player_hp: float = PLAYER_MAX_HP
+var _player_armor: float = 0.0
 var _time_since_hit: float = 99.0
 var _arrest_progress: float = 0.0
 var _damage_flash_a: float = 0.0
@@ -88,6 +89,8 @@ var _damage_vignette: ColorRect = null
 var _hp_card: PanelContainer = null
 var _hp_bar: ProgressBar = null
 var _hp_label: Label = null
+var _armor_bar: ProgressBar = null
+var _armor_label: Label = null
 var _arrest_panel: PanelContainer = null
 var _arrest_bar: ProgressBar = null
 var _arrest_label: Label = null
@@ -625,7 +628,12 @@ func _on_officer_downed(_officer: CharacterBody3D) -> void:
 func _damage_player(amount: float) -> void:
 	if not _recovering_outcome.is_empty() or amount <= 0.0:
 		return
-	_player_hp = maxf(0.0, _player_hp - amount)
+	var rem: float = amount
+	if _player_armor > 0.0:
+		var absorbed: float = minf(_player_armor, rem)
+		_player_armor -= absorbed
+		rem -= absorbed
+	_player_hp = maxf(0.0, _player_hp - rem)
 	_time_since_hit = 0.0
 	_damage_flash_a = clampf(_damage_flash_a + 0.38, 0.25, 0.58)
 	if is_instance_valid(_damage_vignette):
@@ -1064,7 +1072,7 @@ func _build_overlay_hud() -> void:
 	_hp_card.anchor_bottom = 1.0
 	_hp_card.offset_left = 20.0
 	_hp_card.offset_right = 200.0
-	_hp_card.offset_top = -276.0
+	_hp_card.offset_top = -302.0
 	_hp_card.offset_bottom = -230.0
 	_hp_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hp_style := StyleBoxFlat.new()
@@ -1107,6 +1115,27 @@ func _build_overlay_hud() -> void:
 	_hp_bar.add_theme_stylebox_override("background", hbg)
 	_hp_bar.add_theme_stylebox_override("fill", hfill)
 	hp_vb.add_child(_hp_bar)
+
+	_armor_label = Label.new()
+	_armor_label.text = "ARMOR   0%"
+	_armor_label.add_theme_font_size_override("font_size", 11)
+	_armor_label.add_theme_color_override("font_color", Color(0.72, 0.88, 1.0))
+	_armor_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_vb.add_child(_armor_label)
+
+	_armor_bar = ProgressBar.new()
+	_armor_bar.custom_minimum_size = Vector2(0.0, 8.0)
+	_armor_bar.show_percentage = false
+	_armor_bar.min_value = 0.0
+	_armor_bar.max_value = 100.0
+	_armor_bar.value = 0.0
+	_armor_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var afill_arm := StyleBoxFlat.new()
+	afill_arm.bg_color = Color(0.22, 0.68, 1.0, 0.95)
+	afill_arm.set_corner_radius_all(3)
+	_armor_bar.add_theme_stylebox_override("background", hbg)
+	_armor_bar.add_theme_stylebox_override("fill", afill_arm)
+	hp_vb.add_child(_armor_bar)
 
 	# Top-center Arrest Progress panel
 	_arrest_panel = PanelContainer.new()
@@ -1204,12 +1233,25 @@ func heal_player(amount: float) -> void:
 	_refresh_hp_hud()
 
 
+func add_armor(amount: float) -> void:
+	_player_armor = clampf(_player_armor + maxf(0.0, amount), 0.0, 100.0)
+	_refresh_hp_hud()
+
+
+func get_player_armor() -> float:
+	return _player_armor
+
+
 func _refresh_hp_hud() -> void:
 	if not is_instance_valid(_hp_bar):
 		return
 	_hp_bar.value = _player_hp
 	if is_instance_valid(_hp_label):
 		_hp_label.text = "HEALTH  %d%%" % int(round(_player_hp))
+	if is_instance_valid(_armor_bar):
+		_armor_bar.value = _player_armor
+	if is_instance_valid(_armor_label):
+		_armor_label.text = "ARMOR   %d%%" % int(round(_player_armor))
 	var fill_sb: StyleBoxFlat = _hp_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill_sb != null:
 		if _player_hp <= 30.0:

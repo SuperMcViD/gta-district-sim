@@ -1,7 +1,7 @@
 {
   "id": "arsenal",
   "name": "arsenal",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "entry_script": "res://modules/arsenal/arsenal_module.gd",
   "enabled_by_default": true,
   "dependencies": [],
@@ -33,12 +33,7 @@
     "arsenal_test_unlock": "Y"
   },
   "settings": {
-    "starter_loadout": [
-      "pistol",
-      "smg",
-      "shotgun",
-      "rifle"
-    ],
+    "starter_loadout": [],
     "allow_test_unlock_key": true,
     "tracer_pool": 32,
     "impact_pool": 32,
