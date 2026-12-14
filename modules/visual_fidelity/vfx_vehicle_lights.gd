@@ -154,8 +154,14 @@ func _process(delta: float) -> void:
 	var dead: Array = []
 	for id in _vehicles:
 		var v: Dictionary = _vehicles[id]
-		var node: Node3D = v["node"] as Node3D
-		if not is_instance_valid(node):
+		# Check validity before casting: casting a freed car (traffic despawn) is a SCRIPT ERROR
+		# that aborts _process every frame and freezes all vehicle lights.
+		var node_var: Variant = v["node"]
+		if not is_instance_valid(node_var):
+			dead.append(id)
+			continue
+		var node: Node3D = node_var as Node3D
+		if node == null:
 			dead.append(id)
 			continue
 		_update_brake(v, node, delta)
@@ -335,8 +341,10 @@ func _rank_and_assign() -> void:
 	var ranked: Array = []
 	for id in _vehicles:
 		var v: Dictionary = _vehicles[id]
+		if not is_instance_valid(v["node"]):
+			continue
 		var node: Node3D = v["node"] as Node3D
-		if not is_instance_valid(node) or not node.is_visible_in_tree():
+		if node == null or not node.is_visible_in_tree():
 			continue
 		var d: float = node.global_position.distance_squared_to(cam_pos)
 		if int(id) == _player_id or (node is VehicleBody3D and node.is_in_group("player_vehicle")):
@@ -363,8 +371,10 @@ func _follow() -> void:
 		if id == 0 or not _vehicles.has(id):
 			continue
 		var v: Dictionary = _vehicles[id]
+		if not is_instance_valid(v["node"]):
+			continue
 		var node: Node3D = v["node"] as Node3D
-		if not is_instance_valid(node):
+		if node == null:
 			continue
 		var fwd: Vector3 = v["fwd"]
 		var xf: Transform3D = node.global_transform

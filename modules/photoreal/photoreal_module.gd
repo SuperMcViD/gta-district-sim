@@ -79,6 +79,16 @@ func register_world_nodes(root):
 	call_deferred("_request_bind")
 
 
+## Public API: switch to a named look (e.g. "day", "sunset", "night") without saving to disk unless persist is true.
+func set_look(look_id: String, persist: bool = false) -> void:
+	_enabled = true
+	_look_id = look_id
+	if _bound:
+		_apply_look(false)
+	if persist:
+		_save_cfg()
+
+
 func _request_bind() -> void:
 	if _bound or _binding:
 		return

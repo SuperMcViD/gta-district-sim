@@ -24,6 +24,7 @@ var target: Node3D
 var _idle: float = 0.0
 var _shake: float = 0.0
 var _rmb_held: bool = false
+var _external_camera_override: bool = false
 
 func _ready() -> void:
 	top_level = true
@@ -74,6 +75,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		if ek.pressed and ek.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func set_external_camera_override(enabled: bool) -> void:
+	_external_camera_override = enabled
+
 func add_shake(amount: float) -> void:
 	_shake = clampf(_shake + amount, 0.0, 1.0)
 
@@ -102,7 +106,7 @@ func _resolve_target() -> Node3D:
 	return get_tree().root.find_child("Player", true, false) as Node3D
 
 func _physics_process(dt: float) -> void:
-	if cam and not cam.current:
+	if cam and not cam.current and not _external_camera_override:
 		cam.current = true
 	var t: Node3D = _resolve_target()
 	if t == null:

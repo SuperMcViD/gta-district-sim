@@ -1,0 +1,9 @@
+{
+  "id": "bench_kit",
+  "name": "Bench Kit",
+  "version": "1.3.0",
+  "entry_script": "res://modules/bench_kit/bench_kit_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["photoreal", "test_run_kit"],
+  "input_actions": {}
+}

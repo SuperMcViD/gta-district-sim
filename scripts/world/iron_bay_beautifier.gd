@@ -17,8 +17,8 @@ const GROUND_FLOOR_H := 4.6
 const PARAPET_H := 1.2
 const HERO_GROUND_OFFSET := 0.2
 const LAND_WEST_EDGE := -47.0
-const NS_ROAD_XS := [-38.0, 0.0, 36.0, 110.0, 184.0]
-const EW_ROAD_ZS := [-90.0, -16.0, 0.0, 58.0, 132.0]
+const NS_ROAD_XS := [-38.0, 0.0, 36.0, 110.0, 184.0, 258.0, 332.0]
+const EW_ROAD_ZS := [-164.0, -90.0, -16.0, 0.0, 58.0, 132.0, 206.0]
 const PASTELS := [
 	Color(0.98, 0.72, 0.78), Color(0.64, 0.92, 0.82), Color(0.66, 0.84, 0.97), Color(0.99, 0.91, 0.64),
 	Color(0.82, 0.74, 0.95), Color(0.99, 0.80, 0.66), Color(0.95, 0.95, 0.92),
@@ -54,6 +54,17 @@ var _hdri_cache: Dictionary = {}
 var _flat_mat_cache: Dictionary = {}
 var _palm_trunk_mat: Material = null
 var _palm_frond_mat: Material = null
+var _traffic_count: int = 8
+
+## Public API: set the active traffic car count.
+func set_traffic_count(count: int) -> void:
+	_traffic_count = maxi(0, count)
+	while _traffic_cars.size() > _traffic_count:
+		var car: TrafficCar = _traffic_cars.pop_back()
+		if is_instance_valid(car):
+			car.queue_free()
+	if _traffic_cars.size() < _traffic_count and is_inside_tree():
+		_spawn_real_traffic()
 
 func _ready() -> void:
 	_rng.seed = 20261211
@@ -317,32 +328,32 @@ func _build_city_grid_and_coast_road() -> void:
 	_road_mat = road_mat
 	_walk_mat = walk_mat
 
-	var ns_roads: Array[float] = [-38.0, 36.0, 110.0, 184.0]
+	var ns_roads: Array[float] = [-38.0, 36.0, 110.0, 184.0, 258.0, 332.0]
 	for rx in ns_roads:
 		var rm := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(14.0, 0.04, 340.0)
+		bm.size = Vector3(14.0, 0.04, 490.0)
 		rm.mesh = bm
-		rm.position = Vector3(rx, 0.015, 20.0)
+		rm.position = Vector3(rx, 0.015, 21.0)
 		rm.material_override = road_mat
 		add_child(rm)
 
 		for sx in [-0.18, 0.18]:
 			var st := MeshInstance3D.new()
 			var sm := BoxMesh.new()
-			sm.size = Vector3(0.14, 0.015, 336.0)
+			sm.size = Vector3(0.14, 0.015, 486.0)
 			st.mesh = sm
-			st.position = Vector3(rx + sx, 0.04, 20.0)
+			st.position = Vector3(rx + sx, 0.04, 21.0)
 			st.material_override = stripe_mat
 			add_child(st)
 
-	var ew_roads: Array[float] = [-90.0, -16.0, 58.0, 132.0]
+	var ew_roads: Array[float] = [-164.0, -90.0, -16.0, 58.0, 132.0, 206.0]
 	for rz in ew_roads:
 		var rm := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(244.0, 0.04, 14.0)
+		bm.size = Vector3(392.0, 0.04, 14.0)
 		rm.mesh = bm
-		rm.position = Vector3(73.0, 0.016, rz)
+		rm.position = Vector3(147.0, 0.016, rz)
 		rm.material_override = road_mat
 		add_child(rm)
 
@@ -1290,9 +1301,11 @@ func _collect_traffic_models() -> Array[String]:
 func _spawn_real_traffic() -> void:
 	if _lanes.is_empty():
 		return
-	var traffic_root := Node3D.new()
-	traffic_root.name = "IronBayTraffic"
-	add_child(traffic_root)
+	var traffic_root: Node3D = get_node_or_null("IronBayTraffic") as Node3D
+	if traffic_root == null:
+		traffic_root = Node3D.new()
+		traffic_root.name = "IronBayTraffic"
+		add_child(traffic_root)
 	var models: Array[String] = _collect_traffic_models()
 	var tints: Array[Color] = [
 		Color(0.85, 0.22, 0.20, 1.0),
@@ -1302,7 +1315,7 @@ func _spawn_real_traffic() -> void:
 		Color(0.88, 0.88, 0.90, 1.0),
 	]
 
-	for i in range(8):
+	for i in range(_traffic_cars.size(), _traffic_count):
 		var car := TrafficCar.new()
 		car.name = "TrafficCar_%02d" % i
 		var chassis := CollisionShape3D.new()
