@@ -175,8 +175,34 @@ func _build_sports_complex() -> void:
 
 	_build_hoops_court()
 	_build_gridiron_field()
+	_build_sports_bots()
 	_clear_overlapping_beach_trees()
-	print("BaySports v%s: built Crown 23 Hoops & Green & Gold Gridiron at Waterfront Park" % VERSION)
+	print("BaySports v%s: built Crown 23 Hoops & Green & Gold Gridiron (+ animated bots) at Waterfront Park" % VERSION)
+
+
+func _build_sports_bots() -> void:
+	# Lightweight animated athletes jogging routes on Hoops & Gridiron (0 physics cost, shadowless!)
+	var bots_specs: Array = [
+		{"name": "HoopsDefenderBot", "base": HOOPS_ORIGIN + Vector3(0.0, 0.02, -5.6), "amp": 3.4, "spd": 1.6, "jersey": Color(0.36, 0.12, 0.58), "trim": Color(0.98, 0.78, 0.14)},
+		{"name": "GridironReceiverBot", "base": GRIDIRON_ORIGIN + Vector3(0.0, 0.02, -8.5), "amp": 6.2, "spd": 1.35, "jersey": Color(0.06, 0.36, 0.14), "trim": Color(0.98, 0.80, 0.12)},
+	]
+	for bs in bots_specs:
+		var d: Dictionary = bs as Dictionary
+		var bot := Node3D.new()
+		bot.name = str(d["name"])
+		bot.position = d["base"] as Vector3
+		var jmat := _mat(d["jersey"] as Color, 0.55, 0.08)
+		var tmat := _mat(d["trim"] as Color, 0.45, 0.18)
+		var skin := _mat(Color(0.62, 0.44, 0.32), 0.70, 0.0)
+		_add_box(bot, "Torso", Vector3(0.50, 0.72, 0.28), Vector3(0.0, 1.18, 0.0), jmat)
+		_add_box(bot, "JerseyStripe", Vector3(0.52, 0.14, 0.30), Vector3(0.0, 1.30, 0.0), tmat)
+		_add_box(bot, "Head", Vector3(0.28, 0.30, 0.28), Vector3(0.0, 1.72, 0.0), skin)
+		_add_box(bot, "LegL", Vector3(0.18, 0.76, 0.20), Vector3(-0.14, 0.40, 0.0), tmat)
+		_add_box(bot, "LegR", Vector3(0.18, 0.76, 0.20), Vector3(0.14, 0.40, 0.0), tmat)
+		_add_box(bot, "ArmL", Vector3(0.14, 0.58, 0.16), Vector3(-0.34, 1.18, 0.0), skin)
+		_add_box(bot, "ArmR", Vector3(0.14, 0.58, 0.16), Vector3(0.34, 1.18, 0.0), skin)
+		_holder.add_child(bot)
+		_targets.append({"node": bot, "base_pos": d["base"] as Vector3, "amp_x": float(d["amp"]), "speed": float(d["spd"]), "phase": 0.8, "hit_cd": 999.0, "is_decor": true})
 
 
 func _clear_overlapping_beach_trees() -> void:
@@ -758,7 +784,7 @@ func _tick_balls(delta: float) -> void:
 			# Receiver target ring hits
 			if not bool(b["scored"]):
 				for tgt in _targets:
-					if float(tgt["hit_cd"]) > 0.0:
+					if bool(tgt.get("is_decor", false)) or float(tgt["hit_cd"]) > 0.0:
 						continue
 					var tnd: Node3D = tgt["node"] as Node3D
 					if is_instance_valid(tnd) and pos.distance_to(tnd.global_position) <= float(tgt["radius"]):
