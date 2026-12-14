@@ -365,7 +365,23 @@ func _build_env(look: Dictionary, sky: Dictionary) -> void:
 	_env = e
 	if _cam == null:
 		_cam = CameraAttributesPractical.new()
-	_cam.auto_exposure_enabled = false   # fixed exposure while tuning (handoff P1); P6 brings it back, clamped
+	_apply_p6_auto_exposure(not _busy)
+
+
+## Photoreal P6: gently clamped auto-exposure for smooth indoor / shaded alley transitions
+## (~1.1 EV total range so sky never blows out and night never crushes).
+func _apply_p6_auto_exposure(enable: bool) -> void:
+	if _cam == null:
+		return
+	_cam.auto_exposure_enabled = enable
+	_cam.auto_exposure_scale = 0.40
+	_cam.auto_exposure_speed = 0.65
+	if _look_id == "night":
+		_cam.auto_exposure_min_sensitivity = 600.0
+		_cam.auto_exposure_max_sensitivity = 1150.0
+	else:
+		_cam.auto_exposure_min_sensitivity = 520.0
+		_cam.auto_exposure_max_sensitivity = 1080.0
 
 
 ## Places the sun on the sky photo's bright spot, clamped to the look's elevation band.
@@ -625,6 +641,7 @@ func _overlay_blocking() -> bool:
 ## Nudges exposure until the median screen brightness is near the look's target (max 3 steps).
 func _calibrate() -> void:
 	_busy = true
+	_apply_p6_auto_exposure(false)
 	var look: Dictionary = Looks.LOOKS[_look_id]
 	var target: float = float(look["target_p50"])
 	var id: String = _look_id
@@ -658,6 +675,7 @@ func _calibrate() -> void:
 	_exposure[id] = _env.tonemap_exposure
 	var clamp_tag: String = " [CLAMPED %.2f..%.2f]" % [min_exp, max_exp] if clamped else ""
 	print("Photoreal %s: exposure for %s calibrated to %.2f (p50=%.3f, target=%.2f)%s" % [VERSION, id, _env.tonemap_exposure, last_p50, target, clamp_tag])
+	_apply_p6_auto_exposure(true)
 	_busy = false
 
 
