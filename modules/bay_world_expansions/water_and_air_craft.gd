@@ -380,8 +380,8 @@ func _physics_process(delta: float) -> void:
 		_speed = move_toward(_speed, thr * top_w, delta * (24.0 if craft_kind == "jetski" else 12.0))
 		var fwd: Vector3 = global_transform.basis.z
 		var next_p: Vector3 = global_position + fwd * _speed * delta
-		next_p.x = clampf(next_p.x, -460.0, -104.0)
-		next_p.z = clampf(next_p.z, -380.0, 360.0)
+		next_p.x = clampf(next_p.x, -1240.0, 1240.0)
+		next_p.z = clampf(next_p.z, -1240.0, 1240.0)
 		next_p.y = WATER_Y
 		global_position = next_p
 		if is_instance_valid(_visual):
