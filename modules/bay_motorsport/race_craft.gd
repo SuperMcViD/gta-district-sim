@@ -18,6 +18,9 @@ var _sim_vel_xz := Vector2.ZERO
 var _sim_steer: float = 0.0
 var _sim_drifting: bool = false
 var _sim_accel_g: float = 0.0
+var _vehicle_hp: float = 100.0
+var _weather_mod: Node = null
+var _weather_checked: bool = false
 
 # Visual layer references
 var _visual: Node3D = null
@@ -196,10 +199,10 @@ func _sim_step(delta: float) -> void:
 	var v_fwd: float = _sim_vel_xz.dot(fwd2)
 	var v_lat: float = _sim_vel_xz.dot(right2)
 
-	# Steering + counter-steer damping
+	# Steering + counter-steer damping + GTA7 non-inverting drift reverse guard
 	_sim_steer = move_toward(_sim_steer, steer_in, delta * float(tuning.get("counter_steer_damping")))
 	var speed_factor: float = clampf(absf(v_fwd) / 7.5, 0.25, 1.0)
-	var turn_sign: float = -1.0 if v_fwd < -1.0 else 1.0
+	var turn_sign: float = -1.0 if (v_fwd < -0.5 and not handbrake) else 1.0
 	var drift_boost: float = 1.28 if (handbrake and absf(v_fwd) > 10.0) else 1.0
 	_sim_yaw += _sim_steer * float(tuning.get("steer_rate_rad")) * speed_factor * drift_boost * turn_sign * delta
 	rotation.y = _sim_yaw
@@ -212,27 +215,64 @@ func _sim_step(delta: float) -> void:
 
 	var top_spd: float = max_road_speed * turbo
 	var prev_fwd: float = v_fwd
+	var air_k: float = float(tuning.get("air_drag"))
+	var roll_k: float = float(tuning.get("rolling_drag"))
+	var hb_k: float = float(tuning.get("handbrake_drag"))
 	if thr > 0.0:
-		v_fwd = move_toward(v_fwd, top_spd, delta * float(tuning.get("accel_rate")) * turbo)
+		v_fwd += float(tuning.get("accel_rate")) * turbo * delta
 	elif thr < 0.0:
-		v_fwd = move_toward(v_fwd, -top_spd * 0.35, delta * float(tuning.get("brake_rate")))
+		if v_fwd > 1.0:
+			v_fwd = maxf(0.0, v_fwd - float(tuning.get("brake_rate")) * delta)
+		else:
+			v_fwd = maxf(-top_spd * 0.35, v_fwd - float(tuning.get("accel_rate")) * 0.65 * delta)
 	else:
-		v_fwd = move_toward(v_fwd, 0.0, delta * 14.0)
+		v_fwd = move_toward(v_fwd, 0.0, roll_k * delta)
+	# Quadratic aerodynamic drag + optional handbrake longitudinal bleed
+	v_fwd -= air_k * v_fwd * absf(v_fwd) * delta
+	if handbrake:
+		v_fwd = move_toward(v_fwd, 0.0, hb_k * delta)
+	v_fwd = clampf(v_fwd, -top_spd * 0.35, top_spd)
 	_sim_accel_g = (v_fwd - prev_fwd) / maxf(delta, 0.001)
 
-	# Lateral tire grip curve (Sunset City handbrake drift slip multiplier)
-	var grip: float = float(tuning.get("handbrake_drift_grip")) if handbrake else float(tuning.get("lateral_grip"))
-	v_lat = lerpf(v_lat, 0.0, clampf(delta * grip, 0.0, 1.0))
-	_sim_drifting = handbrake and absf(v_fwd) > 12.0 and absf(v_lat) > 2.2
+	# GTA7 frame-rate-independent exponential lateral grip decay * OpenCity wet-road grip multiplier
+	var grip_base: float = float(tuning.get("handbrake_drift_grip")) if handbrake else float(tuning.get("lateral_grip"))
+	var grip: float = grip_base * _get_weather_grip_mult()
+	v_lat *= exp(-grip * delta)
+	_sim_drifting = (handbrake or grip_base * _get_weather_grip_mult() < 6.5) and absf(v_fwd) > 12.0 and absf(v_lat) > 2.2
 
-	_sim_vel_xz = fwd2 * v_fwd + right2 * v_lat
+	var pre_vel_xz: Vector2 = fwd2 * v_fwd + right2 * v_lat
+	_sim_vel_xz = pre_vel_xz
 	velocity.x = _sim_vel_xz.x
 	velocity.z = _sim_vel_xz.y
 	velocity.y = 0.0 if is_on_floor() else (velocity.y - 22.0 * delta)
 	move_and_slide()
 	_sim_vel_xz = Vector2(velocity.x, velocity.z)
+	# GTA7 saturated crash impact damage (> 12 m/s free threshold, capped at 30% per hit)
+	var impact_dv: float = (pre_vel_xz - _sim_vel_xz).length()
+	var free_thresh: float = float(tuning.get("impact_free_speed"))
+	if impact_dv > free_thresh:
+		var dmg: float = minf(float(tuning.get("impact_max_damage")), (impact_dv - free_thresh) * 1.45)
+		_vehicle_hp = maxf(10.0, _vehicle_hp - dmg)
+		var eb_hit: Node = get_node_or_null("/root/EventBus")
+		if eb_hit != null and eb_hit.has_method("notify"):
+			eb_hit.call("notify", "%s impact! Chassis %.0f%% (visit Iron Bay Customs to repair)" % [display_name, _vehicle_hp], 2.2)
 	if is_instance_valid(_player):
 		_player.global_position = global_position + Vector3(0.0, 0.85, 0.0)
+
+
+func repair_chassis() -> void:
+	_vehicle_hp = 100.0
+
+
+func _get_weather_grip_mult() -> float:
+	if not _weather_checked:
+		_weather_checked = true
+		var reg: Node = get_node_or_null("/root/ModuleRegistry")
+		if reg != null and reg.has_method("get_module"):
+			_weather_mod = reg.call("get_module", "bay_weather") as Node
+	if is_instance_valid(_weather_mod) and _weather_mod.has_method("get_road_grip_multiplier"):
+		return clampf(float(_weather_mod.call("get_road_grip_multiplier")), 0.45, 1.0)
+	return 1.0
 
 
 ## Pure rendering layer sync (bike banking lean, suspension squat/dive, drift sparks).
