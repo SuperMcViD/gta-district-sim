@@ -52,6 +52,7 @@ var _busy: bool = false           # calibration or look check running
 var _overlay_ref: Node = null     # TestRunKit controls card, found lazily
 var _intro_ref: Node = null       # IntroVideo overlay layer, found lazily
 var _lookcheck: bool = false
+var _lookspots_dir: String = ""
 var _soak: bool = false
 var _soak_t: float = 0.0
 var _soak_frames: PackedFloat32Array = PackedFloat32Array()
@@ -67,6 +68,9 @@ func _ready() -> void:
 	print("Photoreal %s: module loaded" % VERSION)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_lookcheck = OS.get_cmdline_user_args().has("--lookcheck")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--lookspots="):
+			_lookspots_dir = arg.substr("--lookspots=".length()).strip_edges()
 	_load_cfg()
 	get_tree().create_timer(SELF_BIND_DELAY_SEC, true).timeout.connect(_request_bind)
 
@@ -191,7 +195,9 @@ func _bind() -> void:
 		_vfx.connect("fidelity_applied", _on_vfx_applied)
 	print("Photoreal %s: bound to %s (visual_fidelity %s, sun %s)" % [VERSION, root.name,
 		"found" if _vfx != null else "not found", _sun.name if _sun != null else "none"])
-	if _lookcheck:
+	if not _lookspots_dir.is_empty():
+		_run_look_spots()
+	elif _lookcheck:
 		_run_look_check()
 	elif _enabled:
 		_apply_look(true)
@@ -266,14 +272,16 @@ func _apply_look(announce: bool) -> void:
 	if not _bound or not is_instance_valid(_world_env):
 		return
 	var look: Dictionary = Looks.LOOKS[_look_id]
-	var sky: Dictionary = _get_sky(look)
+	var sky: Dictionary = {} if str(look.get("sky_type", "hdri")) == "physical" else _get_sky(look)
 	_build_env(look, sky)
 	_plan_sun(look, sky)
 	_take()
 	if announce:
 		_toast("Photoreal: %s" % str(look["label"]))
+	var sky_desc: String = "PhysicalSky" if str(look.get("sky_type", "hdri")) == "physical" else str(sky.get("file", "none"))
+	var sky_mult: float = _sky_mat.energy_multiplier if _sky_mat != null else float((look.get("physical_sky", {}) as Dictionary).get("energy_multiplier", 1.0))
 	print("Photoreal %s: look %s, sky %s (mean %.3f -> x%.2f), sun elev %.1f deg energy %.2f, exposure %.2f" % [
-		VERSION, _look_id, str(sky.get("file", "none")), float(sky.get("sky_mean", 0.0)), _sky_mat.energy_multiplier if _sky_mat != null else 0.0,
+		VERSION, _look_id, sky_desc, float(sky.get("sky_mean", 0.0)), sky_mult,
 		rad_to_deg(asin(clampf(_sun_basis.z.y, -1.0, 1.0))), _sun_energy, _env.tonemap_exposure])
 	if not _exposure.has(_look_id) and not _busy:
 		_calibrate()
@@ -289,7 +297,20 @@ func _build_env(look: Dictionary, sky: Dictionary) -> void:
 	var s := Sky.new()
 	s.radiance_size = Sky.RADIANCE_SIZE_256
 	_sky_mat = null
-	if sky.has("tex"):
+	if str(look.get("sky_type", "hdri")) == "physical":
+		var pm := PhysicalSkyMaterial.new()
+		var pcfg: Dictionary = look.get("physical_sky", {}) as Dictionary
+		pm.rayleigh_coefficient = float(pcfg.get("rayleigh_coefficient", 1.6))
+		pm.rayleigh_color = pcfg.get("rayleigh_color", Color(0.24, 0.45, 0.78)) as Color
+		pm.mie_coefficient = float(pcfg.get("mie_coefficient", 0.004))
+		pm.mie_eccentricity = float(pcfg.get("mie_eccentricity", 0.78))
+		pm.mie_color = pcfg.get("mie_color", Color(0.82, 0.88, 0.96)) as Color
+		pm.turbidity = float(pcfg.get("turbidity", 7.5))
+		pm.sun_disk_scale = float(pcfg.get("sun_disk_scale", 1.0))
+		pm.ground_color = pcfg.get("ground_color", Color(0.16, 0.19, 0.23)) as Color
+		pm.energy_multiplier = float(pcfg.get("energy_multiplier", 0.72))
+		s.sky_material = pm
+	elif sky.has("tex"):
 		_sky_mat = PanoramaSkyMaterial.new()
 		_sky_mat.panorama = sky["tex"] as Texture2D
 		var mean: float = maxf(float(sky.get("sky_mean", 1.0)), 0.0001)
@@ -301,7 +322,7 @@ func _build_env(look: Dictionary, sky: Dictionary) -> void:
 	e.sky_rotation = Vector3.ZERO
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_sky_contribution = 1.0
-	e.ambient_light_energy = 1.0
+	e.ambient_light_energy = float(look.get("ambient_energy", 1.0))
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Tone mapping: AgX with its own white and contrast (tonemap_white does nothing under AgX).
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
@@ -326,8 +347,8 @@ func _build_env(look: Dictionary, sky: Dictionary) -> void:
 	e.fog_sky_affect = float(look["fog_sky_affect"])
 	e.fog_height_density = 0.0
 	e.fog_sun_scatter = 0.0
-	var hc: Color = sky.get("horizon_color", Color(0.78, 0.82, 0.88))
-	e.fog_light_color = hc.lerp(Color(hc.get_luminance(), hc.get_luminance(), hc.get_luminance()), 0.3)
+	var hc: Color = look.get("horizon_color", sky.get("horizon_color", Color(0.78, 0.82, 0.88))) as Color
+	e.fog_light_color = hc.lerp(Color(hc.get_luminance(), hc.get_luminance(), hc.get_luminance()), 0.25)
 	e.fog_light_energy = float(look["fog_energy"])
 	e.volumetric_fog_enabled = false
 	# Screen effects: on/off follows visual_fidelity's quality preset and auto-tune, so FPS stays guarded.
@@ -350,13 +371,13 @@ func _build_env(look: Dictionary, sky: Dictionary) -> void:
 ## Places the sun on the sky photo's bright spot, clamped to the look's elevation band.
 func _plan_sun(look: Dictionary, sky: Dictionary) -> void:
 	var dir: Vector3 = Vector3.ZERO
-	var col: Color = Color(1.0, 0.95, 0.88)
+	var col: Color = look.get("sun_color", Color(1.0, 0.95, 0.88)) as Color
 	if bool(sky.get("ok", false)) and float(sky.get("sun_ratio", 0.0)) > 6.0:
 		dir = sky["sun_dir"]
 		col = sky["sun_color"]
 	if dir == Vector3.ZERO:
 		var p: float = deg_to_rad(float(look["sun_default_pitch"]))
-		var yaw: float = deg_to_rad(-115.0)
+		var yaw: float = deg_to_rad(float(look.get("sun_default_yaw", -115.0)))
 		dir = Basis.from_euler(Vector3(p, yaw, 0.0)).z
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if flat.length() < 0.01:
@@ -399,7 +420,7 @@ func _apply_sun() -> void:
 	_sun.light_color = _sun_color
 	_sun.light_energy = _sun_energy
 	_sun.light_angular_distance = 0.5
-	_sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # the sky photo already shows the sun
+	_sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY if str(look.get("sky_type", "hdri")) == "physical" else DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_sun.visible = bool(look["sun_visible"])
 
 
@@ -499,11 +520,14 @@ func _watch() -> void:
 		return
 	var lost: bool = not is_instance_valid(_world_env) or _world_env.environment != _env or _world_env.camera_attributes != _cam
 	if not lost and is_instance_valid(_sun):
-		lost = not is_equal_approx(_sun.light_energy, _sun_energy) or _sun.sky_mode != DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		var want_sky_mode: int = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY if str(Looks.LOOKS[_look_id].get("sky_type", "hdri")) == "physical" else DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		lost = not is_equal_approx(_sun.light_energy, _sun_energy) or _sun.sky_mode != want_sky_mode
 	if not lost and _env != null:
 		lost = _env.tonemap_mode != Environment.TONE_MAPPER_AGX or not is_equal_approx(_env.fog_density, float(Looks.LOOKS[_look_id]["fog_density"]))
 		if lost:
-			_build_env(Looks.LOOKS[_look_id], _get_sky(Looks.LOOKS[_look_id]))
+			var lcfg: Dictionary = Looks.LOOKS[_look_id]
+			var sinfo: Dictionary = {} if str(lcfg.get("sky_type", "hdri")) == "physical" else _get_sky(lcfg)
+			_build_env(lcfg, sinfo)
 	if not lost:
 		return
 	var now: float = Time.get_ticks_msec() / 1000.0
@@ -606,7 +630,7 @@ func _calibrate() -> void:
 	var id: String = _look_id
 	var last_p50: float = -1.0
 	var clamped: bool = false
-	var min_exp: float = 0.40 if id == "night" else 0.60
+	var min_exp: float = 0.40
 	var max_exp: float = 1.80
 	for i in range(CALIBRATE_STEPS):
 		await _wait_real(1.0)
@@ -669,6 +693,100 @@ func _run_look_check() -> void:
 	_soak = true
 	_soak_t = 0.0
 	_soak_frames.clear()
+
+
+## Deterministic Metal screenshot capture at fixed camera spots for before/after look tuning.
+## Invoked via "-- --lookspots=<dir>"; does nothing during normal gameplay.
+func _run_look_spots() -> void:
+	_busy = true
+	var out_dir: String = _lookspots_dir
+	if not out_dir.begins_with("/"):
+		out_dir = ProjectSettings.globalize_path("res://" + out_dir)
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	print("Photoreal %s: LOOKSPOTS start -> %s" % [VERSION, out_dir])
+	# Wait for CityBlocks, Skyline, UltraGfx, and ShaderWarmup to finish building.
+	var reg: Node = get_node_or_null("/root/ModuleRegistry")
+	var wait_until: int = Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < wait_until:
+		var ready_all: bool = true
+		if reg != null and reg.has_method("get_module"):
+			for pair in [["modern_city", "_built"], ["city_blocks", "_built"], ["skyline", "_built"], ["ultra_gfx", "_applied"], ["shader_warmup", "_done"]]:
+				var m: Variant = reg.call("get_module", str(pair[0]))
+				if m is Node and is_instance_valid(m as Node):
+					var mn: Node = m as Node
+					if "_active" in mn and not bool(mn.get("_active")):
+						continue
+					if str(pair[1]) in mn and not bool(mn.get(str(pair[1]))):
+						ready_all = false
+						break
+		if ready_all:
+			break
+		await _wait_real(0.2)
+	# Dismiss blocking welcome/intro overlays so the 3D viewport is unobstructed.
+	for cname in ["ControlsCard", "IntroVideoLayer"]:
+		var ov: Node = get_tree().root.find_child(cname, true, false)
+		if ov is CanvasLayer:
+			(ov as CanvasLayer).visible = false
+	var spot_cam := Camera3D.new()
+	spot_cam.name = "PhotorealLookSpotsCamera"
+	spot_cam.fov = 62.0
+	spot_cam.near = 0.2
+	spot_cam.far = 2200.0
+	var root: Node = _bind_root if is_instance_valid(_bind_root) else get_tree().current_scene
+	root.add_child(spot_cam)
+	for rig in get_tree().get_nodes_in_group(&"camera_rig"):
+		if rig != null and rig.has_method("set_external_camera_override"):
+			rig.call("set_external_camera_override", true)
+	spot_cam.make_current()
+	await _wait_real(0.2)
+	var spots: Array = [
+		{"name": "aerial_sw_day", "look": "day", "pos": Vector3(-90.0, 110.0, 220.0), "target": Vector3(190.0, 20.0, 20.0)},
+		{"name": "street_x258_sunset", "look": "sunset", "pos": Vector3(258.0, 3.0, 82.0), "target": Vector3(258.0, 12.0, -30.0)},
+		{"name": "street_x258_closeup_sunset", "look": "sunset", "pos": Vector3(254.0, 2.4, 46.0), "target": Vector3(270.0, 9.5, 10.0)},
+		{"name": "street_x258_day", "look": "day", "pos": Vector3(258.0, 3.0, 82.0), "target": Vector3(258.0, 12.0, -30.0)},
+		{"name": "street_x258_night", "look": "night", "pos": Vector3(258.0, 3.0, 82.0), "target": Vector3(258.0, 12.0, -30.0)},
+	]
+	_enabled = true
+	var active_look: String = ""
+	for sp in spots:
+		var sname: String = str(sp["name"])
+		var lid: String = str(sp["look"])
+		for rig in get_tree().get_nodes_in_group(&"camera_rig"):
+			if rig != null and rig.has_method("set_external_camera_override"):
+				rig.call("set_external_camera_override", true)
+		spot_cam.global_position = sp["pos"] as Vector3
+		spot_cam.look_at(sp["target"] as Vector3, Vector3.UP)
+		spot_cam.make_current()
+		if lid != active_look:
+			active_look = lid
+			_look_id = lid
+			_exposure.erase(lid)
+			_busy = false
+			_apply_look(false)
+			await _wait_real(0.4)
+			var cal_until: int = Time.get_ticks_msec() + 10000
+			while _busy and Time.get_ticks_msec() < cal_until:
+				await _wait_real(0.2)
+			_busy = true
+		for rig in get_tree().get_nodes_in_group(&"camera_rig"):
+			if rig != null and rig.has_method("set_external_camera_override"):
+				rig.call("set_external_camera_override", true)
+		spot_cam.global_position = sp["pos"] as Vector3
+		spot_cam.look_at(sp["target"] as Vector3, Vector3.UP)
+		spot_cam.make_current()
+		await _wait_real(0.6)
+		var st: Dictionary = await _grab()
+		var th: Dictionary = Looks.LOOKS[lid]["thresholds"]
+		var f: PackedStringArray = Check.failures(st, th)
+		var verdict: String = "PASS" if f.is_empty() else "FAIL(%s)" % ",".join(f)
+		print("LOOKSPOTS spot=%s look=%s p5=%.3f p50=%.3f p95=%.3f sat=%.3f cast=%.3f exposure=%.2f %s" % [
+			sname, lid, float(st.get("p5", 0.0)), float(st.get("p50", 0.0)), float(st.get("p95", 0.0)),
+			float(st.get("sat", 0.0)), float(st.get("cast", 0.0)), _env.tonemap_exposure if _env != null else 0.0, verdict])
+		var img: Image = st.get("image", null) as Image
+		if img != null:
+			img.save_png("%s/%s.png" % [out_dir, sname])
+	print("Photoreal %s: LOOKSPOTS done -> %s" % [VERSION, out_dir])
+	get_tree().quit(0)
 
 
 func _report(id: String, st: Dictionary, th: Dictionary, dir: String) -> void:
