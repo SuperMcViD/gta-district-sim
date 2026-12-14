@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 21:28 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 21:42 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 80e5c92, 0 changed paths
+- Git: commit 44f7fc7, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -23,9 +23,9 @@
 | Module | module.json version | code VERSION | entry key | module.json | script |
 | --- | --- | --- | --- | --- | --- |
 | arsenal | 1.4.0 | 1.4 | entry_script | yes | arsenal_module.gd |
-| bay_sports | 1.0.0 | 1.0.0 | entry_script | yes | bay_sports_module.gd |
+| bay_sports | 1.1.0 | 1.1.0 | entry_script | yes | bay_sports_module.gd |
 | bench_kit | 1.3.0 | - | entry_script | yes | bench_kit_module.gd |
-| building_interiors | 1.0.0 | 1.0.0 | entry_script | yes | building_interiors_module.gd |
+| building_interiors | 1.1.0 | 1.1.0 | entry_script | yes | building_interiors_module.gd |
 | city_blocks | 1.0.0 | 1.0.0 | entry_script | yes | city_blocks_module.gd |
 | coastal_stunts | 1.0.0 | - | entry_script | yes | coastal_stunts_module.gd |
 | cribs | 1.0.0 | - | entry_script | yes | cribs_module.gd |
@@ -46,7 +46,7 @@
 | sandbox_scalability | 1.0.0 | - | entry_script | yes | sandbox_scalability_module.gd |
 | shader_warmup | 1.0.0 | 1.0.0 | entry_script | yes | shader_warmup_module.gd |
 | skyline | 1.0.0 | 1.0.0 | entry_script | yes | skyline_module.gd |
-| street_missions | 1.0.0 | 1.0.0 | entry_script | yes | street_missions_module.gd |
+| street_missions | 1.1.0 | 1.1.0 | entry_script | yes | street_missions_module.gd |
 | street_props | 1.0.0 | - | entry_script | yes | street_props_module.gd |
 | test_run_kit | 1.0.0 | - | entry_script | yes | test_run_kit_module.gd |
 | ultra_gfx | 1.1 | 1.1 | entry_script | yes | ultra_gfx_module.gd |
@@ -70,6 +70,7 @@
 - R: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd, scripts/vehicles/vehicle_controller.gd
 - SPACE: modules/cutscene_bridge/cutscene_overlay.gd, scripts/vehicles/vehicle_controller.gd
 - TAB: modules/gamepad_bridge/gamepad_bridge_module.gd, scripts/ui/empire_menu.gd
+- U: modules/street_missions/street_missions_module.gd, street_missions/module.json:zombie_buy
 - Z: modules/street_missions/street_missions_module.gd, street_missions/module.json:zombie_quick_start
 
 ## Assets
@@ -98,7 +99,7 @@
 
 ## Last startup gate
 
-- gate_20261213_211457.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_213530.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
@@ -106,23 +107,42 @@
 
 ## Last bench suite (tools/iron_bay_bench_suite.sh)
 
-Source: logs/bench_suite_20261213_211457.txt
+Source: logs/bench_suite_20261213_213530.txt
 
 ```
-Bench suite 20261213_211457 mode=core (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_211457)
+Bench suite 20261213_213530 mode=fullscreen (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_213530)
 === STEP 3: summary. Targets: avg >= 60 FPS (capped runs >= 59.5), 1% low >= 50 FPS, P99 <= 20 ms, VRAM <= 2048 MB, physics <= 3 ms, 0 script errors
 run                         avgFPS  1%low  p99ms   maxms hitch  gpuMs  cpuMs  draws     prims   objs  vramMB physMs cars  occ  err  verdict
-base_capped_t8               60.00  51.50  19.42   21.84     0  12.00   0.63   1286   1124931   1657  1742.2  1.272    8    0    0  PASS
-base_uncapped_t8             81.65  62.50  16.00   17.55     0  12.04   0.91   1252   1096622   1620  1742.4  1.359    8    0    0  PASS
-exp_uncapped_t8              81.34  63.00  15.87   17.85     0  12.10   0.75    658    523934    997  1742.4  1.602    8    0    0  PASS
-exp_uncapped_t0              80.01  63.12  15.84   17.59     0  12.30   0.79    619    516851    951  1744.8  1.361    0    0    0  PASS
-exp_uncapped_t16             79.76  61.29  16.32   17.72     0  12.34   0.73    701    542601   1047  1742.4  1.772   16    0    0  PASS
-exp_uncapped_t24             81.03  62.49  16.00   17.51     0  12.14   0.71    712    543008   1065  1742.4  1.927   24    0    0  PASS
-exp_uncapped_t8_notrees      80.51  62.15  16.09   17.95     0  12.22   0.73    612    318872    950  1764.9  1.675    8    0    0  PASS
-exp_uncapped_t8_occlusion    80.25  62.50  16.00   17.71     0  12.26   0.91    586    475400    917  1742.4  1.552    8   39    0  PASS
-exp_uncapped_t8_jolt         81.13  62.60  15.97   17.68     0  12.13   0.85    657    522773    996  1742.4  1.708    8    0    0  PASS
-int_uncapped_t8              79.88  61.11  16.36   18.83     0  12.32   0.76    707    542395   1022  1746.7  1.612    8    0    0  PASS
-Passed 10 of 10 runs.
-Lights fix (vfx_vehicle_lights, traffic 0): CONFIRMED, 0 script errors (was 6,260 per run).
-Display (base_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1536x766 scaling_mode=1 scale=0.80 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
+int_uncapped_t8              79.63  60.91  16.42   18.56     0  12.36   0.74    707    542003   1022  1870.2  1.537    8    0    0  PASS
+cap_fs_default               60.00  54.56  18.33   21.05     0  11.82   0.64   1216   1080820   1579  1873.2  1.187    8    0    0  PASS
+cap_fs_vsync1                60.00  51.18  19.54   20.02     0  11.96   1.05   1217   1081631   1580  1873.4  1.966    8    0    0  PASS
+cap_win_default              60.00  54.03  18.51   21.07     0  12.22   0.65   1292   1125189   1662  1845.6  1.200    8    0    0  PASS
+cap_fs_default_end           60.00  54.64  18.30   20.40     0  12.01   0.61   1217   1081913   1580  1873.2  1.151    8    0    0  PASS
+int_fs_uncapped_t8           76.82  54.72  18.27   19.49     0  12.29   0.78    652    509028    965  1873.2  1.820    8    0    0  PASS
+Passed 6 of 6 runs.
+Display (int_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814 scaling_mode=1 scale=0.85 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
+=== STEP 3c: frame pacing under the 60 FPS cap (baseline route, traffic 8). V-Sync: 0 off, 1 on, 2 adaptive, 3 mailbox.
+sdMs = frame-time std dev, jitMs = mean change between frames, onTgt% = frames within 1 ms of 16.67 ms; higher onTgt% and lower jitMs pace better.
+run                    vsReq vsAct  avgFPS  1%low  p99ms   maxms   sdMs  jitMs onTgt%  reas stuck  window
+cap_fs_default            -1     0   60.00  54.56  18.33   21.05   0.93   1.69   74.0     0 false  1920x1080
+cap_fs_vsync1              1     1   60.00  51.18  19.54   20.02   1.76   3.28   12.7     0 false  1920x1080
+cap_win_default           -1     0   60.00  54.03  18.51   21.07   0.93   1.65   71.8     0 false  1920x958
+cap_fs_default_end        -1     0   60.00  54.64  18.30   20.40   0.90   1.62   80.5     0 false  1920x1080
+Most frames on target: cap_fs_default_end (80.5% within 1 ms of 16.67 ms). Compare with cap_vsync_default and cap_vsync_default_end for noise.
+=== STEP 3d: fullscreen vs windowed
+cap_fs_default       refresh_hz=120.00 vsync_actual=0 screen=1920x1080 screen_scale=1.00 window=1920x1080 render_px=1440x810
+cap_win_default      refresh_hz=120.00 vsync_actual=0 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814
+int_fs_uncapped_t8   refresh_hz=120.00 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x1080 render_px=1440x810
+int_uncapped_t8      refresh_hz=120.00 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814
+Interior route uncapped: windowed 79.63 FPS / GPU 12.36 ms, fullscreen 76.82 FPS / GPU 12.29 ms (1% low 60.91 vs 54.72).
+FramePacing lines (fullscreen runs):
+  cap_fs_default: FramePacing 1.0.0: active (V-Sync 0 while capped, platform macOS)
+  cap_fs_default: FramePacing 1.0.0: V-Sync 1 -> 0 (frame cap 60 FPS)
+  cap_fs_default: FramePacing 1.0.0: another script set V-Sync to 1; set back to 0
+  cap_fs_default_end: FramePacing 1.0.0: active (V-Sync 0 while capped, platform macOS)
+  cap_fs_default_end: FramePacing 1.0.0: V-Sync 1 -> 0 (frame cap 60 FPS)
+  cap_fs_default_end: FramePacing 1.0.0: another script set V-Sync to 1; set back to 0
+REPORTED references (windowed, before skyline and city_blocks): pacing suite 20261213_174247 default 75.9% / 74.0% on target, jitter 1.66 / 1.73 ms;
+  fx suite 20261213_165318 interior route uncapped 78.75 FPS avg, 1% low 61.4.
+Tearing is not measurable by the bench (macOS screen capture shows the composited image). If you watched the fullscreen runs, tell Claude whether you saw tearing.
 ```
