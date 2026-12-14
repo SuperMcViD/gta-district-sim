@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 22:11 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 22:22 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 964cdc1, 1 changed paths
+- Git: commit a41e00e, 1 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -25,8 +25,11 @@
 | arsenal | 1.5.0 | 1.5 | entry_script | yes | arsenal_module.gd |
 | bay_customs | 1.0.0 | 1.0.0 | entry_script | yes | bay_customs_module.gd |
 | bay_motorsport | 1.0.0 | 1.0.0 | entry_script | yes | bay_motorsport_module.gd |
+| bay_parachute | 1.0.0 | 1.0.0 | entry_script | yes | bay_parachute_module.gd |
+| bay_radio | 1.0.0 | 1.0.0 | entry_script | yes | bay_radio_module.gd |
 | bay_shops | 1.0.0 | 1.0.0 | entry_script | yes | bay_shops_module.gd |
 | bay_sports | 1.1.0 | 1.1.0 | entry_script | yes | bay_sports_module.gd |
+| bay_weather | 1.0.0 | 1.0.0 | entry_script | yes | bay_weather_module.gd |
 | bay_world_expansions | 1.0.0 | 1.0.0 | entry_script | yes | bay_world_expansions_module.gd |
 | bench_kit | 1.3.0 | - | entry_script | yes | bench_kit_module.gd |
 | building_interiors | 1.1.0 | 1.1.0 | entry_script | yes | building_interiors_module.gd |
@@ -63,6 +66,7 @@
 
 - 1: modules/arsenal/arsenal_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd
 - B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
+- COMMA: bay_radio/module.json:radio_prev_station, modules/bay_radio/bay_radio_module.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
 - F12: day_night_cycle/module.json:day_night_toggle, modules/day_night_cycle/day_night_cycle_module.gd
@@ -73,9 +77,11 @@
 - J: bay_sports/module.json:sports_menu, modules/bay_sports/bay_sports_module.gd
 - L: modules/gamepad_bridge/gamepad_bridge_module.gd, scripts/world/iron_bay_beautifier.gd
 - M: modules/street_missions/street_missions_module.gd, street_missions/module.json:missions_menu
+- MINUS: bay_weather/module.json:weather_cycle, modules/bay_weather/bay_weather_module.gd
 - N: bay_sports/module.json:sports_interact, modules/bay_sports/bay_sports_module.gd
 - O: bay_shops/module.json:world_interact, modules/bay_shops/bay_shops_module.gd
 - P: bay_shops/module.json:flight_toggle, modules/bay_shops/bay_shops_module.gd
+- PERIOD: bay_radio/module.json:radio_next_station, modules/bay_radio/bay_radio_module.gd
 - Q: first_person/module.json:fps_toggle, modules/first_person/first_person_module.gd
 - R: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd, scripts/vehicles/vehicle_controller.gd
 - SPACE: modules/cutscene_bridge/cutscene_overlay.gd, scripts/vehicles/vehicle_controller.gd
@@ -109,7 +115,7 @@
 
 ## Last startup gate
 
-- gate_20261213_220809.log: SCRIPT ERROR 0, Parse Error 0
+- gate_disable_ports.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
