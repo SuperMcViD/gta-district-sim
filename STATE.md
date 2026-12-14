@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 21:57 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 22:11 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit f47f23e, 1 changed paths
+- Git: commit 964cdc1, 1 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -23,6 +23,8 @@
 | Module | module.json version | code VERSION | entry key | module.json | script |
 | --- | --- | --- | --- | --- | --- |
 | arsenal | 1.5.0 | 1.5 | entry_script | yes | arsenal_module.gd |
+| bay_customs | 1.0.0 | 1.0.0 | entry_script | yes | bay_customs_module.gd |
+| bay_motorsport | 1.0.0 | 1.0.0 | entry_script | yes | bay_motorsport_module.gd |
 | bay_shops | 1.0.0 | 1.0.0 | entry_script | yes | bay_shops_module.gd |
 | bay_sports | 1.1.0 | 1.1.0 | entry_script | yes | bay_sports_module.gd |
 | bay_world_expansions | 1.0.0 | 1.0.0 | entry_script | yes | bay_world_expansions_module.gd |
@@ -32,6 +34,7 @@
 | coastal_stunts | 1.0.0 | - | entry_script | yes | coastal_stunts_module.gd |
 | cribs | 1.0.0 | - | entry_script | yes | cribs_module.gd |
 | cutscene_bridge | 1.0.0 | 1.0.0 | entry_script | yes | cutscene_bridge_module.gd |
+| day_night_cycle | 1.0.0 | 1.0.0 | entry_script | yes | day_night_cycle_module.gd |
 | driving_juice | 1.0.0 | - | entry_script | yes | driving_juice_module.gd |
 | first_person | 1.0.0 | 1.0.0 | entry_script | yes | first_person_module.gd |
 | frame_pacing | 1.0.0 | 1.0.0 | entry_script | yes | frame_pacing_module.gd |
@@ -62,6 +65,7 @@
 - B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
+- F12: day_night_cycle/module.json:day_night_toggle, modules/day_night_cycle/day_night_cycle_module.gd
 - F3: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F4: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F9: modern_city/module.json:modern_city_toggle, modules/modern_city/modern_city_module.gd
@@ -105,7 +109,7 @@
 
 ## Last startup gate
 
-- gate_20261213_215443.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_220809.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
