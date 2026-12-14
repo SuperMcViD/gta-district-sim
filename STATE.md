@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 22:22 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 22:35 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit a41e00e, 1 changed paths
+- Git: commit 459184f, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -30,7 +30,7 @@
 | bay_shops | 1.0.0 | 1.0.0 | entry_script | yes | bay_shops_module.gd |
 | bay_sports | 1.1.0 | 1.1.0 | entry_script | yes | bay_sports_module.gd |
 | bay_weather | 1.0.0 | 1.0.0 | entry_script | yes | bay_weather_module.gd |
-| bay_world_expansions | 1.0.0 | 1.0.0 | entry_script | yes | bay_world_expansions_module.gd |
+| bay_world_expansions | 1.0.0 | 1.1.0 | entry_script | yes | bay_world_expansions_module.gd |
 | bench_kit | 1.3.0 | - | entry_script | yes | bench_kit_module.gd |
 | building_interiors | 1.1.0 | 1.1.0 | entry_script | yes | building_interiors_module.gd |
 | city_blocks | 1.0.0 | 1.0.0 | entry_script | yes | city_blocks_module.gd |
