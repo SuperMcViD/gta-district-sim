@@ -12,27 +12,27 @@ const BenchScript = preload("res://modules/test_run_kit/trk_bench.gd")
 const RESPAWN_Y_FOOT := -3.0
 const RESPAWN_Y_VEHICLE := -1.6
 const FLIP_RESPAWN_SEC := 3.0
-## [x, z_min, z_max] centre lines of the north-south roads
-const NS_ROADS := [[-38.0, -150.0, 190.0], [0.0, -210.0, 250.0], [36.0, -150.0, 190.0], [110.0, -150.0, 190.0], [184.0, -150.0, 190.0]]
-## [z, x_min, x_max] centre lines of the east-west roads (incl. the z = -105 / 145 loop roads and the coastal causeway)
-const EW_ROADS := [[-105.0, -45.0, 117.0], [-90.0, -49.0, 195.0], [-16.0, -49.0, 195.0], [0.0, -47.0, 160.0],
-	[58.0, -49.0, 195.0], [132.0, -49.0, 195.0], [145.0, -45.0, 117.0], [185.0, -74.0, -31.0]]
+## [x, z_min, z_max] centre lines of the north-south roads (aligned 7x6 grid)
+const NS_ROADS := [[-38.0, -171.0, 213.0], [0.0, -171.0, 213.0], [36.0, -171.0, 213.0], [110.0, -171.0, 213.0], [184.0, -171.0, 213.0], [258.0, -171.0, 213.0], [332.0, -171.0, 213.0]]
+## [z, x_min, x_max] centre lines of the east-west roads (aligned 7x6 grid + coastal causeway)
+const EW_ROADS := [[-164.0, -45.0, 339.0], [-90.0, -45.0, 339.0], [-16.0, -45.0, 339.0],
+	[58.0, -45.0, 339.0], [132.0, -45.0, 339.0], [206.0, -45.0, 339.0], [185.0, -74.0, -31.0]]
 const CONTROLS := [
 	["Walk / drive", "W A S D", "Left stick"],
 	["Accelerate / brake-reverse", "W / S", "RT / LT"],
 	["Sprint / nitro", "Shift", "LB  (or click L stick)"],
-	["Jump", "Space", "A"],
-	["Handbrake", "Space", "B  or  RB"],
+	["Jump / handbrake", "Space", "A  /  B or RB"],
 	["Enter / exit car", "F  or  E", "Y"],
 	["Flip car upright", "R", "X"],
-	["Camera look", "Right mouse", "Right stick (click = recentre)"],
-	["Sunset / dusk lighting", "L", "D-pad up"],
-	["Headlights", "F5", "keyboard only"],
-	["Performance stats", "F3  or  `", "D-pad down"],
-	["Graphics preset", "F4  or  G", "D-pad left"],
+	["Camera look / First-Person", "RMB  /  Q", "Right stick"],
+	["Fire / Aim / Reload", "LMB / V / T", "RT / LT / X"],
+	["Buy & enter buildings", "B", "keyboard only"],
+	["Mission Board / FPS Zombies", "M  /  Z", "keyboard only"],
+	["Waterfront Sports (Hoops/QB)", "J  /  N", "keyboard only"],
+	["Day / Sunset / Night looks", "Shift+F10  /  L", "D-pad up"],
+	["Performance / Graphics", "F3 (`)  /  F4 (G)", "D-pad down / left"],
 	["Clubs & crew menu", "Tab", "D-pad right"],
-	["Show this card", "F1  or  H", "View"],
-	["Pause / restart", "Esc", "Menu"],
+	["Show this card / Pause", "F1 (H)  /  Esc", "View / Menu"],
 	["Police chase / clear wanted", "K / C", "keyboard only"],
 ]
 
