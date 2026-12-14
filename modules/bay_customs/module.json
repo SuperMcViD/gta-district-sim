@@ -1,0 +1,12 @@
+{
+  "id": "bay_customs",
+  "name": "Iron Bay Customs (Paint & Car Customization Shops)",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_customs/bay_customs_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["bay_shops", "modern_city"],
+  "input_actions": {},
+  "settings": {
+    "enabled": true
+  }
+}
