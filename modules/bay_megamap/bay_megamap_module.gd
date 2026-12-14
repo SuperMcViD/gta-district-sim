@@ -10,7 +10,7 @@
 ## Heavily instanced (MultiMeshInstance3D, shadowless) so Apple M4 Metal stays 70-85+ FPS with 0 hitches.
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const LAND_Y: float = 0.20
 const ROAD_Y: float = 0.28
 const LINE_Y: float = 0.34
@@ -217,9 +217,10 @@ func _build_pinecrest_highlands(body: StaticBody3D, asphalt: Material, yellow: M
 	obs.position = Vector3(920.0, LAND_Y + 60.0, -860.0)
 	obs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_holder.add_child(obs)
-	# Highway Strip across Pinecrest
+	# Highway Strip across Pinecrest + N-S connector down to NorthInterstateCauseway (z=-460)
 	_add_box(_holder, "PineHighway", Vector3(720.0, 0.08, 18.0), Vector3(780.0, ROAD_Y - 0.04, -620.0), asphalt)
 	_add_box(_holder, "PineStripe", Vector3(700.0, 0.06, 0.6), Vector3(780.0, LINE_Y - 0.03, -620.0), yellow)
+	_add_box(_holder, "PineConnectorNS", Vector3(18.0, 0.08, 178.0), Vector3(440.0, ROAD_Y - 0.04, -540.0), asphalt)
 	# 200 Instanced Evergreen Pine Trees (2 draw calls total!)
 	var trunk_xfs: Array[Transform3D] = []
 	var crown_xfs: Array[Transform3D] = []
@@ -330,12 +331,12 @@ func _build_palm_isles(body: StaticBody3D, asphalt: Material, concrete: Material
 	var aqua := _mat(Color(0.14, 0.84, 0.90), 0.25, 0.30)
 	var beam_glow := _emissive(Color(1.0, 0.92, 0.56), 6.0)
 
-	# 3 Tropical Resort Islands connected by coastal causeways
+	# 3 Tropical Resort Islands connected by flush drivable coastal causeways (top = ROAD_Y = 0.28m)
 	_add_solid_box(_holder, body, "EmeraldKey", Vector3(340.0, 1.4, 340.0), Vector3(-560.0, LAND_Y - 0.7, 640.0), sand)
 	_add_solid_box(_holder, body, "SunsetAtoll", Vector3(300.0, 1.4, 300.0), Vector3(-940.0, LAND_Y - 0.7, 520.0), sand)
 	_add_solid_box(_holder, body, "LighthouseCay", Vector3(240.0, 1.4, 240.0), Vector3(-860.0, LAND_Y - 0.7, 920.0), sand)
-	_add_solid_box(_holder, body, "KeyBridgeA", Vector3(110.0, 1.0, 16.0), Vector3(-760.0, LAND_Y + 0.5, 580.0), concrete)
-	_add_solid_box(_holder, body, "KeyBridgeB", Vector3(16.0, 1.0, 180.0), Vector3(-880.0, LAND_Y + 0.5, 740.0), concrete)
+	_add_solid_box(_holder, body, "KeyBridgeA", Vector3(120.0, 1.0, 16.0), Vector3(-760.0, ROAD_Y - 0.5, 580.0), concrete)
+	_add_solid_box(_holder, body, "KeyBridgeB", Vector3(16.0, 1.0, 190.0), Vector3(-880.0, ROAD_Y - 0.5, 740.0), concrete)
 	# Luxury Beachfront Resort Towers on Emerald Key
 	for rx in [-620.0, -560.0, -500.0]:
 		_add_solid_box(_holder, body, "ResortTower", Vector3(26.0, 44.0, 20.0), Vector3(float(rx), LAND_Y + 22.0, 600.0), resort_w)
@@ -358,8 +359,8 @@ func _build_palm_isles(body: StaticBody3D, asphalt: Material, concrete: Material
 	_holder.add_child(_lighthouse_beam)
 	_add_box(_lighthouse_beam, "BeamL", Vector3(68.0, 1.8, 1.8), Vector3(34.0, 0.0, 0.0), beam_glow)
 	_add_box(_lighthouse_beam, "BeamR", Vector3(68.0, 1.8, 1.8), Vector3(-34.0, 0.0, 0.0), beam_glow)
-	# Golden Bay Suspension Bridge connecting Palm Isles to South Coast Suburbs (x = -390..-260, z = 640)
-	_add_solid_box(_holder, body, "GoldenBayDeck", Vector3(160.0, 1.2, 18.0), Vector3(-325.0, LAND_Y + 0.6, 640.0), asphalt)
+	# Golden Bay Suspension Bridge connecting Palm Isles to South Coast Suburbs (flush top = ROAD_Y)
+	_add_solid_box(_holder, body, "GoldenBayDeck", Vector3(170.0, 1.2, 18.0), Vector3(-325.0, ROAD_Y - 0.6, 640.0), asphalt)
 	for gx in [-365.0, -285.0]:
 		_add_box(_holder, "SuspTowerL", Vector3(2.2, 42.0, 2.2), Vector3(float(gx), LAND_Y + 21.0, 630.0), bridge_red)
 		_add_box(_holder, "SuspTowerR", Vector3(2.2, 42.0, 2.2), Vector3(float(gx), LAND_Y + 21.0, 650.0), bridge_red)
@@ -371,32 +372,36 @@ func _build_palm_isles(body: StaticBody3D, asphalt: Material, concrete: Material
 func _build_west_barrier_keys(body: StaticBody3D, asphalt: Material, yellow: Material) -> void:
 	var sand := _mat(Color(0.86, 0.78, 0.60), 0.90, 0.0)
 	_add_solid_box(_holder, body, "WestKeyDeck", Vector3(560.0, 1.4, 540.0), Vector3(-740.0, LAND_Y - 0.7, -60.0), sand)
-	_add_box(_holder, "WestCoastHwy", Vector3(18.0, 0.08, 1140.0), Vector3(-680.0, ROAD_Y - 0.04, -60.0), asphalt)
-	_add_box(_holder, "WestCoastLine", Vector3(0.6, 0.06, 1120.0), Vector3(-680.0, LINE_Y - 0.03, -60.0), yellow)
+	# Solid flush causeway decks bridging both ocean gaps (Redrock<->WestKey and WestKey<->Palm Isles!)
+	_add_solid_box(_holder, body, "WestBridgeNorth", Vector3(20.0, 1.2, 110.0), Vector3(-680.0, ROAD_Y - 0.6, -368.0), asphalt)
+	_add_solid_box(_holder, body, "WestBridgeSouth", Vector3(20.0, 1.2, 310.0), Vector3(-680.0, ROAD_Y - 0.6, 355.0), asphalt)
+	_add_solid_box(_holder, body, "WestPalmConnector", Vector3(160.0, 1.2, 18.0), Vector3(-620.0, ROAD_Y - 0.6, 495.0), asphalt)
+	_add_box(_holder, "WestCoastHwy", Vector3(18.0, 0.08, 1140.0), Vector3(-680.0, ROAD_Y - 0.02, -60.0), asphalt)
+	_add_box(_holder, "WestCoastLine", Vector3(0.6, 0.06, 1120.0), Vector3(-680.0, LINE_Y - 0.02, -60.0), yellow)
 
 
 ## 7. Ramped Interstate Causeway Bridges linking Core Iron Bay cleanly OVER SkylineSeawalls to all 6 outer districts!
 func _build_interstate_bridges(body: StaticBody3D, asphalt: Material, concrete: Material, yellow: Material, bridge_red: Material) -> void:
-	# 1. North Starbay -> Redrock Canyon Bridge (x = 26, z = -310..-410, rises smoothly over z=-320 seawall!)
-	_build_ramped_bridge(body, Vector3(26.0, 0.0, -312.0), Vector3(26.0, 0.0, -408.0), 16.0, asphalt, concrete, yellow)
-	# Horizontal connector from (26, -460) west into Redrock (-140, -460) and east into Pinecrest (420, -460)
-	_add_solid_box(_holder, body, "NorthInterstateCauseway", Vector3(620.0, 1.6, 18.0), Vector3(140.0, LAND_Y - 0.4, -460.0), asphalt)
-	_add_box(_holder, "NorthInterstateLine", Vector3(600.0, 0.06, 0.6), Vector3(140.0, LAND_Y + 0.44, -460.0), yellow)
+	# 1. North Starbay -> NorthInterstateCauseway Bridge (x = 26, z = -312..-458, closes gap cleanly!)
+	_build_ramped_bridge(body, Vector3(26.0, 0.0, -312.0), Vector3(26.0, 0.0, -458.0), 16.0, asphalt, concrete, yellow)
+	# Horizontal connector from Redrock (-170) to Pinecrest (+450) flush at ROAD_Y = 0.28m
+	_add_solid_box(_holder, body, "NorthInterstateCauseway", Vector3(640.0, 1.6, 18.0), Vector3(140.0, ROAD_Y - 0.8, -460.0), asphalt)
+	_add_box(_holder, "NorthInterstateLine", Vector3(620.0, 0.06, 0.6), Vector3(140.0, LINE_Y - 0.02, -460.0), yellow)
 
-	# 2. North-East Military Base -> Pinecrest Bridge (x = 198, z = -310..-460)
+	# 2. North-East Military Base -> Pinecrest Bridge (x = 198, z = -308..-458)
 	_build_ramped_bridge(body, Vector3(198.0, 0.0, -308.0), Vector3(198.0, 0.0, -458.0), 16.0, asphalt, concrete, yellow)
 
 	# 3. South Airport -> South Coast Suburbs Bridge (x = 140, z = 312..424, rises smoothly over z=+320 seawall!)
 	_build_ramped_bridge(body, Vector3(140.0, 0.0, 312.0), Vector3(140.0, 0.0, 424.0), 18.0, asphalt, concrete, yellow)
 
-	# 4. East Grand Prix -> Skyline Metropolis Bridge (x = 532..706, z = 60 — makes the distant Skyline drivable!)
-	_add_solid_box(_holder, body, "SkylineBridge", Vector3(180.0, 1.4, 18.0), Vector3(618.0, LAND_Y + 0.3, 60.0), asphalt)
+	# 4. East Grand Prix -> Skyline Metropolis Bridge (flush top = ROAD_Y)
+	_add_solid_box(_holder, body, "SkylineBridge", Vector3(190.0, 1.4, 18.0), Vector3(618.0, ROAD_Y - 0.7, 60.0), asphalt)
 	for sx in [575.0, 660.0]:
 		_add_box(_holder, "SkyPylonL", Vector3(2.0, 36.0, 2.0), Vector3(float(sx), LAND_Y + 18.0, 50.0), bridge_red)
 		_add_box(_holder, "SkyPylonR", Vector3(2.0, 36.0, 2.0), Vector3(float(sx), LAND_Y + 18.0, 70.0), bridge_red)
 
-	# 5. East Skyline / South Suburbs -> Mega-Harbor Container Port Connector (x = 530..610, z = 640)
-	_add_solid_box(_holder, body, "HarborBridge", Vector3(120.0, 1.4, 18.0), Vector3(560.0, LAND_Y + 0.2, 640.0), asphalt)
+	# 5. East Skyline / South Suburbs -> Mega-Harbor Container Port Connector (flush top = ROAD_Y)
+	_add_solid_box(_holder, body, "HarborBridge", Vector3(130.0, 1.4, 18.0), Vector3(560.0, ROAD_Y - 0.7, 640.0), asphalt)
 
 
 ## 8. Palm Groves, Area-52 Hangar, Pinecrest Cabins, Highway Cruisers & 10 Golden Explorer Rings!
