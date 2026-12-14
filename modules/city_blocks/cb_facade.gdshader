@@ -17,8 +17,8 @@ varying float v_seed;
 varying float v_style;
 
 uniform float night_glow : hint_range(0.0, 1.0) = 1.0;
-uniform float window_energy = 1.5;
-uniform float shop_energy = 2.2;
+uniform float window_energy = 0.95;
+uniform float shop_energy = 1.10;
 uniform float ground_floor_h = 4.6;
 uniform float floor_h = 3.4;
 uniform float parapet_h = 1.2;
@@ -105,15 +105,18 @@ void fragment() {
 				float line = 1.0 - smoothstep(0.03, 0.06, abs(h - (ground_floor_h - 0.88)));
 				emit = v_accent * line * (0.4 + 2.2 * night);
 			} else {
-				float mull = edge_line(bay, 0.02);
+				float mull = edge_line(bay, 0.025);
+				float transom = 1.0 - smoothstep(0.03, 0.07, abs(h - 3.1));
+				float bay_frame = max(mull, transom);
 				float shop = hash13(vec3(floor(bay), face, v_seed + 5.0));
-				float on = step(0.22, shop);
-				float grad = mix(0.6, 1.0, smoothstep(0.5, ground_floor_h - 1.0, h));
-				vec3 shop_col = mix(lit_col, vec3(0.85, 0.95, 1.0), step(0.6, shop));
-				alb = mix(vec3(0.06, 0.07, 0.08), frame_col * 0.5, mull);
-				met = mix(0.55, 0.6, mull);
-				rough = mix(0.05, 0.35, mull);
-				emit = shop_col * on * grad * shop_energy * (0.25 + 0.75 * night) * (1.0 - mull);
+				float on = step(0.28, shop);
+				float interior_h = smoothstep(0.55, 1.3, h) * (1.0 - 0.35 * smoothstep(3.15, ground_floor_h - 0.95, h));
+				float depth_band = 0.72 + 0.28 * sin(u * 2.1 + v_seed);
+				vec3 shop_col = mix(lit_col, vec3(0.82, 0.92, 1.0), step(0.65, shop));
+				alb = mix(vec3(0.05, 0.065, 0.08), frame_col * 0.45, bay_frame);
+				met = mix(0.22, 0.45, bay_frame);
+				rough = mix(0.11, 0.38, bay_frame);
+				emit = shop_col * on * interior_h * depth_band * shop_energy * (0.03 + 0.82 * night) * (1.0 - bay_frame);
 			}
 		} else {
 			float fh = (h - ground_floor_h) / floor_h;
@@ -139,18 +142,19 @@ void fragment() {
 				float room = hash13(vec3(floor(col / 2.0), fl, face * 3.0 + v_seed));
 				float floor_on = step(0.3, hash13(vec3(fl, v_seed, 7.0)));
 				float lit = step(room, 0.55) * floor_on * (1.0 - spandrel);
-				vec3 glass = gcol * (0.85 + 0.25 * pane);
-				vec3 span = gcol * 0.55 + vec3(0.03);
+				vec3 glass = gcol * (0.72 + 0.24 * pane);
+				vec3 span = gcol * 0.45 + vec3(0.03);
 				alb = mix(mix(glass, span, spandrel), frame_col, mull);
-				met = mix(mix(0.82, 0.7, spandrel), 0.6, mull);
-				rough = mix(0.05 + 0.08 * pane, 0.3, mull);
-				// Interior: brighter near the ceiling, a little colour variation between rooms.
-				float grad = mix(0.45, 1.0, smoothstep(0.25, 0.95, fy));
+				met = mix(mix(0.28, 0.20, spandrel), 0.50, mull);
+				rough = mix(mix(0.12 + 0.07 * pane, 0.26, spandrel), 0.34, mull);
+				// Interior: brighter near the ceiling, subtle blind bands between rooms.
+				float blind = 0.80 + 0.20 * sin(fy * 26.0 + pane * 6.28);
+				float grad = mix(0.42, 1.0, smoothstep(0.25, 0.95, fy)) * blind;
 				vec3 room_col = mix(lit_col, vec3(0.8, 0.9, 1.0), step(0.7, pane));
-				float e = lit * night * window_energy * (0.55 + 0.6 * pane) * grad * (1.0 - mull);
+				float e = lit * night * window_energy * (0.55 + 0.55 * pane) * grad * (1.0 - mull);
 				emit = room_col * e;
-				alb *= 1.0 - 0.6 * lit * night;
-				met *= 1.0 - 0.6 * lit * night;
+				alb *= 1.0 - 0.5 * lit * night;
+				met *= 1.0 - 0.5 * lit * night;
 			} else if (style < 1.5) {
 				// Concrete ribbon windows: solid spandrel, continuous glass band.
 				float mu = u / 1.25;
@@ -161,13 +165,14 @@ void fragment() {
 				float room = hash13(vec3(floor(col / 3.0), fl, face * 5.0 + v_seed));
 				float lit = step(room, 0.5) * (1.0 - spandrel);
 				float grain = hash13(floor(v_lpos * 6.0) + v_seed);
-				vec3 glass = vec3(0.10, 0.12, 0.14) + gcol * 0.25;
+				vec3 glass = vec3(0.08, 0.10, 0.12) + gcol * 0.22;
 				alb = mix(mix(glass, frame_col * 0.6, mull), concrete * (0.93 + 0.08 * grain), spandrel);
-				met = mix(mix(0.55, 0.5, mull), 0.0, spandrel);
-				rough = mix(mix(0.07 + 0.06 * pane, 0.35, mull), 0.82, spandrel);
-				float grad = mix(0.5, 1.0, smoothstep(0.4, 0.95, fy));
-				emit = lit_col * lit * night * window_energy * (0.5 + 0.6 * pane) * grad * (1.0 - mull);
-				alb *= 1.0 - 0.6 * lit * night;
+				met = mix(mix(0.22, 0.45, mull), 0.0, spandrel);
+				rough = mix(mix(0.13 + 0.06 * pane, 0.36, mull), 0.82, spandrel);
+				float blind = 0.82 + 0.18 * sin(fy * 24.0 + pane * 6.28);
+				float grad = mix(0.45, 1.0, smoothstep(0.4, 0.95, fy)) * blind;
+				emit = lit_col * lit * night * window_energy * (0.5 + 0.55 * pane) * grad * (1.0 - mull);
+				alb *= 1.0 - 0.5 * lit * night;
 			} else {
 				// Frame grid: 3 m column bays and slab edges, recessed glass.
 				float bu = u / 3.0;
@@ -178,13 +183,14 @@ void fragment() {
 				float pane = hash13(vec3(col, fl, face + v_seed));
 				float lit = step(pane, 0.48) * (1.0 - frame);
 				vec3 fcol = frame_pick < 0.55 ? concrete : vec3(0.14, 0.15, 0.16);
-				vec3 glass = vec3(0.08, 0.10, 0.12) + gcol * 0.3;
+				vec3 glass = vec3(0.07, 0.09, 0.11) + gcol * 0.24;
 				alb = mix(glass, fcol, frame);
-				met = mix(0.6, 0.05, frame);
-				rough = mix(0.06 + 0.06 * pane, 0.7, frame);
-				float grad = mix(0.5, 1.0, smoothstep(0.3, 0.95, fy));
-				emit = lit_col * lit * night * window_energy * (0.5 + 0.6 * pane) * grad;
-				alb *= 1.0 - 0.6 * lit * night;
+				met = mix(0.24, 0.05, frame);
+				rough = mix(0.13 + 0.06 * pane, 0.72, frame);
+				float blind = 0.82 + 0.18 * sin(fy * 24.0 + pane * 6.28);
+				float grad = mix(0.45, 1.0, smoothstep(0.3, 0.95, fy)) * blind;
+				emit = lit_col * lit * night * window_energy * (0.5 + 0.55 * pane) * grad;
+				alb *= 1.0 - 0.5 * lit * night;
 			}
 		}
 	}

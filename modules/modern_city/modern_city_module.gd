@@ -249,12 +249,29 @@ func _make_materials() -> void:
 	_pool_mat.shader = load(POOL_SHADER) as Shader
 
 
-## Lights follow the beautifier's L key (Neon Dusk vs Golden Sunset).
+## Lights follow Photoreal's active look (day=0, sunset=0.38, night=1.0) when enabled,
+## falling back to the beautifier's L key (Neon Dusk vs Golden Sunset) when Photoreal is off.
 func _update_glow(force: bool) -> void:
-	var dusk: bool = true
-	if is_instance_valid(_beautifier) and "_is_dusk" in _beautifier:
-		dusk = bool(_beautifier.get("_is_dusk"))
-	var target: float = 1.0 if dusk else 0.12
+	var target: float = -1.0
+	var reg: Node = get_node_or_null("/root/ModuleRegistry")
+	if reg != null and reg.has_method("get_module"):
+		var pr: Variant = reg.call("get_module", "photoreal")
+		if pr is Node and is_instance_valid(pr as Node):
+			var pn: Node = pr as Node
+			if bool(pn.get("_enabled")) and bool(pn.get("_applied")):
+				var lid: String = str(pn.get("_look_id"))
+				match lid:
+					"day":
+						target = 0.0
+					"sunset":
+						target = 0.38
+					"night":
+						target = 1.0
+	if target < 0.0:
+		var dusk: bool = true
+		if is_instance_valid(_beautifier) and "_is_dusk" in _beautifier:
+			dusk = bool(_beautifier.get("_is_dusk"))
+		target = 1.0 if dusk else 0.12
 	if _night < 0.0:
 		_night = target
 	var nv: float = move_toward(_night, target, 0.25)

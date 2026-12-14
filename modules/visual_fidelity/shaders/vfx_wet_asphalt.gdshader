@@ -23,7 +23,7 @@ uniform float rain : hint_range(0.0, 1.0) = 0.0;
 uniform float puddle_coverage : hint_range(0.0, 1.0) = 0.42;
 uniform float puddle_scale = 0.07;          // macro noise frequency per metre
 uniform float puddle_edge : hint_range(0.01, 0.5) = 0.07;
-uniform vec3 puddle_tint : source_color = vec3(0.018, 0.022, 0.03);
+uniform vec3 puddle_tint : source_color = vec3(0.036, 0.042, 0.052);
 uniform float grain_scale = 5.5;            // procedural asphalt grain per metre
 uniform float tiling_breakup : hint_range(0.0, 0.5) = 0.18;
 uniform int puddle_quality = 1;             // 0 = no ripples (Low), 1 = ripples
@@ -122,8 +122,8 @@ void fragment() {
 
 	// Damp surface everywhere, standing water in puddles.
 	float damp = wetness * up;
-	vec3 col = base * mix(1.0, 0.52, damp);
-	col = mix(col, puddle_tint + col * 0.25, puddle * 0.85);
+	vec3 col = base * mix(1.0, 0.68, damp);
+	col = mix(col, puddle_tint + col * 0.35, puddle * 0.80);
 
 	float r = mix(rough, 0.22, damp * 0.85);
 	r = mix(r, 0.02, puddle);
