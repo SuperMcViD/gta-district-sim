@@ -445,8 +445,8 @@ func _build_hud() -> void:
 	_hud_card.anchor_bottom = 1.0
 	_hud_card.offset_left = -310.0
 	_hud_card.offset_right = -20.0
-	_hud_card.offset_top = -132.0
-	_hud_card.offset_bottom = -28.0
+	_hud_card.offset_top = -166.0
+	_hud_card.offset_bottom = -62.0
 	_hud_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = Color(0.04, 0.05, 0.08, 0.72)
