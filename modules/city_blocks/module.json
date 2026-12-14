@@ -1,0 +1,14 @@
+{
+  "id": "city_blocks",
+  "name": "City Blocks",
+  "version": "1.0.0",
+  "entry_script": "res://modules/city_blocks/city_blocks_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["modern_city"],
+  "input_actions": {},
+  "settings": {
+    "enabled": true,
+    "height_scale": 1.0,
+    "seed": 6060
+  }
+}
