@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 22:50 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 23:04 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 1e2bd6a, 1 changed paths
+- Git: commit 039d550, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -27,6 +27,7 @@
 | bay_customs | 1.0.0 | 1.0.0 | entry_script | yes | bay_customs_module.gd |
 | bay_megamap | 1.0.0 | 1.0.0 | entry_script | yes | bay_megamap_module.gd |
 | bay_motorsport | 1.0.0 | 1.0.0 | entry_script | yes | bay_motorsport_module.gd |
+| bay_outer_expansion | 1.0.0 | 1.0.0 | entry_script | yes | bay_outer_expansion_module.gd |
 | bay_parachute | 1.0.0 | 1.0.0 | entry_script | yes | bay_parachute_module.gd |
 | bay_radio | 1.0.0 | 1.0.0 | entry_script | yes | bay_radio_module.gd |
 | bay_shops | 1.0.0 | 1.0.0 | entry_script | yes | bay_shops_module.gd |
@@ -69,6 +70,7 @@
 - 1: modules/arsenal/arsenal_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd
 - B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
 - COMMA: bay_radio/module.json:radio_prev_station, modules/bay_radio/bay_radio_module.gd
+- EQUAL: bay_outer_expansion/module.json:outer_ops_menu, modules/bay_outer_expansion/bay_outer_expansion_module.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
 - F12: day_night_cycle/module.json:day_night_toggle, modules/day_night_cycle/day_night_cycle_module.gd
