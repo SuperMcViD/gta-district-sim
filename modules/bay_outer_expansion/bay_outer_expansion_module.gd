@@ -12,7 +12,7 @@ extends "res://scripts/core/activity_module.gd"
 
 const InteriorsBuilderScript = preload("res://modules/bay_outer_expansion/outer_interiors_builder.gd")
 const AirCraftBuilderScript = preload("res://modules/bay_outer_expansion/outer_vehicles_and_air.gd")
-const VERSION: String = "1.1.0"
+const VERSION: String = "1.2.0"
 const MANIFEST_PATH: String = "res://modules/bay_outer_expansion/module.json"
 const MENU_ACTION: String = "outer_ops_menu"
 const DOOR_ACTION: String = "building_interact"
@@ -72,6 +72,25 @@ const HARBOR_BOAT_GATES: Array[Vector3] = [
 ]
 
 const SAUCER_PAD_POS := Vector3(-535.0, 0.9, -572.0)
+const SKY_HELIPAD_POS := Vector3(110.0, 56.0, -90.0)
+
+const PINECREST_RALLY_GATES: Array[Vector3] = [
+	Vector3(560.0, 0.3, -620.0),
+	Vector3(860.0, 0.3, -620.0),
+	Vector3(1080.0, 0.3, -620.0),
+	Vector3(1060.0, 0.3, -980.0),
+	Vector3(640.0, 0.3, -960.0),
+	Vector3(460.0, 0.3, -620.0),
+]
+
+const REDROCK_DUEL_GATES: Array[Vector3] = [
+	Vector3(-420.0, 0.3, -620.0),
+	Vector3(-720.0, 0.3, -620.0),
+	Vector3(-740.0, 0.3, -840.0),
+	Vector3(-340.0, 0.3, -840.0),
+	Vector3(-240.0, 0.3, -620.0),
+	Vector3(-560.0, 0.3, -620.0),
+]
 
 const AREA52_STAGE1_POS := Vector3(-560.0, 0.3, -605.0)
 const AREA52_EXTRACT_POS := Vector3(-310.0, 0.3, -700.0)
@@ -137,6 +156,9 @@ var _air_holder: Node3D = null
 var _saucer: Dictionary = {}
 var _chopper: Dictionary = {}
 var _water_races_won: int = 0
+var _rival_racers: Array[Dictionary] = []  # {node, gate_idx, spd, finished, flank}
+var _rivals_finished: int = 0
+var _rival_wins: int = 0
 
 # Audio & HUD
 var _sfx: AudioStreamPlayer = null
@@ -245,6 +267,7 @@ func save_state() -> Dictionary:
 		"outer_missions_completed": _missions_completed,
 		"highway_escapes": _hwy_escapes,
 		"water_races_won": _water_races_won,
+		"rival_race_wins": _rival_wins,
 	}
 
 
@@ -253,6 +276,7 @@ func load_state(data: Dictionary) -> void:
 		_missions_completed = int(data.get("outer_missions_completed", 0))
 		_hwy_escapes = int(data.get("highway_escapes", 0))
 		_water_races_won = int(data.get("water_races_won", 0))
+		_rival_wins = int(data.get("rival_race_wins", 0))
 
 
 # ======================================================================
@@ -678,6 +702,8 @@ func _clear_mission() -> void:
 	_mission_stage = 0
 	_mission_enemies.clear()
 	_mission_hostiles_left = 0
+	_rival_racers.clear()
+	_rivals_finished = 0
 	_beacon = null
 	_beacon_ring = null
 	if is_instance_valid(_mission_holder):
@@ -752,6 +778,10 @@ func _tick_mission(delta: float) -> void:
 			_tick_gate_chain(actor, PALM_BOAT_GATES, 3400, "PALM ISLES COASTAL WATER RACE", 20.0)
 		"harbor_boat_race":
 			_tick_gate_chain(actor, HARBOR_BOAT_GATES, 3200, "MEGA-HARBOR QUAY WATER CIRCUIT", 20.0)
+		"pinecrest_rally":
+			_tick_rival_race(delta, actor, PINECREST_RALLY_GATES, 3800, "PINECREST ALPINE RALLY")
+		"redrock_duel":
+			_tick_rival_race(delta, actor, REDROCK_DUEL_GATES, 4200, "REDROCK DESERT DUEL")
 		"area52_heist":
 			if _mission_stage == 0:
 				_status_title.text = "AREA-52 BLACK-BOX HEIST — STAGE 1/2"
@@ -823,7 +853,8 @@ func _build_saucer_and_chopper() -> void:
 	var b: RefCounted = AirCraftBuilderScript.new()
 	_saucer = b.call("build_saucer", _air_holder, SAUCER_PAD_POS) as Dictionary
 	_chopper = b.call("build_police_chopper", _air_holder) as Dictionary
-	print("BayOuterExpansion v%s: built Area-52 Prototype Saucer + 3*+ Police Air-Support Chopper" % VERSION)
+	b.call("build_sky_helipad", _air_holder, SKY_HELIPAD_POS)
+	print("BayOuterExpansion v%s: built Area-52 Prototype Saucer + 3*+ Police Chopper + Skyline Helipad" % VERSION)
 
 
 func pilot_area52_saucer() -> void:
@@ -956,6 +987,117 @@ func start_harbor_boat_race() -> void:
 	_build_beacon(Color(1.0, 0.56, 0.14))
 	_move_beacon(HARBOR_BOAT_GATES[0])
 	_notify("MEGA-HARBOR QUAY WATER CIRCUIT: Hit all %d container-ship buoys (+$3,200)!" % HARBOR_BOAT_GATES.size(), 4.6)
+
+
+func warp_sky_helipad() -> void:
+	_set_menu_open(false)
+	_inside_id = ""
+	_ensure_on_foot()
+	_teleport_with_fade(SKY_HELIPAD_POS + Vector3(0.0, 0.5, 4.0), "Warped to Skyline Rooftop Helipad (56m)! Press [=] for Saucer or Space mid-air to BASE-Jump!")
+
+
+func start_pinecrest_rally() -> void:
+	_begin_mission("pinecrest_rally", 210.0)
+	var start_p := Vector3(440.0, 0.8, -620.0)
+	if _active_actor() != null and _active_actor().global_position.distance_to(start_p) > 280.0:
+		_move_actor_to(start_p)
+	_mission_stage = 0
+	_spawn_ai_rivals(start_p, Vector3(1.0, 0.0, 0.0), 29.0)
+	_build_beacon(Color(1.0, 0.62, 0.14))
+	_move_beacon(PINECREST_RALLY_GATES[0])
+	_notify("PINECREST ALPINE RALLY: Beat 2 AI Rivals across %d highland gates (1st: +$3,800)!" % PINECREST_RALLY_GATES.size(), 4.8)
+
+
+func start_redrock_duel() -> void:
+	_begin_mission("redrock_duel", 210.0)
+	var start_p := Vector3(-560.0, 0.8, -620.0)
+	if _active_actor() != null and _active_actor().global_position.distance_to(start_p) > 280.0:
+		_move_actor_to(start_p)
+	_mission_stage = 0
+	_spawn_ai_rivals(start_p, Vector3(1.0, 0.0, 0.0), 33.0)
+	_build_beacon(Color(1.0, 0.24, 0.58))
+	_move_beacon(REDROCK_DUEL_GATES[0])
+	_notify("REDROCK DESERT DUEL: Outrun 2 AI Turbo Rivals across %d desert gates (1st: +$4,200)!" % REDROCK_DUEL_GATES.size(), 4.8)
+
+
+func _spawn_ai_rivals(start_p: Vector3, fwd: Vector3, base_spd: float) -> void:
+	_rival_racers.clear()
+	_rivals_finished = 0
+	if not is_instance_valid(_mission_holder):
+		return
+	var b: RefCounted = AirCraftBuilderScript.new()
+	var cols: Array = [Color(1.0, 0.42, 0.10), Color(0.14, 0.90, 1.0)]
+	var side: Vector3 = fwd.cross(Vector3.UP).normalized()
+	for i in range(2):
+		var flank: float = -4.5 if i == 0 else 4.5
+		var nd: Node3D = b.call("build_rival_racer", _mission_holder, i, cols[i] as Color) as Node3D
+		nd.position = start_p + side * flank + fwd * 6.0
+		nd.position.y = _sample_ground_y(nd.position, start_p.y)
+		_rival_racers.append({
+			"node": nd,
+			"gate_idx": 0,
+			"spd": base_spd + float(i) * 3.2,
+			"finished": false,
+			"flank": flank,
+		})
+
+
+func _tick_rival_race(delta: float, actor: Node3D, gates: Array[Vector3], first_prize: int, title: String) -> void:
+	var p_ahead: int = 1
+	var p_tgt: Vector3 = gates[_mission_stage]
+	var p_dist: float = Vector2(actor.global_position.x - p_tgt.x, actor.global_position.z - p_tgt.z).length()
+
+	for rv in _rival_racers:
+		var nd: Node3D = rv["node"] as Node3D
+		if not is_instance_valid(nd) or bool(rv["finished"]):
+			if bool(rv["finished"]):
+				p_ahead += 1
+			continue
+		var gi: int = int(rv["gate_idx"])
+		var gt: Vector3 = gates[gi]
+		var to_g: Vector3 = gt - nd.global_position
+		var flat := Vector3(to_g.x, 0.0, to_g.z)
+		var gdist: float = flat.length()
+		if gdist <= 10.0:
+			gi += 1
+			rv["gate_idx"] = gi
+			if gi >= gates.size():
+				rv["finished"] = true
+				_rivals_finished += 1
+				p_ahead += 1
+				continue
+		else:
+			var dir: Vector3 = flat / maxf(0.01, gdist)
+			# Subtle rubber-band so races stay exciting without unfair warping
+			var spd: float = float(rv["spd"])
+			if gi < _mission_stage:
+				spd *= 1.18
+			elif gi > _mission_stage:
+				spd *= 0.88
+			var nxt: Vector3 = nd.global_position + dir * spd * delta
+			nxt.y = _sample_ground_y(nxt, gt.y)
+			nd.global_position = nxt
+			nd.rotation.y = lerp_angle(nd.rotation.y, atan2(dir.x, dir.z), clampf(delta * 6.0, 0.0, 1.0))
+		if gi > _mission_stage or (gi == _mission_stage and gdist < p_dist):
+			p_ahead += 1
+
+	if p_dist <= 15.0:
+		_mission_stage += 1
+		_play_sfx(_snd_chime)
+		if _mission_stage >= gates.size():
+			var place: int = clampi(1 + _rivals_finished, 1, 3)
+			var prize: int = first_prize if place == 1 else (first_prize / 2 if place == 2 else first_prize / 4)
+			if place == 1:
+				_rival_wins += 1
+			var ord_s: String = "1ST" if place == 1 else ("2ND" if place == 2 else "3RD")
+			_complete_mission("%s (%s PLACE)" % [title, ord_s], prize)
+			return
+		_move_beacon(gates[_mission_stage])
+		_notify("%s: Gate %d/%d (Pos %d/3)!" % [title, _mission_stage, gates.size(), p_ahead], 1.8)
+
+	var pos_s: String = "1ST" if p_ahead == 1 else ("2ND" if p_ahead == 2 else "3RD")
+	_status_title.text = "%s — %s / 3  |  GATE %d/%d" % [title, pos_s, _mission_stage + 1, gates.size()]
+	_status_body.text = "DIST: %d m  |  TIME: %d:%02d  |  [=] Outer Ops" % [int(round(p_dist)), int(_mission_timer) / 60, int(_mission_timer) % 60]
 
 
 func _build_beacon(col: Color) -> void:
@@ -1511,6 +1653,9 @@ func _build_hud() -> void:
 	_add_btn(mvb, "MISSION: Palm Isles Smuggler Intercept (5-Gate Archipelago Dash, +$3,200)", start_palm_intercept)
 	_add_btn(mvb, "WATER RACE: Palm Isles Coastal Buoy Sprint (6 Ocean Gates, +$3,400)", start_palm_boat_race)
 	_add_btn(mvb, "WATER RACE: Mega-Harbor Container Quay Circuit (5 Ship Gates, +$3,200)", start_harbor_boat_race)
+	_add_btn(mvb, "AI RIVAL RACE: Pinecrest Alpine Rally vs 2 AI Rivals (1st: +$3,800)", start_pinecrest_rally)
+	_add_btn(mvb, "AI RIVAL RACE: Redrock Desert Duel vs 2 AI Rivals (1st: +$4,200)", start_redrock_duel)
+	_add_btn(mvb, "SKY-GARAGE: Warp to Skyline Rooftop Helipad (56m Saucer/BASE Launch)", warp_sky_helipad)
 	_add_btn(mvb, "CRAFT: Pilot Area-52 Prototype Saucer (Hover-UFO: WASD + Space/I + Shift)", pilot_area52_saucer)
 	_add_btn(mvb, "PURSUIT: Launch 3* Interstate Chase + Police Air-Support Chopper!", launch_highway_chase)
 	_add_btn(mvb, "INTERIOR: Enter Area-52 Classified Vault (Redrock Canyon)", func(): warp_to_outer_interior("area52_vault"))

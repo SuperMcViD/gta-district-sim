@@ -19,7 +19,7 @@ cd ~/gta-district-sim
 | Fire / Aim / Reload / Weapons | `LMB` / `V` / `T` / `1`–`9` |
 | Buy & Enter Buildings (Cribs, Nightlife Venues & **4 Outer-District Interiors**) | `B` |
 | **Mission Board / COD-Style FPS Zombies** (`U` Mystery Box & Pack-a-Punch) | `M` / `Z` |
-| **10× Megamap Outer-District Ops** (5 Outer Missions, 2 Water Races, Saucer UFO, Interstate Chase) | `=` |
+| **10× Megamap Outer-District Ops** (5 Missions, 2 Water Races, 2 AI Rival Races, Saucer, Helipad) | `=` |
 | **Waterfront Sports** (Crown 23 Hoops & Green & Gold Gridiron) | `J` / `N` |
 | **Car Radio** (4 FM Stations) | `.` / `,` |
 | **Coastal Weather** (Clear / Rain / Tropical Storm) | `-` |

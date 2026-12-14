@@ -1,7 +1,7 @@
 {
   "id": "bay_outer_expansion",
   "name": "Iron Bay Outer-District Expansion",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry_script": "res://modules/bay_outer_expansion/bay_outer_expansion_module.gd",
   "enabled_by_default": true,
   "dependencies": ["bay_megamap"],
