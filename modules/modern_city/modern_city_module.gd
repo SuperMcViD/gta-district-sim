@@ -20,7 +20,7 @@
 extends "res://scripts/core/activity_module.gd"
 
 const Geo = preload("res://modules/modern_city/mc_geo.gd")
-const VERSION: String = "v1.10"
+const VERSION: String = "v1.11"
 const FACADE_SHADER: String = "res://modules/modern_city/shaders/mc_facade.gdshader"
 const PAVER_SHADER: String = "res://modules/modern_city/shaders/mc_paver.gdshader"
 const POOL_SHADER: String = "res://modules/modern_city/shaders/mc_light_pool.gdshader"
@@ -67,8 +67,10 @@ var _roads: Array[Rect2] = []
 var _road_nodes: Array[MeshInstance3D] = []   # parallel to _roads
 var _one_way: Array[bool] = []                # parallel to _roads (traffic loop roads)
 var _road_edits: Array[Dictionary] = []       # {node, mesh_orig, mesh_new, xf_orig, xf_new, mat_orig, mat_new}
+var _lane_edits: Array[Dictionary] = []       # {node, curve_orig, curve_new}
 var _prop_moves: Array[Dictionary] = []       # {node, xf_orig, xf_new}
 var _plazas: Array[Rect2] = []
+var _curb_cuts: Array[Rect2] = []             # driveway/causeway curb openings
 var _chunk_st: Dictionary = {}      # "cat|mat|cx|cz" -> SurfaceTool
 var _props: Dictionary = {}         # type -> {"cx|cz": [ [Transform3D, Color], ... ]}
 var _stats: Dictionary = {}
@@ -114,8 +116,10 @@ func _reset_state() -> void:
 	_road_nodes.clear()
 	_one_way.clear()
 	_road_edits.clear()
+	_lane_edits.clear()
 	_prop_moves.clear()
 	_plazas.clear()
+	_curb_cuts.clear()
 	_chunk_st.clear()
 	_props.clear()
 	_glow.clear()
@@ -323,6 +327,11 @@ func _set_enabled(on: bool) -> void:
 			rmi.mesh = (rec["mesh_new"] if on else rec["mesh_orig"]) as Mesh
 			rmi.global_transform = (rec["xf_new"] if on else rec["xf_orig"]) as Transform3D
 			rmi.material_override = (rec["mat_new"] if on else rec["mat_orig"]) as Material
+	for rec in _lane_edits:
+		var ln := rec["node"] as Path3D
+		if is_instance_valid(ln):
+			ln.curve = (rec["curve_new"] if on else rec["curve_orig"]) as Curve3D
+	_resnap_traffic_cars()
 	for rec in _prop_moves:
 		var pn := rec["node"] as Node3D
 		if is_instance_valid(pn):
@@ -822,10 +831,10 @@ func _cleanup_roads(scene: Node) -> void:
 		if not t.is_equal_approx(r):
 			_stats["trimmed"] = int(_stats["trimmed"]) + 1
 		want.append(t)
-	# 2) parallel duplicates: the shorter road a keeps its run, the longer road b is dropped beside
-	# it and kept beyond the cross road where a ends (a staggered junction); the strip is paved.
-	var extra: Array[Rect2] = []
-	var extra_src: Array[int] = []
+	# 2) parallel duplicates (v1.11): keep the longer continuous city grid road (b) intact across
+	# the entire city so NO street dead-ends into a sidewalk at x=110. Hide the shorter misaligned
+	# parallel legacy strip (a: LoopRoad_-105, RoadEastWest z=0, LoopRoad_145) and pave its vacated
+	# strip as a clean pedestrian plaza.
 	for i in range(n):
 		for j in range(n):
 			if i == j or want[i].get_area() <= 0.0 or want[j].get_area() <= 0.0:
@@ -840,40 +849,13 @@ func _cleanup_roads(scene: Node) -> void:
 				continue
 			if _band_gap(a, b) > DUP_GAP_M or _along_overlap(a, b) < 20.0:
 				continue
-			var a0: float = _along0(a)
-			var a1: float = _along1(a)
-			var b0: float = _along0(b)
-			var b1: float = _along1(b)
-			var keep_b: Array[Vector2] = []
-			var cut0: float = b0
-			var cut1: float = b1
-			if a0 > b0 + 0.5:
-				var c0: Vector2 = _cross_band(want, a, i, j, a0, true)
-				if c0.y > c0.x:
-					a0 = c0.x
-					keep_b.append(Vector2(b0, c0.y))
-					cut0 = c0.y
-			if a1 < b1 - 0.5:
-				var c1: Vector2 = _cross_band(want, a, i, j, a1, false)
-				if c1.y > c1.x:
-					a1 = c1.y
-					keep_b.append(Vector2(c1.x, b1))
-					cut1 = c1.x
-			if keep_b.is_empty() or cut1 - cut0 < 10.0:
-				continue
-			want[i] = _with_along(a, a0, a1)
-			want[j] = _with_along(b, keep_b[0].x, keep_b[0].y)
-			if keep_b.size() > 1:
-				extra.append(_with_along(b, keep_b[1].x, keep_b[1].y))
-				extra_src.append(j)
+			want[i] = Rect2()
 			_stats["merged"] = int(_stats["merged"]) + 1
-			# the dropped strip of b, minus a and every other road, becomes a paved plaza
-			var strip: Rect2 = _with_along(b, cut0, cut1)
-			var cuts: Array[Rect2] = [want[i]]
+			var cuts: Array[Rect2] = []
 			for k in range(n):
-				if k != i and k != j:
+				if k != i and want[k].get_area() > 0.0:
 					cuts.append(want[k])
-			for piece in _subtract_all(strip, cuts):
+			for piece in _subtract_all(a, cuts):
 				if piece.size.x >= 1.0 and piece.size.y >= 1.0:
 					_plazas.append(piece)
 					_stats["plazas"] = int(_stats["plazas"]) + 1
@@ -895,23 +877,75 @@ func _cleanup_roads(scene: Node) -> void:
 			final_roads.append(_roads[i])
 		final_nodes.append(mi)
 		final_one_way.append(_one_way[i])
-	for e in range(extra.size()):
-		var src: MeshInstance3D = _road_nodes[extra_src[e]]
-		var piece_mi := MeshInstance3D.new()
-		piece_mi.name = "%s_Split" % str(src.name)
-		piece_mi.mesh = src.mesh
-		piece_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_root.add_child(piece_mi)
-		piece_mi.global_transform = src.global_transform
-		_apply_road_rect(piece_mi, extra[e], road_mat)
-		final_roads.append(extra[e])
-		final_nodes.append(piece_mi)
-		final_one_way.append(_one_way[extra_src[e]])
 	_roads = final_roads
 	_road_nodes = final_nodes
 	_one_way = final_one_way
+	_collect_curb_cuts()
+	_align_traffic_lanes()
 	_hide_old_stripes()
 	_extend_ground(scene)
+
+
+## Detects secondary driveway/causeway road meshes (like CoastalDropAccess/CausewayRoad) so curbs
+## never wall off their connection into the main street grid.
+func _collect_curb_cuts() -> void:
+	_curb_cuts.clear()
+	if not is_instance_valid(_beautifier):
+		return
+	var cw_road: MeshInstance3D = _beautifier.find_child("CausewayRoad", true, false) as MeshInstance3D
+	if cw_road != null:
+		var ab: AABB = cw_road.global_transform * cw_road.get_aabb()
+		_curb_cuts.append(Rect2(ab.position.x - 1.0, ab.position.z, ab.size.x + 3.0, ab.size.z))
+
+
+## Re-aligns the beautifier's traffic loop paths from the legacy z=-105 / z=145 strips onto the
+## true continuous city grid avenues (z=-90 eastbound lane -86.5, z=132 westbound lane 128.5).
+## Restored automatically on F9.
+func _align_traffic_lanes() -> void:
+	if not is_instance_valid(_beautifier):
+		return
+	var lane_net: Node = _beautifier.get_node_or_null("LaneNetwork")
+	if lane_net == null:
+		return
+	var new_z_north: float = -86.5
+	var new_z_south: float = 128.5
+	for c in lane_net.get_children():
+		var p := c as Path3D
+		if p == null or p.curve == null or p.curve.point_count < 2:
+			continue
+		var orig: Curve3D = p.curve
+		var changed: bool = false
+		var nc := Curve3D.new()
+		for k in range(orig.point_count):
+			var pt: Vector3 = orig.get_point_position(k)
+			if absf(pt.z - (-105.0)) < 1.5:
+				pt.z = new_z_north
+				changed = true
+			elif absf(pt.z - 145.0) < 1.5:
+				pt.z = new_z_south
+				changed = true
+			nc.add_point(pt)
+		if changed:
+			_lane_edits.append({"node": p, "curve_orig": orig, "curve_new": nc})
+			p.curve = nc
+	_resnap_traffic_cars()
+
+
+func _resnap_traffic_cars() -> void:
+	if not is_inside_tree():
+		return
+	var scene: Node = _bind_root if is_instance_valid(_bind_root) else get_tree().current_scene
+	if scene == null:
+		return
+	for n in scene.find_children("*", "RigidBody3D", true, false):
+		if n.has_method("spawn_on") and ("lane" in n):
+			var ln: Variant = n.get("lane")
+			if ln is Path3D and is_instance_valid(ln as Path3D):
+				var p3: Path3D = ln as Path3D
+				if p3.curve != null and p3.curve.get_baked_length() > 1.0:
+					var off: float = clampf(p3.curve.get_closest_offset(p3.to_local((n as Node3D).global_position)), 2.0, p3.curve.get_baked_length() - 2.0)
+					n.call("spawn_on", p3, off)
+					(n as Node3D).reset_physics_interpolation()
 
 
 ## Gives a road mesh its new extent, the shared surface height and the beautifier's asphalt.
@@ -1256,7 +1290,10 @@ func _build_streets() -> void:
 			# skip the beach side of the coast road
 			var side_line: float = (ctr.x + s * (hw + 2.0)) if vertical else (ctr.y + s * (hw + 2.0))
 			var beach: bool = vertical and side_line < LAND_WEST_EDGE + 1.0
-			for piece in _subtract_all(_side_rect(rr, s, 0.0, 0.3), others):
+			var curb_cuts: Array[Rect2] = []
+			curb_cuts.append_array(others)
+			curb_cuts.append_array(_curb_cuts)
+			for piece in _subtract_all(_side_rect(rr, s, 0.0, 0.3), curb_cuts):
 				if maxf(piece.size.x, piece.size.y) > 0.6:
 					_plate("street", "curb", piece, 0.0, 0.15)
 			if beach:
