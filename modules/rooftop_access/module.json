@@ -1,0 +1,14 @@
+{
+  "id": "rooftop_access",
+  "name": "Rooftop Ladders & Accessible Rooftops",
+  "version": "1.0.0",
+  "entry_script": "res://modules/rooftop_access/rooftop_access_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["modern_city", "bay_shops"],
+  "input_actions": {},
+  "settings": {
+    "enabled": true,
+    "max_ladders": 14,
+    "climb_speed_mps": 18.0
+  }
+}
