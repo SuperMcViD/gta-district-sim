@@ -6,11 +6,18 @@
 ## Hotkeys: J = Bay Sports Menu (quick jump to courts / exit), N = Start at court kiosk, Hold/Release LMB = Shoot/Throw.
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const MANIFEST_PATH: String = "res://modules/bay_sports/module.json"
 const MENU_ACTION: String = "sports_menu"
 const INTERACT_ACTION: String = "sports_interact"
 const SFX_RATE: int = 22050
+const HOOPS_BONUS_SPOTS: Array[Vector3] = [
+	Vector3(0.0, 0.0, -1.2),
+	Vector3(-5.2, 0.0, -3.2),
+	Vector3(5.2, 0.0, -3.2),
+	Vector3(-6.0, 0.0, -7.8),
+	Vector3(6.0, 0.0, -7.8),
+]
 
 # Clean beachfront park pads west of the x=-38 Coast Road (clear of all roads, buildings, and m01 causeway)
 const HOOPS_ORIGIN := Vector3(-68.0, 0.05, -14.0)
@@ -43,6 +50,12 @@ var _near_kiosk: String = ""
 var _hoop_rim_pos: Vector3 = Vector3.ZERO
 var _hoop_board_z: float = 0.0
 var _hoop_rim_mat: StandardMaterial3D = null
+var _hoop_spot_ring: MeshInstance3D = null
+var _hoop_spot_idx: int = 0
+var _hoops_board_lbl: Label3D = null
+var _grid_board_lbl: Label3D = null
+var _goal_mat: StandardMaterial3D = null
+var _goal_flash_t: float = 0.0
 var _targets: Array[Dictionary] = []   # {node, base_pos, amp_x, speed, phase, radius, pts, label, hit_cd}
 var _goalpost_pos: Vector3 = Vector3.ZERO
 
@@ -238,8 +251,36 @@ func _build_hoops_court() -> void:
 	_add_box(c, "LineE", Vector3(0.14, 0.03, 21.0), Vector3(7.4, 0.025, 0.0), line_white)
 	_add_box(c, "LineN", Vector3(14.9, 0.03, 0.14), Vector3(0.0, 0.025, -10.5), line_white)
 	_add_box(c, "LineS", Vector3(14.9, 0.03, 0.14), Vector3(0.0, 0.025, 10.5), line_white)
-	# 3-point arc bar
+	# 3-point arc bar & bold 23 center court emblem
 	_add_box(c, "ThreePtLine", Vector3(9.6, 0.03, 0.16), Vector3(0.0, 0.025, -1.8), gold)
+	var c23 := Label3D.new()
+	c23.text = "23"
+	c23.font_size = 110
+	c23.outline_size = 12
+	c23.modulate = Color(0.32, 0.12, 0.56)
+	c23.rotation.x = -PI * 0.5
+	c23.position = Vector3(0.0, 0.05, 2.5)
+	c.add_child(c23)
+
+	# 4 corner stadium floodlight towers
+	_add_floodlights(c, Vector2(8.0, 10.8), Color(1.0, 0.94, 0.80))
+
+	# Glowing 3-Point Contest Bonus Spot Ring
+	var spot_mat := _mat(Color.BLACK, 0.2, 0.0)
+	spot_mat.emission_enabled = true
+	spot_mat.emission = Color(1.0, 0.84, 0.16)
+	spot_mat.emission_energy_multiplier = 3.5
+	_hoop_spot_ring = MeshInstance3D.new()
+	var stm := TorusMesh.new()
+	stm.inner_radius = 0.90
+	stm.outer_radius = 1.08
+	stm.rings = 24
+	stm.ring_segments = 6
+	_hoop_spot_ring.mesh = stm
+	_hoop_spot_ring.material_override = spot_mat
+	_hoop_spot_ring.position = HOOPS_BONUS_SPOTS[0] + Vector3(0.0, 0.07, 0.0)
+	_hoop_spot_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.add_child(_hoop_spot_ring)
 
 	# Stanchion + Glass Backboard + Rim + Net at north end (z = -9.6)
 	_add_solid_box(c, body, "StanchionPost", Vector3(0.28, 3.8, 0.28), Vector3(0.0, 1.9, -10.4), steel)
@@ -280,14 +321,16 @@ func _build_hoops_court() -> void:
 	_hoop_rim_pos = HOOPS_ORIGIN + Vector3(0.0, 3.05, -8.72)
 	_hoop_board_z = HOOPS_ORIGIN.z - 9.10
 
-	var sign_lbl := Label3D.new()
-	sign_lbl.text = "CROWN 23 HOOPS\nPRESS [N] TO SHOOT  |  [J] SPORTS"
-	sign_lbl.font_size = 38
-	sign_lbl.outline_size = 10
-	sign_lbl.modulate = Color(1.0, 0.84, 0.22)
-	sign_lbl.position = Vector3(0.0, 4.95, -9.2)
-	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	c.add_child(sign_lbl)
+	# Live 3D Jumbotron Scoreboard above the backboard
+	_add_box(c, "JumbotronFrame", Vector3(4.8, 1.35, 0.24), Vector3(0.0, 5.15, -10.35), _mat(Color(0.06, 0.06, 0.10), 0.4, 0.5))
+	_add_box(c, "JumbotronTrim", Vector3(4.92, 0.10, 0.28), Vector3(0.0, 5.82, -10.35), gold)
+	_hoops_board_lbl = Label3D.new()
+	_hoops_board_lbl.text = "CROWN 23 HOOPS\nBEST: %d  |  PRESS [N] TO SHOOT" % _hoops_best
+	_hoops_board_lbl.font_size = 38
+	_hoops_board_lbl.outline_size = 10
+	_hoops_board_lbl.modulate = Color(1.0, 0.86, 0.24)
+	_hoops_board_lbl.position = Vector3(0.0, 5.15, -10.18)
+	c.add_child(_hoops_board_lbl)
 
 
 func _build_gridiron_field() -> void:
@@ -304,6 +347,10 @@ func _build_gridiron_field() -> void:
 	var turf := _mat(Color(0.11, 0.38, 0.14), 0.86, 0.0)
 	var deep_green := _mat(Color(0.06, 0.28, 0.12), 0.80, 0.0)
 	var gold := _mat(Color(0.98, 0.78, 0.10), 0.42, 0.22)
+	gold.emission_enabled = true
+	gold.emission = Color(1.0, 0.78, 0.12)
+	gold.emission_energy_multiplier = 0.25
+	_goal_mat = gold
 	var line_w := _mat(Color(0.96, 0.97, 0.95), 0.65, 0.0)
 
 	# Full turf pad + Green & Gold endzone
@@ -314,6 +361,24 @@ func _build_gridiron_field() -> void:
 	_add_box(f, "SidelineE", Vector3(0.20, 0.03, 42.0), Vector3(10.3, 0.025, 0.0), line_w)
 	for yz in [-8.0, -2.0, 4.0, 10.0, 16.0]:
 		_add_box(f, "YardLine_%d" % int(yz), Vector3(20.4, 0.03, 0.16), Vector3(0.0, 0.025, float(yz)), line_w)
+	# Midfield Gold G emblem + Endzone BAY GOLD text + 4 Stadium Floodlights
+	var g_lbl := Label3D.new()
+	g_lbl.text = "G"
+	g_lbl.font_size = 150
+	g_lbl.outline_size = 14
+	g_lbl.modulate = Color(1.0, 0.82, 0.12)
+	g_lbl.rotation.x = -PI * 0.5
+	g_lbl.position = Vector3(0.0, 0.05, 4.0)
+	f.add_child(g_lbl)
+	var ez_lbl := Label3D.new()
+	ez_lbl.text = "BAY  GOLD"
+	ez_lbl.font_size = 95
+	ez_lbl.outline_size = 12
+	ez_lbl.modulate = Color(1.0, 0.84, 0.16)
+	ez_lbl.rotation.x = -PI * 0.5
+	ez_lbl.position = Vector3(0.0, 0.05, -18.0)
+	f.add_child(ez_lbl)
+	_add_floodlights(f, Vector2(10.8, 20.5), Color(0.96, 1.0, 0.94))
 
 	# Classic Yellow Field Goal Uprights at north back of endzone (z = -20.5)
 	_add_box(f, "GoalBase", Vector3(0.26, 3.1, 0.26), Vector3(0.0, 1.55, -20.8), gold)
@@ -363,14 +428,30 @@ func _build_gridiron_field() -> void:
 			"label": str(sp["lbl"]), "hit_cd": 0.0,
 		})
 
-	var sign_lbl := Label3D.new()
-	sign_lbl.text = "GREEN & GOLD GRIDIRON\nPRESS [N] FOR QB DRILL  |  [J] SPORTS"
-	sign_lbl.font_size = 38
-	sign_lbl.outline_size = 10
-	sign_lbl.modulate = Color(1.0, 0.86, 0.18)
-	sign_lbl.position = Vector3(0.0, 7.6, -20.5)
-	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	f.add_child(sign_lbl)
+	# Live 3D Stadium Scoreboard behind the north goalposts
+	_add_box(f, "GridBoardFrame", Vector3(6.4, 1.65, 0.28), Vector3(0.0, 8.2, -21.4), _mat(Color(0.04, 0.10, 0.06), 0.4, 0.5))
+	_add_box(f, "GridBoardTrim", Vector3(6.52, 0.12, 0.32), Vector3(0.0, 9.02, -21.4), gold)
+	_grid_board_lbl = Label3D.new()
+	_grid_board_lbl.text = "GREEN & GOLD GRIDIRON\nBEST: %d  |  PRESS [N] FOR QB DRILL" % _gridiron_best
+	_grid_board_lbl.font_size = 42
+	_grid_board_lbl.outline_size = 10
+	_grid_board_lbl.modulate = Color(1.0, 0.86, 0.18)
+	_grid_board_lbl.position = Vector3(0.0, 8.2, -21.2)
+	f.add_child(_grid_board_lbl)
+
+
+func _add_floodlights(parent: Node3D, half_ext: Vector2, light_col: Color) -> void:
+	var pole_mat := _mat(Color(0.18, 0.20, 0.22), 0.42, 0.72)
+	var lamp_mat := _mat(light_col, 0.2, 0.0)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = light_col
+	lamp_mat.emission_energy_multiplier = 3.8
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var px: float = sx * half_ext.x
+			var pz: float = sz * half_ext.y
+			_add_box(parent, "FloodPole", Vector3(0.22, 8.2, 0.22), Vector3(px, 4.1, pz), pole_mat)
+			_add_box(parent, "FloodHead", Vector3(1.15, 0.38, 0.45), Vector3(px - sx * 0.3, 8.25, pz), lamp_mat)
 
 
 # ======================================================================
@@ -519,6 +600,10 @@ func _process(delta: float) -> void:
 			tgt["hit_cd"] = maxf(0.0, float(tgt["hit_cd"]) - delta)
 
 	_tick_balls(delta)
+	if _goal_flash_t > 0.0:
+		_goal_flash_t = maxf(0.0, _goal_flash_t - delta)
+		if _goal_mat != null:
+			_goal_mat.emission_energy_multiplier = 0.25 + 3.5 * _goal_flash_t
 
 	if _mode.is_empty():
 		if is_instance_valid(_score_card):
@@ -562,10 +647,14 @@ func _process(delta: float) -> void:
 	if _mode == "hoops":
 		var streak_txt: String = "  |  HOT STREAK x2!" if _streak >= 3 else ("  |  STREAK: %d" % _streak)
 		_score_title.text = "CROWN 23 HOOPS  —  %d PTS%s" % [_score, streak_txt]
-		_score_body.text = "TIME: %ds  |  BEST: %d  |  [J] Sports Menu / Exit" % [int(ceil(_time_left)), _hoops_best]
+		_score_body.text = "TIME: %ds  |  BEST: %d  |  Shoot from GOLD RING for +2!" % [int(ceil(_time_left)), _hoops_best]
+		if is_instance_valid(_hoops_board_lbl):
+			_hoops_board_lbl.text = "CROWN 23 HOOPS\nSCORE: %d   |   TIME: %ds   |   STREAK: %d" % [_score, int(ceil(_time_left)), _streak]
 	else:
 		_score_title.text = "GREEN & GOLD GRIDIRON  —  %d PTS" % _score
 		_score_body.text = "TIME: %ds  |  BEST: %d  |  [J] Sports Menu / Exit" % [int(ceil(_time_left)), _gridiron_best]
+		if is_instance_valid(_grid_board_lbl):
+			_grid_board_lbl.text = "GREEN & GOLD GRIDIRON\nSCORE: %d   |   TIME: %ds   |   BEST: %d" % [_score, int(ceil(_time_left)), _gridiron_best]
 
 
 func _check_nearby_kiosk() -> void:
@@ -677,6 +766,8 @@ func _tick_balls(delta: float) -> void:
 						tgt["hit_cd"] = 0.45
 						var pts: int = int(tgt["pts"])
 						_score += pts
+						if pts >= 6:
+							_goal_flash_t = 1.0
 						_play_sfx(_snd_swish)
 						_notify("%s!  (+%d pts)" % [str(tgt["label"]), pts], 1.6)
 						break
@@ -685,6 +776,7 @@ func _tick_balls(delta: float) -> void:
 				if absf(pos.x - _goalpost_pos.x) <= 2.8 and pos.y >= 3.15 and pos.y <= 9.6:
 					b["scored"] = true
 					_score += 3
+					_goal_flash_t = 1.0
 					_play_sfx(_snd_horn)
 					_notify("FIELD GOAL IS GOOD!  (+3 pts)", 2.0)
 
@@ -702,15 +794,24 @@ func _tick_balls(delta: float) -> void:
 func _on_hoop_scored(is_three: bool) -> void:
 	_streak += 1
 	var mult: int = 2 if _streak >= 3 else 1
-	var pts: int = (3 if is_three else 2) * mult
+	var spot_bonus: int = 0
+	if is_instance_valid(_player) and is_instance_valid(_hoop_spot_ring):
+		var sp_world: Vector3 = _hoop_spot_ring.global_position
+		if Vector2(_player.global_position.x - sp_world.x, _player.global_position.z - sp_world.z).length() <= 1.8:
+			spot_bonus = 2
+			_hoop_spot_idx = (_hoop_spot_idx + 1) % HOOPS_BONUS_SPOTS.size()
+			_hoop_spot_ring.position = HOOPS_BONUS_SPOTS[_hoop_spot_idx] + Vector3(0.0, 0.07, 0.0)
+	var pts: int = ((3 if is_three else 2) + spot_bonus) * mult
 	_score += pts
 	_play_sfx(_snd_swish)
 	if _hoop_rim_mat != null:
 		_hoop_rim_mat.emission_energy_multiplier = 4.5 if _streak >= 3 else 2.2
 	var tag: String = "FROM DOWNTOWN! +3" if is_three else "SWISH! +2"
+	if spot_bonus > 0:
+		tag += " +2 SPOT BONUS!"
 	if mult > 1:
 		tag += " x2 HOT STREAK!"
-	_notify(tag, 1.6)
+	_notify(tag, 1.8)
 
 
 # ======================================================================
@@ -824,6 +925,15 @@ func _build_hud() -> void:
 	_meter_bar.max_value = 100.0
 	_meter_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mvb.add_child(_meter_bar)
+	# Visual green sweet-spot bracket (55%-75%) overlaid on the meter bar
+	var sweet := ColorRect.new()
+	sweet.color = Color(0.20, 0.98, 0.45, 0.38)
+	sweet.anchor_left = 0.55
+	sweet.anchor_right = 0.75
+	sweet.anchor_top = 0.0
+	sweet.anchor_bottom = 1.0
+	sweet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_meter_bar.add_child(sweet)
 
 	# Kiosk nearby prompt
 	_kiosk_panel = PanelContainer.new()
