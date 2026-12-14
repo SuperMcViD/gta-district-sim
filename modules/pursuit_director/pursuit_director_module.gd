@@ -459,26 +459,35 @@ func _update_hud(text: String, color: Color) -> void:
 	_pursuit_label.add_theme_color_override("font_color", color)
 	_pursuit_label.visible = true
 
+func _exit_tree() -> void:
+	if is_instance_valid(_sfx_player):
+		_sfx_player.stop()
+		_sfx_player.stream = null
+
+
 func _build_procedural_sfx() -> void:
 	_sfx_player = AudioStreamPlayer.new()
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = 22050.0
-	gen.buffer_length = 0.12
-	_sfx_player.stream = gen
 	_sfx_player.volume_db = -9.0
+	if AudioServer.get_bus_index(&"UI") >= 0:
+		_sfx_player.bus = &"UI"
 	add_child(_sfx_player)
 
+
 func _play_tone(freq_hz: float) -> void:
-	if not is_instance_valid(_sfx_player):
+	if not is_instance_valid(_sfx_player) or DisplayServer.get_name() == "headless":
 		return
-	_sfx_player.play()
-	var playback := _sfx_player.get_stream_playback() as AudioStreamGeneratorPlayback
-	if playback == null:
-		return
-	var frames: int = playback.get_frames_available()
-	var sample_rate: float = 22050.0
+	var sample_rate: int = 22050
+	var frames: int = int(sample_rate * 0.12)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
 	for i in range(frames):
-		var t: float = float(i) / sample_rate
-		var env: float = 1.0 - (float(i) / max(1.0, float(frames)))
+		var t: float = float(i) / float(sample_rate)
+		var env: float = 1.0 - (float(i) / maxf(1.0, float(frames)))
 		var sample: float = sin(TAU * freq_hz * t) * env * 0.45
-		playback.push_frame(Vector2(sample, sample))
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.data = data
+	_sfx_player.stream = wav
+	_sfx_player.play()

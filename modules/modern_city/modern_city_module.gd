@@ -572,11 +572,11 @@ func _modernize_building(holder: Node3D) -> void:
 			var st: SurfaceTool = Geo.begin()
 			Geo.prism(st, Vector3(0.0, -size.y * 0.5, 0.0), size.x, size.z, size.y, c_amt)
 			var pm := ArrayMesh.new()
-			Geo.commit_to(st, pm, null)
+			Geo.commit_to(st, pm, _facade_mat)
 			rec["new_mesh"] = pm
-		t.set_instance_shader_parameter(&"mc_style", float(style))
 		_tier_records.append(rec)
 		_apply_tier(rec, true)
+		t.set_instance_shader_parameter(&"mc_style", float(style))
 		var bottom_y: float = hpos.y + t.position.y - size.y * 0.5
 		var top_y: float = bottom_y + size.y
 		var ctr := Vector3(hpos.x + t.position.x, 0.0, hpos.z + t.position.z)
@@ -613,7 +613,7 @@ func _modernize_building(holder: Node3D) -> void:
 			var st2: SurfaceTool = Geo.begin()
 			Geo.prism(st2, Vector3(0.0, -eh * 0.5, 0.0), ew, ed, eh, ec)
 			var pm2 := ArrayMesh.new()
-			Geo.commit_to(st2, pm2, null)
+			Geo.commit_to(st2, pm2, _facade_mat)
 			mi.mesh = pm2
 		else:
 			var bm := BoxMesh.new()
@@ -623,10 +623,11 @@ func _modernize_building(holder: Node3D) -> void:
 		mi.set_meta("vfx_kind", "skip")
 		_root.add_child(mi)
 		mi.global_position = ctr + Vector3(0.0, base_y + eh * 0.5, 0.0)
-		for p in ["wall_tint", "accent_tint", "glow_tint"]:
-			var v: Variant = last.get_instance_shader_parameter(p)
-			if v != null:
-				mi.set_instance_shader_parameter(p, v)
+		if last.material_override is ShaderMaterial:
+			for p in ["wall_tint", "accent_tint", "glow_tint"]:
+				var v: Variant = last.get_instance_shader_parameter(p)
+				if v != null:
+					mi.set_instance_shader_parameter(p, v)
 		mi.set_instance_shader_parameter(&"bsize", Vector3(ew, eh, ed))
 		mi.set_instance_shader_parameter(&"tier_base", base_y)
 		mi.set_instance_shader_parameter(&"seed", float(idx * 7 + 5))
@@ -661,8 +662,9 @@ func _apply_tier(rec: Dictionary, on: bool) -> void:
 	if not is_instance_valid(mi):
 		return
 	var vals: Dictionary = {}
-	for p in PARAMS:
-		vals[p] = mi.get_instance_shader_parameter(p)
+	if mi.material_override is ShaderMaterial:
+		for p in PARAMS:
+			vals[p] = mi.get_instance_shader_parameter(p)
 	mi.mesh = rec["new_mesh"] if on else rec["old_mesh"]
 	mi.material_override = _facade_mat if on else rec["old_mat"]
 	for p in vals.keys():

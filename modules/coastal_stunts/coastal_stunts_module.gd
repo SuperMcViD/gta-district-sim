@@ -253,6 +253,12 @@ func _show_banner(text: String, color: Color) -> void:
 			_banner_label.visible = false
 	)
 
+func _exit_tree() -> void:
+	if is_instance_valid(_sfx_player):
+		_sfx_player.stop()
+		_sfx_player.stream = null
+
+
 func _build_procedural_sfx() -> void:
 	_sfx_player = AudioStreamPlayer.new()
 	var gen := AudioStreamGenerator.new()

@@ -180,6 +180,12 @@ func _update_hud(text: String, color: Color) -> void:
 	var tween := create_tween()
 	tween.tween_property(_combo_label, "scale", Vector2.ONE, 0.14)
 
+func _exit_tree() -> void:
+	if is_instance_valid(_sfx_player):
+		_sfx_player.stop()
+		_sfx_player.stream = null
+
+
 func _build_procedural_sfx() -> void:
 	_sfx_player = AudioStreamPlayer.new()
 	var gen := AudioStreamGenerator.new()

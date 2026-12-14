@@ -423,8 +423,8 @@ func _build_gridiron_field() -> void:
 		var sp: Dictionary = specs[idx]
 		var tnode := Node3D.new()
 		var base := GRIDIRON_ORIGIN + Vector3(0.0, 2.0, float(sp["z"]))
-		tnode.global_position = base
 		_holder.add_child(tnode)
+		tnode.global_position = base
 		var tm := TorusMesh.new()
 		tm.inner_radius = float(sp["r"]) - 0.18
 		tm.outer_radius = float(sp["r"])
