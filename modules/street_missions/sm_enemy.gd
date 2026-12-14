@@ -13,6 +13,7 @@ var hp: float = 80.0
 var move_speed: float = 3.2
 var attack_damage: float = 14.0
 var attack_range: float = 1.9
+var damage_mult: float = 1.0
 var target_player: Node3D = null
 
 var _dead: bool = false
@@ -21,6 +22,8 @@ var _atk_cd: float = 0.0
 var _walk_t: float = 0.0
 var _hit_flash_t: float = 0.0
 var _visual: Node3D = null
+var _hp_bar_bg: MeshInstance3D = null
+var _hp_bar_fill: MeshInstance3D = null
 var _arm_l: Node3D = null
 var _arm_r: Node3D = null
 var _leg_l: Node3D = null
@@ -135,17 +138,37 @@ func _build_visual(sc: float) -> void:
 	_visual.add_child(_leg_r)
 	_add_box(_leg_r, "LegRMesh", Vector3(0.16, 0.84, 0.18), Vector3(0.0, -0.42, 0.0), pants)
 
+	# Compact overhead health bar (appears once damaged)
+	var bg_m := _mat(Color(0.08, 0.08, 0.10), 0.9, 0.0)
+	var fg_m := _mat(Color(0.95, 0.20, 0.18), 0.3, 0.0)
+	fg_m.emission_enabled = true
+	fg_m.emission = Color(1.0, 0.24, 0.18)
+	fg_m.emission_energy_multiplier = 1.8
+	_hp_bar_bg = _add_box_ret(_visual, "HpBg", Vector3(0.68, 0.07, 0.03), Vector3(0.0, 2.02, 0.0), bg_m)
+	_hp_bar_fill = _add_box_ret(_visual, "HpFill", Vector3(0.64, 0.055, 0.04), Vector3(0.0, 2.02, 0.0), fg_m)
+	_hp_bar_bg.visible = false
+	_hp_bar_fill.visible = false
+
 
 func take_damage(amount: float, _attacker: Variant = null) -> void:
 	if _dead:
 		return
-	hp -= amount
+	hp -= amount * maxf(1.0, damage_mult)
 	_hit_flash_t = 0.12
 	if _torso_mat != null:
 		_torso_mat.albedo_color = Color(0.95, 0.22, 0.18)
+	if is_instance_valid(_hp_bar_bg) and is_instance_valid(_hp_bar_fill):
+		var frac: float = clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
+		_hp_bar_bg.visible = frac > 0.0
+		_hp_bar_fill.visible = frac > 0.0
+		_hp_bar_fill.scale.x = maxf(0.02, frac)
 	if hp <= 0.0:
 		_dead = true
 		_dead_t = 1.6
+		if is_instance_valid(_hp_bar_bg):
+			_hp_bar_bg.visible = false
+		if is_instance_valid(_hp_bar_fill):
+			_hp_bar_fill.visible = false
 		collision_layer = 0
 		collision_mask = 0
 		eliminated.emit(self, is_zombie, global_position)
@@ -222,6 +245,10 @@ func _mat(col: Color, rough: float, metal: float) -> StandardMaterial3D:
 
 
 func _add_box(parent: Node3D, nm: String, sz: Vector3, pos: Vector3, mat: Material) -> void:
+	_add_box_ret(parent, nm, sz, pos, mat)
+
+
+func _add_box_ret(parent: Node3D, nm: String, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = nm
 	var bm := BoxMesh.new()
@@ -231,3 +258,4 @@ func _add_box(parent: Node3D, nm: String, sz: Vector3, pos: Vector3, mat: Materi
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	return mi

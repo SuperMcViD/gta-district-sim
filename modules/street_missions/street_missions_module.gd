@@ -6,10 +6,13 @@
 extends "res://scripts/core/activity_module.gd"
 
 const EnemyScript = preload("res://modules/street_missions/sm_enemy.gd")
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const MANIFEST_PATH: String = "res://modules/street_missions/module.json"
 const MENU_ACTION: String = "missions_menu"
 const ZOMBIE_ACTION: String = "zombie_quick_start"
+const BUY_ACTION: String = "zombie_buy"
+const SFX_RATE: int = 22050
+const MYSTERY_WEAPONS: PackedStringArray = ["auto_shotgun", "battle_rifle", "lmg", "minigun", "dmr", "gl", "railgun", "ray_gun"]
 
 # 8-gate street circuit using the v1.11 aligned continuous 7x6 city street grid
 const CIRCUIT_GATES: Array[Vector3] = [
@@ -59,21 +62,29 @@ var _z_spawn_cd: float = 0.0
 var _z_intermission: float = 0.0
 var _z_kills: int = 0
 var _z_points: int = 0
+var _z_pap_tier: int = 0
 var _z_best_wave: int = 0
 var _z_local_hp: float = 100.0
+var _z_stations: Array[Dictionary] = []  # {kind, pos, cost, label}
+var _near_station: Dictionary = {}
 
 # Gate / Bounty / Courier state
 var _gate_idx: int = 0
 var _timer_left: float = 0.0
 var _bounty_left: int = 0
 
-# HUD & Mission Board
+# Audio & HUD
+var _sfx: AudioStreamPlayer = null
+var _snd_wave: AudioStreamWAV = null
+var _snd_buy: AudioStreamWAV = null
 var _hud: CanvasLayer = null
 var _menu_panel: PanelContainer = null
 var _menu_open: bool = false
 var _status_card: PanelContainer = null
 var _status_title: Label = null
 var _status_body: Label = null
+var _buy_panel: PanelContainer = null
+var _buy_label: Label = null
 var _damage_flash: ColorRect = null
 var _damage_flash_a: float = 0.0
 
@@ -91,8 +102,16 @@ func _ready() -> void:
 	_cfg = manifest.get("settings", {})
 	_register_key(MENU_ACTION, KEY_M)
 	_register_key(ZOMBIE_ACTION, KEY_Z)
+	_register_key(BUY_ACTION, KEY_U)
+	_build_sfx()
 	_build_hud()
-	print("StreetMissions v%s: module loaded (M = Mission Board, Z = FPS Zombies)" % VERSION)
+	print("StreetMissions v%s: module loaded (M = Mission Board, Z = FPS Zombies, U = Zombie Stations)" % VERSION)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_sfx):
+		_sfx.stop()
+		_sfx.stream = null
 
 
 func register_world_nodes(root: Node) -> void:
@@ -157,6 +176,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			start_zombie_survival()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(BUY_ACTION) and _active_mode == "zombies" and not _near_station.is_empty():
+		_buy_zombie_station(_near_station)
+		get_viewport().set_input_as_handled()
 
 
 # ======================================================================
@@ -173,9 +195,11 @@ func start_zombie_survival() -> void:
 	_active_mode = "zombies"
 	_z_wave = 0
 	_z_kills = 0
-	_z_points = 0
+	_z_points = 300
+	_z_pap_tier = 0
 	_z_local_hp = 100.0
 	_prepare_holder()
+	_build_zombie_arena()
 	_clear_wanted()
 	if is_instance_valid(_police) and _police.has_method("heal_player"):
 		_police.call("heal_player", 100.0)
@@ -190,7 +214,7 @@ func start_zombie_survival() -> void:
 	# Place glowing supply crate at arena center
 	_spawn_pickup(ZOMBIE_ARENA_CENTER + Vector3(4.0, 0.0, 0.0), "ammo", 999.0)
 	_begin_next_zombie_wave()
-	_notify("DEAD BAY: FPS ZOMBIE OUTBREAK! Aim for headshots (2x). Q = Camera | M = Menu", 4.5)
+	_notify("DEAD BAY: FPS ZOMBIE OUTBREAK! Earn pts for Mystery Box & Pack-a-Punch [U] | Q = FPS | M = Menu", 5.0)
 
 
 func start_street_circuit() -> void:
@@ -267,6 +291,8 @@ func _process(delta: float) -> void:
 	if not _bound or _paused or _active_mode.is_empty():
 		if is_instance_valid(_status_card):
 			_status_card.visible = false
+		if is_instance_valid(_buy_panel):
+			_buy_panel.visible = false
 		return
 
 	if is_instance_valid(_status_card):
@@ -320,19 +346,173 @@ func _tick_zombies(delta: float) -> void:
 			_notify("WAVE %d CLEARED! +$%d | Ammo Refilled | Next wave in 5s..." % [_z_wave, bonus], 4.2)
 
 	_tick_pickups(delta)
+	_tick_zombie_stations()
 	var rem: int = _enemies.size() + _z_to_spawn
-	_status_title.text = "DEAD BAY ZOMBIES — WAVE %d" % _z_wave
+	var pap_txt: String = "  |  PaP T%d" % _z_pap_tier if _z_pap_tier > 0 else ""
+	_status_title.text = "DEAD BAY ZOMBIES — WAVE %d%s" % [_z_wave, pap_txt]
 	if _z_intermission > 0.0:
 		_status_body.text = "NEXT WAVE IN %.1fs  |  KILLS: %d  |  PTS: %d  |  BEST: W%d" % [_z_intermission, _z_kills, _z_points, _z_best_wave]
 	else:
-		_status_body.text = "ZOMBIES LEFT: %d  |  KILLS: %d  |  PTS: %d  |  [Q] FPS  [M] Exit" % [rem, _z_kills, _z_points]
+		_status_body.text = "ZOMBIES LEFT: %d  |  KILLS: %d  |  PTS: %d  |  [U] Buy  [M] Menu" % [rem, _z_kills, _z_points]
 
 
 func _begin_next_zombie_wave() -> void:
 	_z_wave += 1
 	_z_to_spawn = 5 + _z_wave * 3
 	_z_spawn_cd = 0.6
+	_play_sfx(_snd_wave)
 	_notify("WAVE %d INCOMING! (%d Zombies)" % [_z_wave, _z_to_spawn], 3.0)
+
+
+func _build_zombie_arena() -> void:
+	_z_stations.clear()
+	if not is_instance_valid(_mission_holder):
+		return
+	# Tactical cover jersey barriers around the Quarantine Plaza
+	var cover_body := StaticBody3D.new()
+	cover_body.collision_layer = 1
+	cover_body.collision_mask = 0
+	_mission_holder.add_child(cover_body)
+	var conc := StandardMaterial3D.new()
+	conc.albedo_color = Color(0.42, 0.43, 0.45)
+	conc.roughness = 0.88
+	var stripe := StandardMaterial3D.new()
+	stripe.albedo_color = Color(0.95, 0.65, 0.12)
+	stripe.emission_enabled = true
+	stripe.emission = Color(1.0, 0.42, 0.08)
+	stripe.emission_energy_multiplier = 1.6
+	for spec in [
+		[Vector3(-8.0, 0.55, -8.0), Vector3(4.2, 1.1, 0.65)],
+		[Vector3(8.0, 0.55, -8.0), Vector3(4.2, 1.1, 0.65)],
+		[Vector3(-8.0, 0.55, 8.0), Vector3(4.2, 1.1, 0.65)],
+		[Vector3(8.0, 0.55, 8.0), Vector3(4.2, 1.1, 0.65)],
+	]:
+		var p: Vector3 = ZOMBIE_ARENA_CENTER + (spec[0] as Vector3)
+		var sz: Vector3 = spec[1] as Vector3
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = sz
+		mi.mesh = bm
+		mi.material_override = conc
+		mi.position = p
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mission_holder.add_child(mi)
+		var top_s := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(sz.x, 0.10, sz.z + 0.04)
+		top_s.mesh = sm
+		top_s.material_override = stripe
+		top_s.position = p + Vector3(0.0, 0.42, 0.0)
+		top_s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mission_holder.add_child(top_s)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = sz
+		cs.shape = bs
+		cs.position = p
+		cover_body.add_child(cs)
+
+	# 3 COD-Style Zombie Point Kiosks (Mystery Box, Pack-a-Punch, Jugger-Med)
+	_add_zombie_kiosk("mystery", ZOMBIE_ARENA_CENTER + Vector3(-5.5, 0.0, -3.5), 500, Color(1.0, 0.80, 0.18), "MYSTERY BOX\n500 PTS [U]")
+	_add_zombie_kiosk("pap", ZOMBIE_ARENA_CENTER + Vector3(0.0, 0.0, -7.5), 1000, Color(0.70, 0.28, 1.0), "PACK-A-PUNCH\n1000 PTS [U]")
+	_add_zombie_kiosk("med", ZOMBIE_ARENA_CENTER + Vector3(5.5, 0.0, -3.5), 350, Color(0.22, 0.96, 0.52), "JUGGER-MED 100% HP\n350 PTS [U]")
+
+
+func _add_zombie_kiosk(kind: String, pos: Vector3, cost: int, col: Color, sign_txt: String) -> void:
+	var k := Node3D.new()
+	k.position = pos
+	_mission_holder.add_child(k)
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.14, 0.14, 0.18)
+	body_mat.metallic = 0.55
+	body_mat.roughness = 0.40
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = col
+	glow_mat.emission_enabled = true
+	glow_mat.emission = col
+	glow_mat.emission_energy_multiplier = 3.2
+	var box := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.5, 1.15, 0.9) if kind == "mystery" else Vector3(1.15, 2.0, 0.9)
+	box.mesh = bm
+	box.material_override = body_mat
+	box.position = Vector3(0.0, bm.size.y * 0.5, 0.0)
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(box)
+	var strip := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(bm.size.x + 0.08, 0.14, bm.size.z + 0.08)
+	strip.mesh = sm
+	strip.material_override = glow_mat
+	strip.position = Vector3(0.0, bm.size.y - 0.15, 0.0)
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(strip)
+	var lbl := Label3D.new()
+	lbl.text = sign_txt
+	lbl.font_size = 28
+	lbl.outline_size = 8
+	lbl.modulate = col
+	lbl.position = Vector3(0.0, bm.size.y + 0.72, 0.0)
+	lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	k.add_child(lbl)
+	_z_stations.append({"kind": kind, "pos": pos, "cost": cost, "label": sign_txt.replace("\n", " — ")})
+
+
+func _tick_zombie_stations() -> void:
+	_near_station = {}
+	if not is_instance_valid(_player) or not is_instance_valid(_buy_panel):
+		return
+	var ppos: Vector3 = _player.global_position
+	var best_d: float = 3.2
+	for st in _z_stations:
+		var sp: Vector3 = st["pos"] as Vector3
+		var d: float = Vector2(ppos.x - sp.x, ppos.z - sp.z).length()
+		if d < best_d:
+			best_d = d
+			_near_station = st
+	_buy_panel.visible = not _near_station.is_empty()
+	if not _near_station.is_empty():
+		var cost: int = int(_near_station["cost"])
+		var can: bool = _z_points >= cost
+		_buy_label.text = "[U]  %s  (%s)" % [str(_near_station["label"]), "READY!" if can else ("Need %d more pts" % (cost - _z_points))]
+
+
+func _buy_zombie_station(st: Dictionary) -> void:
+	var cost: int = int(st["cost"])
+	var kind: String = str(st["kind"])
+	if _z_points < cost:
+		_notify("Need %d Zombie Points (%d available)." % [cost, _z_points], 2.0)
+		return
+	if kind == "pap" and _z_pap_tier >= 3:
+		_notify("Pack-a-Punch already MAX Tier 3 (2.5x damage)!", 2.2)
+		return
+	_z_points -= cost
+	_play_sfx(_snd_buy)
+	match kind:
+		"mystery":
+			var pick: String = MYSTERY_WEAPONS[_rng.randi() % MYSTERY_WEAPONS.size()]
+			if is_instance_valid(_arsenal):
+				if _arsenal.has_method("grant_weapon"):
+					_arsenal.call("grant_weapon", pick)
+				if _arsenal.has_method("_select"):
+					_arsenal.call("_select", pick)
+				if _arsenal.has_method("refill_ammo"):
+					_arsenal.call("refill_ammo")
+			_notify("MYSTERY BOX: Rolled %s! Full ammo!" % pick.replace("_", " ").to_upper(), 3.2)
+		"pap":
+			_z_pap_tier += 1
+			var mult: float = 1.0 + float(_z_pap_tier) * 0.5
+			for e in _enemies:
+				if is_instance_valid(e):
+					e.set("damage_mult", mult)
+			if is_instance_valid(_arsenal) and _arsenal.has_method("refill_ammo"):
+				_arsenal.call("refill_ammo")
+			_notify("PACK-A-PUNCH TIER %d! Weapons now deal %.1fx damage!" % [_z_pap_tier, mult], 3.5)
+		"med":
+			if is_instance_valid(_police) and _police.has_method("heal_player"):
+				_police.call("heal_player", 100.0)
+			_z_local_hp = 100.0
+			_notify("JUGGER-MED: Health restored to 100%!", 2.5)
 
 
 func _spawn_wave_zombie() -> void:
@@ -359,6 +539,8 @@ func _spawn_enemy(kind: String, wave_scale: float, pos: Vector3) -> void:
 	en.position = pos
 	_mission_holder.add_child(en)
 	en.call("setup", kind, wave_scale, _player)
+	if kind != "syndicate" and _z_pap_tier > 0:
+		en.set("damage_mult", 1.0 + float(_z_pap_tier) * 0.5)
 	en.connect("eliminated", _on_enemy_eliminated)
 	en.connect("attacked_player", _on_enemy_attacked_player)
 	_enemies.append(en)
@@ -508,6 +690,8 @@ func _clear_active_mission(restore_hp: bool) -> void:
 	_active_mode = ""
 	_enemies.clear()
 	_pickups.clear()
+	_z_stations.clear()
+	_near_station = {}
 	_beacon = null
 	_beacon_ring = null
 	if is_instance_valid(_mission_holder):
@@ -591,6 +775,40 @@ func _award_cash(amount: int) -> void:
 			sm.call("save_game")
 
 
+func _build_sfx() -> void:
+	_snd_wave = _make_tone(0.55, 190.0, 310.0, 0.36)
+	_snd_buy = _make_tone(0.24, 520.0, 1040.0, 0.34)
+	_sfx = AudioStreamPlayer.new()
+	if AudioServer.get_bus_index(&"UI") >= 0:
+		_sfx.bus = &"UI"
+	add_child(_sfx)
+
+
+func _make_tone(dur: float, f0: float, f1: float, gain: float) -> AudioStreamWAV:
+	var n: int = int(SFX_RATE * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var ph: float = 0.0
+	for i in range(n):
+		var u: float = float(i) / float(maxi(1, n))
+		var freq: float = lerpf(f0, f1, u)
+		ph += TAU * freq / float(SFX_RATE)
+		var env: float = sin(PI * u) * gain
+		var s: float = (sin(ph) * 0.7 + sin(ph * 1.5) * 0.3) * env
+		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = SFX_RATE
+	w.data = data
+	return w
+
+
+func _play_sfx(stream: AudioStreamWAV) -> void:
+	if is_instance_valid(_sfx) and stream != null and DisplayServer.get_name() != "headless":
+		_sfx.stream = stream
+		_sfx.play()
+
+
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.name = "StreetMissionsHUD"
@@ -642,6 +860,27 @@ func _build_hud() -> void:
 	_status_body.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
 	_status_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	svb.add_child(_status_body)
+
+	# Bottom-center Zombie Station buy prompt [U]
+	_buy_panel = PanelContainer.new()
+	_buy_panel.anchor_left = 0.5
+	_buy_panel.anchor_right = 0.5
+	_buy_panel.anchor_top = 1.0
+	_buy_panel.anchor_bottom = 1.0
+	_buy_panel.offset_left = -255.0
+	_buy_panel.offset_right = 255.0
+	_buy_panel.offset_top = -170.0
+	_buy_panel.offset_bottom = -130.0
+	_buy_panel.visible = false
+	_buy_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_buy_panel.add_theme_stylebox_override("panel", st_sb)
+	_hud.add_child(_buy_panel)
+	_buy_label = Label.new()
+	_buy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_buy_label.add_theme_font_size_override("font_size", 15)
+	_buy_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
+	_buy_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_buy_panel.add_child(_buy_label)
 
 	# Centered Mission Board Modal [M]
 	_menu_panel = PanelContainer.new()
