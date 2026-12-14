@@ -162,7 +162,46 @@ func _build_sports_complex() -> void:
 
 	_build_hoops_court()
 	_build_gridiron_field()
+	_clear_overlapping_beach_trees()
 	print("BaySports v%s: built Crown 23 Hoops & Green & Gold Gridiron at Waterfront Park" % VERSION)
+
+
+func _clear_overlapping_beach_trees() -> void:
+	if not is_instance_valid(_root):
+		return
+	var hoops_rect := Rect2(HOOPS_ORIGIN.x - 10.5, HOOPS_ORIGIN.z - 13.0, 21.0, 26.0)
+	var grid_rect := Rect2(GRIDIRON_ORIGIN.x - 13.5, GRIDIRON_ORIGIN.z - 24.0, 27.0, 48.0)
+	var cleared: int = 0
+	var palms: MultiMeshInstance3D = _root.find_child("IronBayPalms", true, false) as MultiMeshInstance3D
+	if palms != null and palms.multimesh != null:
+		var mm: MultiMesh = palms.multimesh
+		var base_xf: Transform3D = palms.global_transform
+		for i in range(mm.instance_count):
+			var t: Transform3D = mm.get_instance_transform(i)
+			var wp: Vector3 = base_xf * t.origin
+			var p2 := Vector2(wp.x, wp.z)
+			if hoops_rect.has_point(p2) or grid_rect.has_point(p2):
+				mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0.0, -50.0, 0.0)))
+				cleared += 1
+	var pcols: StaticBody3D = _root.find_child("PalmColliders", true, false) as StaticBody3D
+	if pcols != null:
+		for c in pcols.get_children():
+			if c is CollisionShape3D:
+				var cs: CollisionShape3D = c as CollisionShape3D
+				var wp: Vector3 = pcols.global_transform * cs.position
+				var p2 := Vector2(wp.x, wp.z)
+				if hoops_rect.has_point(p2) or grid_rect.has_point(p2):
+					cs.disabled = true
+	for n in _root.find_children("*Tree*", "Node3D", true, false):
+		var n3: Node3D = n as Node3D
+		if n3 == null or _holder.is_ancestor_of(n3):
+			continue
+		var p2 := Vector2(n3.global_position.x, n3.global_position.z)
+		if hoops_rect.has_point(p2) or grid_rect.has_point(p2):
+			n3.visible = false
+			cleared += 1
+	if cleared > 0:
+		print("BaySports v%s: cleared %d overlapping beach trees from courts" % [VERSION, cleared])
 
 
 func _build_hoops_court() -> void:
