@@ -52,6 +52,10 @@ const FAST_TRAVEL_DESTS: Array = [
 	{"name": "Fort Iron Military Base (North-East)", "pos": Vector3(196.0, 0.3, -196.0)},
 	{"name": "Starbay Orbital Starport (North-West)", "pos": Vector3(26.0, 0.3, -206.0)},
 	{"name": "Iron Bay Yacht Shipyard & Jet Skis (West)", "pos": Vector3(-102.0, 0.3, -55.0)},
+	{"name": "Iron Bay Customs (Paint & Turbo Shop)", "pos": Vector3(114.0, 0.3, -32.0)},
+	{"name": "Grand Prix Car Racetrack (East)", "pos": Vector3(374.0, 0.3, 66.0)},
+	{"name": "Motorcycle Superbike Track (East-South)", "pos": Vector3(374.0, 0.3, 226.0)},
+	{"name": "Sky-Ring Air Race Course (Airport Tarmac)", "pos": Vector3(60.0, 0.3, 272.0)},
 ]
 
 var _root: Node = null
