@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 20:35 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 21:11 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit fd854c2, 1 changed paths
+- Git: commit e858d5a, 1 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -22,19 +22,22 @@
 
 | Module | module.json version | code VERSION | entry key | module.json | script |
 | --- | --- | --- | --- | --- | --- |
-| arsenal | 1.3.0 | 1.3 | entry_script | yes | arsenal_module.gd |
+| arsenal | 1.4.0 | 1.4 | entry_script | yes | arsenal_module.gd |
+| bay_sports | 1.0.0 | 1.0.0 | entry_script | yes | bay_sports_module.gd |
 | bench_kit | 1.3.0 | - | entry_script | yes | bench_kit_module.gd |
+| building_interiors | 1.0.0 | 1.0.0 | entry_script | yes | building_interiors_module.gd |
 | city_blocks | 1.0.0 | 1.0.0 | entry_script | yes | city_blocks_module.gd |
 | coastal_stunts | 1.0.0 | - | entry_script | yes | coastal_stunts_module.gd |
 | cribs | 1.0.0 | - | entry_script | yes | cribs_module.gd |
 | cutscene_bridge | 1.0.0 | 1.0.0 | entry_script | yes | cutscene_bridge_module.gd |
 | driving_juice | 1.0.0 | - | entry_script | yes | driving_juice_module.gd |
+| first_person | 1.0.0 | 1.0.0 | entry_script | yes | first_person_module.gd |
 | frame_pacing | 1.0.0 | 1.0.0 | entry_script | yes | frame_pacing_module.gd |
 | gamepad_bridge | 1.0.0 | - | entry_script | yes | gamepad_bridge_module.gd |
 | hero_look | 1.1 | 1.1 | entry_script | yes | hero_look_module.gd |
 | intro_video | 1.0.0 | 1.0.0 | entry_script | yes | intro_video_module.gd |
 | mission_flow | 1.0.0 | - | entry_script | yes | mission_flow_module.gd |
-| modern_city | 1.10.0 | v1.10 | entry_script | yes | modern_city_module.gd |
+| modern_city | 1.11.0 | v1.11 | entry_script | yes | modern_city_module.gd |
 | nightlife_crew | 1.0.0 | - | entry_script | yes | nightlife_crew_module.gd |
 | nightlife_empire | 1.0.0 | - | entry_script | yes | nightlife_empire_module.gd |
 | photoreal | 0.1.1 | P0.1 | entry_script | yes | photoreal_module.gd |
@@ -43,6 +46,7 @@
 | sandbox_scalability | 1.0.0 | - | entry_script | yes | sandbox_scalability_module.gd |
 | shader_warmup | 1.0.0 | 1.0.0 | entry_script | yes | shader_warmup_module.gd |
 | skyline | 1.0.0 | 1.0.0 | entry_script | yes | skyline_module.gd |
+| street_missions | 1.0.0 | 1.0.0 | entry_script | yes | street_missions_module.gd |
 | street_props | 1.0.0 | - | entry_script | yes | street_props_module.gd |
 | test_run_kit | 1.0.0 | - | entry_script | yes | test_run_kit_module.gd |
 | ultra_gfx | 1.1 | 1.1 | entry_script | yes | ultra_gfx_module.gd |
@@ -52,15 +56,21 @@
 ## Keys used in more than one place (check for collisions)
 
 - 1: modules/arsenal/arsenal_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd
+- B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
 - F3: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F4: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F9: modern_city/module.json:modern_city_toggle, modules/modern_city/modern_city_module.gd
+- J: bay_sports/module.json:sports_menu, modules/bay_sports/bay_sports_module.gd
 - L: modules/gamepad_bridge/gamepad_bridge_module.gd, scripts/world/iron_bay_beautifier.gd
+- M: modules/street_missions/street_missions_module.gd, street_missions/module.json:missions_menu
+- N: bay_sports/module.json:sports_interact, modules/bay_sports/bay_sports_module.gd
+- Q: first_person/module.json:fps_toggle, modules/first_person/first_person_module.gd
 - R: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd, scripts/vehicles/vehicle_controller.gd
 - SPACE: modules/cutscene_bridge/cutscene_overlay.gd, scripts/vehicles/vehicle_controller.gd
 - TAB: modules/gamepad_bridge/gamepad_bridge_module.gd, scripts/ui/empire_menu.gd
+- Z: modules/street_missions/street_missions_module.gd, street_missions/module.json:zombie_quick_start
 
 ## Assets
 
@@ -88,7 +98,7 @@
 
 ## Last startup gate
 
-- gate_20261213_202233.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_211057.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
