@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 20:13 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 20:35 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit f524fe7, 0 changed paths
+- Git: commit fd854c2, 1 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -88,7 +88,7 @@
 
 ## Last startup gate
 
-- gate_20261213_201238.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_202233.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
@@ -96,42 +96,23 @@
 
 ## Last bench suite (tools/iron_bay_bench_suite.sh)
 
-Source: logs/bench_suite_20261213_185001.txt
+Source: logs/bench_suite_20261213_202233.txt
 
 ```
-Bench suite 20261213_185001 mode=fullscreen (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_185001)
+Bench suite 20261213_202233 mode=core (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_202233)
 === STEP 3: summary. Targets: avg >= 60 FPS (capped runs >= 59.5), 1% low >= 50 FPS, P99 <= 20 ms, VRAM <= 2048 MB, physics <= 3 ms, 0 script errors
 run                         avgFPS  1%low  p99ms   maxms hitch  gpuMs  cpuMs  draws     prims   objs  vramMB physMs cars  occ  err  verdict
-int_uncapped_t8              78.41  57.51  17.39  339.64    11  12.34   0.83    694    530464   1009  1662.6  1.995    8    0    0  PASS
-cap_fs_default               60.00  50.95  19.63   25.55     0  12.23   0.88   1280   1169156   1652  1665.4  1.544    8    0    0  PASS
-cap_fs_vsync1                56.06  49.63  20.15 3659.19     5  12.34   1.46   1271   1185849   1651  1657.7  1.742    8    0    0  FAIL: avg 1%low p99
-cap_win_default              60.00  55.03  18.17   20.90     0  12.30   0.62   1354   1210998   1733  1662.4  1.107    8    0    0  PASS
-cap_fs_default_end           60.00  50.43  19.83   21.13     0  12.16   1.03   1279   1168044   1651  1665.4  1.558    8    0    0  PASS
-int_fs_uncapped_t8           81.34  58.51  17.09   18.39     0  12.12   1.34    693    538476   1006  1665.4  2.488    8    0    0  PASS
-Passed 5 of 6 runs.
-Display (int_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1920x958 scaling_mode=0 scale=1.00 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
-=== STEP 3c: frame pacing under the 60 FPS cap (baseline route, traffic 8). V-Sync: 0 off, 1 on, 2 adaptive, 3 mailbox.
-sdMs = frame-time std dev, jitMs = mean change between frames, onTgt% = frames within 1 ms of 16.67 ms; higher onTgt% and lower jitMs pace better.
-run                    vsReq vsAct  avgFPS  1%low  p99ms   maxms   sdMs  jitMs onTgt%  reas stuck  window
-cap_fs_default            -1     0   60.00  50.95  19.63   25.55   1.27   2.14   59.7     0 false  1920x1080
-cap_fs_vsync1              1     1   56.06  49.63  20.15 3659.19  62.86   4.61   57.0     0 false  1920x1080
-cap_win_default           -1     0   60.00  55.03  18.17   20.90   0.86   1.57   78.1     0 false  1920x958
-cap_fs_default_end        -1     0   60.00  50.43  19.83   21.13   1.44   2.44   53.9     0 false  1920x1080
-Most frames on target: cap_win_default (78.1% within 1 ms of 16.67 ms). Compare with cap_vsync_default and cap_vsync_default_end for noise.
-=== STEP 3d: fullscreen vs windowed
-cap_fs_default       refresh_hz=120.00 vsync_actual=0 screen=1920x1080 screen_scale=1.00 window=1920x1080 render_px=1536x864
-cap_win_default      refresh_hz=120.00 vsync_actual=0 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814
-int_fs_uncapped_t8   refresh_hz=120.00 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x1080 render_px=1536x864
-int_uncapped_t8      refresh_hz=120.00 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1920x958
-Interior route uncapped: windowed 78.41 FPS / GPU 12.34 ms, fullscreen 81.34 FPS / GPU 12.12 ms (1% low 57.51 vs 58.51).
-FramePacing lines (fullscreen runs):
-  cap_fs_default: FramePacing 1.0.0: active (V-Sync 0 while capped, platform macOS)
-  cap_fs_default: FramePacing 1.0.0: V-Sync 1 -> 0 (frame cap 60 FPS)
-  cap_fs_default: FramePacing 1.0.0: another script set V-Sync to 1; set back to 0
-  cap_fs_default_end: FramePacing 1.0.0: active (V-Sync 0 while capped, platform macOS)
-  cap_fs_default_end: FramePacing 1.0.0: V-Sync 1 -> 0 (frame cap 60 FPS)
-  cap_fs_default_end: FramePacing 1.0.0: another script set V-Sync to 1; set back to 0
-REPORTED references (windowed, before skyline and city_blocks): pacing suite 20261213_174247 default 75.9% / 74.0% on target, jitter 1.66 / 1.73 ms;
-  fx suite 20261213_165318 interior route uncapped 78.75 FPS avg, 1% low 61.4.
-Tearing is not measurable by the bench (macOS screen capture shows the composited image). If you watched the fullscreen runs, tell Claude whether you saw tearing.
+base_capped_t8               60.00  52.46  19.06   21.29     0  12.05   0.67   1257   1113645   1629  1682.0  1.484    8    0    0  PASS
+base_uncapped_t8             82.30  62.70  15.95   17.12     0  12.01   0.93   1217   1079038   1587  1685.6  1.566    8    0    0  PASS
+exp_uncapped_t8              79.79  61.46  16.27   18.03     0  12.39   0.76    643    524926    983  1687.5  1.780    8    0    0  PASS
+exp_uncapped_t0              81.26  63.34  15.79   16.83     0  12.16   0.80    598    511633    930  1687.2  1.506    0    0    0  PASS
+exp_uncapped_t16             79.32  61.35  16.30   18.56     0  12.47   0.74    684    541528   1031  1686.2  1.968   16    0    0  PASS
+exp_uncapped_t24             80.08  60.39  16.56   18.78     0  12.35   0.74    705    551758   1060  1664.9  2.212   24    0    0  PASS
+exp_uncapped_t8_notrees      83.09  63.25  15.81   19.05     0  11.90   0.76    588    317737    925  1687.5  1.850    8    0    0  PASS
+exp_uncapped_t8_occlusion    80.22  61.63  16.23   43.16     2  12.28   0.93    527    447496    857  1793.3  1.810    8   39    0  PASS
+exp_uncapped_t8_jolt         79.48  61.60  16.23   26.26     0  12.44   0.88    643    524283    983  1686.4  1.803    8    0    0  PASS
+int_uncapped_t8              79.94  60.99  16.40   17.63     0  12.37   0.81    708    541141   1023  1697.9  1.799    8    0    0  PASS
+Passed 10 of 10 runs.
+Lights fix (vfx_vehicle_lights, traffic 0): CONFIRMED, 0 script errors (was 6,260 per run).
+Display (base_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814 scaling_mode=1 scale=0.85 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
 ```

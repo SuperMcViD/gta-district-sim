@@ -20,15 +20,18 @@ Written: Sun Dec 13 2026, ~8:15 PM CST, by Antigravity on branch `city-blocks`.
 - `--disable-module` verified for `shader_warmup`, `photoreal`, `city_blocks`, and `mission_flow`.
 - Real Metal GPU before/after renders verified in `logs/look_before/` vs `logs/look_after/`.
 
-## NEXT BENCHMARKS TO RUN (hands-off on Mac)
-1. **Fullscreen suite (~10 min)** — compares `shader_warmup` + `UltraGfx` polling + `PhysicalSky` against baseline suite `20261213_185001`:
-   `bash tools/iron_bay_bench_suite.sh fullscreen`
-2. **Core + Jolt physics A/B (~17 min)** — checks expanded route FPS, traffic scaling (`0/8/16/24`), occlusion culling, and Jolt 3D physics (relevant to collision jitter):
-   `bash tools/iron_bay_bench_suite.sh core`
-3. **Optional FX cost suite (~24 min)** — isolates GPU ms per post-process effect to hunt the fixed 7–8 ms GPU baseline:
-   `bash tools/iron_bay_bench_suite.sh fx`
+## VERIFIED BENCHMARK RESULTS (Dec 13, 2026 on `fd854c2`)
+- **Fullscreen suite `20261213_201523`**: **6 / 6 PASS** (`0` script errors, **`0` hitches** across all 6 runs; baseline `20261213_185001` was 5 / 6 with 16 hitches).
+  - `int_uncapped_t8`: `79.70 FPS`, 1% low `59.95`, `max_ms 17.62 ms` (down from `339.64 ms`, `11` hitches; mid-run `pipe_comp_delta = 5`).
+  - `cap_fs_vsync1`: PASS `60.00 FPS`, `max_ms 20.07 ms` (down from `3,659.19 ms` stall).
+  - Frame pacing: `cap_fs_default` `74.3%` / `cap_fs_default_end` `74.1%` on-target (`1.68–1.71 ms` jitter, 1% low `53.87 / 52.71`) vs `cap_fs_vsync1` `6.1%` on-target (`3.62 ms` jitter) — confirms keeping V-Sync OFF.
+- **Core + Jolt suite `20261213_202233`**: **10 / 10 PASS** (`0` script errors, `0` hitches on all default/traffic/Jolt/interior runs).
+  - `base_uncapped_t8`: `82.30 FPS` (1% low `62.70`, `max_ms 17.12 ms`).
+  - Traffic scaling (`0 / 8 / 16 / 24`): `81.26 / 79.79 / 79.32 / 80.08 FPS` (`physics 1.51–2.21 ms <= 3.0 ms`).
+  - `exp_uncapped_t8_jolt` (Jolt Physics 3D): PASS, `79.48 FPS`, 1% low `61.60`, `p99 16.23 ms`, `physics 1.803 ms`, `0` hitches, `0` script errors — viable drop-in candidate for vehicle collision jitter.
+  - `int_uncapped_t8`: `79.94 FPS`, 1% low `60.99`, `max_ms 17.63 ms`, `0` hitches.
 
-## NEXT ACTIONS (after benchmarks)
-1. Compare new `fullscreen` suite vs `20261213_185001` (verify `cap_fs_vsync1` 3.66 s stall and `int_uncapped_t8` 147–340 ms hitches are gone, and check `PhysicalSky` GPU cost).
-2. Investigate vehicle collision jitter / Jolt Physics 3D A/B from `core` suite (`exp_uncapped_t8_jolt`).
-3. Enterable, purchasable buildings (cribs + nightlife venues first).
+## NEXT ACTIONS
+1. Optional playtest of **Jolt Physics 3D** (`physics/3d/physics_engine="Jolt Physics"`) to confirm whether it eliminates vehicle collision jitter, before committing it to `project.godot`.
+2. Optional `fx` benchmark suite (`bash tools/iron_bay_bench_suite.sh fx`, ~24 min) if you want to hunt the ~`12 ms` GPU baseline.
+3. **Enterable, purchasable buildings** (doors and small interiors for existing cribs and nightlife venues first, using their purchase code).
