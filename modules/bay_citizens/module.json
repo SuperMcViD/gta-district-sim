@@ -1,0 +1,12 @@
+{
+  "id": "bay_citizens",
+  "name": "Iron Bay Stylized Citizens",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_citizens/bay_citizens_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {},
+  "settings": {
+    "extra_citizens": 22
+  }
+}
