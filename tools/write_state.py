@@ -173,6 +173,12 @@ def main():
         lines = [ln for ln in benches[-1].read_text(errors="replace").splitlines() if "IronBayBench SUMMARY:" in ln]
         if lines:
             out += ["", "## Last windowed benchmark", "", f"- {benches[-1].name}: {lines[-1].lstrip('# ')}"]
+    # Added Dec 13 2026 (Claude): results section that tools/iron_bay_bench_suite.sh copies to logs/.
+    suites = sorted((ROOT / "logs").glob("bench_suite_*.txt")) if (ROOT / "logs").exists() else []
+    if suites:
+        rows = [ln.rstrip() for ln in suites[-1].read_text(errors="replace").splitlines() if ln.strip()]
+        out += ["", "## Last bench suite (tools/iron_bay_bench_suite.sh)", "", f"Source: logs/{suites[-1].name}", "", "```"]
+        out += rows + ["```"]
     (ROOT / "STATE.md").write_text("\n".join(out) + "\n")
     print(f"Wrote {ROOT / 'STATE.md'}")
 

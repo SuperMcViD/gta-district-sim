@@ -2,7 +2,8 @@
 # Iron Bay deterministic windowed benchmark runner (Top 100 #5 & #6).
 # Usage:
 #   bash ~/gta-district-sim/tools/iron_bay_bench.sh              # full scene CSV benchmark
-#   bash ~/gta-district-sim/tools/iron_bay_bench.sh --no-trees   # hides the 10 Poly Haven beautifier trees (A/B budget test)
+#   bash ~/gta-district-sim/tools/iron_bay_bench.sh --no-trees   # hides rendered city trees (A/B budget test)
+#   bash ~/gta-district-sim/tools/iron_bay_bench.sh --route=expanded --traffic=16
 #   bash ~/gta-district-sim/tools/iron_bay_bench.sh --sec=8      # custom flight duration
 set -u
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,6 +17,8 @@ USER_ARGS=("--bench")
 for a in "$@"; do
   case "$a" in
     --no-trees) USER_ARGS+=("--bench-no-trees") ;;
+    --route=*) USER_ARGS+=("--bench-route=${a#--route=}") ;;
+    --traffic=*) USER_ARGS+=("--bench-traffic=${a#--traffic=}") ;;
     --sec=*) USER_ARGS+=("--bench-sec=${a#--sec=}") ;;
     --out=*) USER_ARGS+=("--bench-out=${a#--out=}") ;;
     *) USER_ARGS+=("$a") ;;
@@ -28,12 +31,12 @@ RC=$?
 TERM_LOG="$(bash "$PROJECT_DIR/tools/next_terminal_log.sh" iron_bay_bench 2>/dev/null || true)"
 if [ -n "$TERM_LOG" ]; then
   {
-    grep "IronBayBench" "$LOG"
+    grep -E "BenchKit|BENCH SUMMARY|IronBayBench" "$LOG"
     echo "Log: $LOG"
   } | tee "$TERM_LOG"
   echo "Saved terminal response: $TERM_LOG"
 else
-  grep "IronBayBench" "$LOG"
+  grep -E "BenchKit|BENCH SUMMARY|IronBayBench" "$LOG"
   echo "Log: $LOG"
 fi
 exit "$RC"
