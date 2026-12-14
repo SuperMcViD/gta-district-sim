@@ -1,18 +1,26 @@
-## Iron Bay World Expansions v1.0.0:
-##   1. Iron Bay International Airport (South: 300m lighted runway, terminal, ATC tower, flyable Private Jet)
-##   2. Fort Iron Military Base (North-East: security walls, watchtowers, hangar, radar dome, stealth jet, tank, supply crate)
-##   3. Starbay Orbital Starport (North-West: 65m stainless Star-Lifter rocket, 75m catch tower, cryo tanks, LIVE Launch Console [O])
-##   4. Iron Bay Shipyard & Marina (West Ocean: dry-dock gantry, floating piers, piloteable Luxury Super-Yacht & 4 Neon Jet Skis [O])
+## Iron Bay World Expansions v1.1.0:
+##   1. Iron Bay International Airport (South: 310m lighted runway, glass terminal, ATC tower, flyable Executive Jet)
+##   2. Fort Iron Military Base (North-East: dual hangars, HQ bunker, helipad + flyable Gunship Chopper, flyable Stealth Jet,
+##      drivable Main Battle Tank & Tactical Humvee, radar array, fuel depot, watchtowers, Spec-Ops Supply [O])
+##   3. Starbay Orbital Starport (North-West: 44m Orbital Assembly Mega-Bay, 65m Star-Lifter rocket + 75m catch tower + LIVE launch [O],
+##      Cryo Tank Farm + pipe bridge, Mission Control, Starship Crawler, drivable 6x6 Cyber-Rover)
+##   4. Iron Bay Shipyard & Marina (West Ocean: dry-dock gantry, floating piers, piloteable Luxury Super-Yachts & 4 Neon Jet Skis [O])
+## Zero Z-fighting: all base decks sit cleanly at y=0.16m above District/Ground (y=0.00m), tarmac at y=0.24m, markings at y=0.30m.
 ## Plug-in ActivityModule: zero frozen core edits, --disable-module=bay_world_expansions safe, shadowless for 75+ FPS.
 extends "res://scripts/core/activity_module.gd"
 
 const CraftScript = preload("res://modules/bay_world_expansions/water_and_air_craft.gd")
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const INTERACT_ACTION: String = "world_interact"
 const SFX_RATE: int = 22050
 
-const LAUNCH_CONSOLE_POS := Vector3(18.0, 0.0, -225.0)
-const MIL_SUPPLY_POS := Vector3(198.0, 0.0, -214.0)
+# Clean elevation ladder eliminating ALL z-fighting with District/Ground (y = 0.000)
+const DECK_Y: float = 0.16
+const TARMAC_Y: float = 0.24
+const MARK_Y: float = 0.30
+
+const LAUNCH_CONSOLE_POS := Vector3(26.0, DECK_Y, -222.0)
+const MIL_SUPPLY_POS := Vector3(207.5, DECK_Y, -214.0)
 
 var _root: Node = null
 var _holder: Node3D = null
@@ -29,8 +37,8 @@ var _radar_dishes: Array[Node3D] = []
 var _rocket_node: Node3D = null
 var _rocket_flame: MeshInstance3D = null
 var _rocket_light: OmniLight3D = null
-var _rocket_pad_pos := Vector3(18.0, 1.2, -268.0)
-var _launch_state: String = "idle"      # "idle", "countdown", "ascending", "resetting"
+var _rocket_pad_pos := Vector3(24.0, DECK_Y + 3.2, -272.0)
+var _launch_state: String = "idle"      # "idle", "countdown", "ascending"
 var _launch_t: float = 0.0
 var _rocket_vel: float = 0.0
 
@@ -52,7 +60,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_sfx()
 	_build_hud()
-	print("BayWorldExpansions v%s: module loaded (Airport, Military Base, Starbay Starport, Yacht Shipyard)" % VERSION)
+	print("BayWorldExpansions v%s: module loaded (Airport, Fort Iron Military Base, Starbay Starport, Yacht Shipyard)" % VERSION)
 
 
 func _exit_tree() -> void:
@@ -112,7 +120,7 @@ func _build_all_districts() -> void:
 	_build_military_base()
 	_build_starport()
 	_build_shipyard_marina()
-	print("BayWorldExpansions v%s: built Airport, Fort Iron Military Base, Starbay Starport, and Yacht/JetSki Shipyard" % VERSION)
+	print("BayWorldExpansions v%s: built z-fight-free Airport, Fort Iron Military Base, Starbay Starport & Marina" % VERSION)
 
 
 func _build_airport() -> void:
@@ -125,39 +133,36 @@ func _build_airport() -> void:
 	a.add_child(body)
 
 	var tarmac := _mat(Color(0.16, 0.17, 0.19), 0.78, 0.0)
-	var concrete := _mat(Color(0.58, 0.59, 0.60), 0.85, 0.0)
+	var concrete := _mat(Color(0.56, 0.58, 0.60), 0.85, 0.0)
 	var glass := _mat(Color(0.14, 0.28, 0.42), 0.12, 0.65)
 	var white := _mat(Color(0.94, 0.95, 0.96), 0.55, 0.0)
 	var rwy_light := _emissive(Color(0.32, 0.96, 1.0), 3.6)
 
-	# Full Airport Peninsula Deck (z = 214..318, x = -35..335) cleanly inside the south seawall!
-	_add_solid_box(a, body, "AirportDeck", Vector3(370.0, 1.0, 104.0), Vector3(150.0, -0.5, 266.0), concrete)
-	_add_box(a, "Runway", Vector3(310.0, 0.06, 24.0), Vector3(155.0, 0.03, 296.0), tarmac)
-	# Centerline dashes & threshold bars + runway lights
+	# Concrete Airport Deck cleanly at DECK_Y (0.16m above District/Ground -> zero z-fighting!)
+	_add_solid_box(a, body, "AirportDeck", Vector3(370.0, 1.16, 102.0), Vector3(150.0, DECK_Y - 0.58, 267.0), concrete)
+	_add_box(a, "Runway", Vector3(310.0, 0.08, 24.0), Vector3(155.0, TARMAC_Y - 0.04, 296.0), tarmac)
 	var rx: float = 12.0
 	while rx < 300.0:
-		_add_box(a, "RwyDash", Vector3(8.5, 0.08, 0.6), Vector3(rx, 0.04, 296.0), white)
-		_add_box(a, "RwyLightN", Vector3(0.4, 0.35, 0.4), Vector3(rx, 0.18, 283.2), rwy_light)
-		_add_box(a, "RwyLightS", Vector3(0.4, 0.35, 0.4), Vector3(rx, 0.18, 308.8), rwy_light)
+		_add_box(a, "RwyDash", Vector3(8.5, 0.06, 0.7), Vector3(rx, MARK_Y - 0.03, 296.0), white)
+		_add_box(a, "RwyLightN", Vector3(0.4, 0.42, 0.4), Vector3(rx, DECK_Y + 0.21, 283.2), rwy_light)
+		_add_box(a, "RwyLightS", Vector3(0.4, 0.42, 0.4), Vector3(rx, DECK_Y + 0.21, 308.8), rwy_light)
 		rx += 22.0
-	# Glass Terminal Building
-	_add_solid_box(a, body, "TerminalMain", Vector3(72.0, 11.0, 22.0), Vector3(82.0, 5.5, 240.0), concrete)
-	_add_box(a, "TerminalGlass", Vector3(68.0, 7.5, 22.4), Vector3(82.0, 5.8, 240.0), glass)
-	_add_box(a, "TerminalRoof", Vector3(76.0, 0.8, 26.0), Vector3(82.0, 11.4, 240.0), white)
-	_add_sign(a, "IRON BAY INTERNATIONAL AIRPORT\nFLYABLE PRIVATE JET ON TARMAC [O]", Vector3(82.0, 14.5, 228.0), Color(0.32, 0.94, 1.0), 54)
+	# Glass Terminal Building (glass proud by 0.25m on front/back)
+	_add_solid_box(a, body, "TerminalMain", Vector3(72.0, 11.0, 22.0), Vector3(82.0, DECK_Y + 5.5, 240.0), concrete)
+	_add_box(a, "TerminalGlass", Vector3(68.0, 7.2, 22.5), Vector3(82.0, DECK_Y + 5.8, 240.0), glass)
+	_add_box(a, "TerminalRoof", Vector3(76.0, 0.8, 26.0), Vector3(82.0, DECK_Y + 11.4, 240.0), white)
+	_add_sign(a, "IRON BAY INTERNATIONAL AIRPORT\nFLYABLE PRIVATE JET ON TARMAC [O]", Vector3(82.0, DECK_Y + 14.5, 228.0), Color(0.32, 0.94, 1.0), 54)
 	# Air Traffic Control Tower + rotating radar dish
-	_add_solid_box(a, body, "ATCShaft", Vector3(7.0, 28.0, 7.0), Vector3(144.0, 14.0, 240.0), concrete)
-	_add_box(a, "ATCCab", Vector3(11.0, 4.2, 11.0), Vector3(144.0, 29.8, 240.0), glass)
-	_add_box(a, "ATCRoof", Vector3(12.2, 0.8, 12.2), Vector3(144.0, 32.3, 240.0), white)
+	_add_solid_box(a, body, "ATCShaft", Vector3(7.0, 28.0, 7.0), Vector3(144.0, DECK_Y + 14.0, 240.0), concrete)
+	_add_box(a, "ATCCab", Vector3(11.0, 4.2, 11.0), Vector3(144.0, DECK_Y + 29.8, 240.0), glass)
+	_add_box(a, "ATCRoof", Vector3(12.2, 0.8, 12.2), Vector3(144.0, DECK_Y + 32.3, 240.0), white)
 	var radar := Node3D.new()
-	radar.position = Vector3(144.0, 34.0, 240.0)
+	radar.position = Vector3(144.0, DECK_Y + 34.0, 240.0)
 	a.add_child(radar)
 	_add_box(radar, "Dish", Vector3(4.2, 1.2, 0.35), Vector3.ZERO, white)
 	_radar_dishes.append(radar)
-	# Parked Commercial Airliner display
-	_build_airliner_display(a, Vector3(198.0, 0.0, 260.0))
-	# Flyable Private Jet ready on tarmac!
-	_spawn_craft("jet", "Iron Bay Executive Jet", Vector3(44.0, 0.2, 272.0), PI * 0.5, Color(0.98, 0.78, 0.16))
+	_build_airliner_display(a, Vector3(198.0, DECK_Y, 260.0))
+	_spawn_craft("jet", "Iron Bay Executive Jet", Vector3(44.0, DECK_Y + 0.15, 272.0), PI * 0.5, Color(0.98, 0.78, 0.16))
 
 
 func _build_airliner_display(parent: Node3D, pos: Vector3) -> void:
@@ -181,47 +186,144 @@ func _build_military_base() -> void:
 	m.add_child(body)
 
 	var pad_mat := _mat(Color(0.36, 0.38, 0.35), 0.88, 0.0)
-	var olive := _mat(Color(0.24, 0.29, 0.20), 0.72, 0.15)
-	var wall_m := _mat(Color(0.46, 0.47, 0.45), 0.85, 0.0)
+	var tarmac := _mat(Color(0.18, 0.19, 0.20), 0.82, 0.0)
+	var olive := _mat(Color(0.24, 0.30, 0.20), 0.72, 0.15)
+	var olive_dark := _mat(Color(0.16, 0.20, 0.14), 0.76, 0.18)
+	var wall_m := _mat(Color(0.48, 0.49, 0.46), 0.85, 0.0)
 	var steel := _mat(Color(0.20, 0.22, 0.25), 0.45, 0.70)
+	var sand := _mat(Color(0.62, 0.56, 0.42), 0.90, 0.0)
+	var glass := _mat(Color(0.10, 0.18, 0.24), 0.12, 0.65)
+	var yellow := _mat(Color(0.96, 0.78, 0.14), 0.50, 0.0)
 	var red_glow := _emissive(Color(1.0, 0.22, 0.18), 3.4)
+	var green_glow := _emissive(Color(0.24, 1.0, 0.46), 3.2)
+	var warm_lamp := _emissive(Color(1.0, 0.92, 0.74), 4.0)
 
-	# Concrete Military Deck (z = -315..-171, x = 140..338) connected cleanly to x=184/258 north avenues
-	_add_solid_box(m, body, "MilDeck", Vector3(198.0, 1.0, 144.0), Vector3(239.0, -0.5, -243.0), pad_mat)
-	# Perimeter walls (with gate opening at x=196, z=-185) + 4 guard watchtowers
-	_add_solid_box(m, body, "WallN", Vector3(192.0, 4.2, 0.8), Vector3(239.0, 2.1, -310.0), wall_m)
-	_add_solid_box(m, body, "WallW", Vector3(0.8, 4.2, 126.0), Vector3(143.0, 2.1, -247.0), wall_m)
-	_add_solid_box(m, body, "WallE", Vector3(0.8, 4.2, 126.0), Vector3(335.0, 2.1, -247.0), wall_m)
-	_add_solid_box(m, body, "WallSL", Vector3(44.0, 4.2, 0.8), Vector3(165.0, 2.1, -184.0), wall_m)
-	_add_solid_box(m, body, "WallSR", Vector3(124.0, 4.2, 0.8), Vector3(273.0, 2.1, -184.0), wall_m)
-	_add_box(m, "GateArch", Vector3(26.0, 1.2, 1.4), Vector3(198.0, 6.4, -184.0), steel)
-	_add_box(m, "GateAlert", Vector3(24.0, 0.2, 0.2), Vector3(198.0, 5.6, -183.2), red_glow)
-	_add_sign(m, "FORT IRON MILITARY BASE\nRESTRICTED AIRFIELD & ARMORY", Vector3(198.0, 8.6, -184.0), Color(1.0, 0.34, 0.24), 52)
-	for wx in [146.0, 332.0]:
-		for wz in [-307.0, -187.0]:
-			_add_box(m, "WatchTower", Vector3(3.6, 11.5, 3.6), Vector3(float(wx), 5.75, float(wz)), wall_m)
-			_add_box(m, "WatchBeacon", Vector3(0.8, 0.8, 0.8), Vector3(float(wx), 12.2, float(wz)), red_glow)
-	# Aircraft Hangar + Radar Dome
-	_add_solid_box(m, body, "Hangar", Vector3(38.0, 12.5, 28.0), Vector3(290.0, 6.25, -268.0), olive)
+	# Concrete Military Base Deck cleanly at DECK_Y = 0.16m (ZERO z-fighting with District/Ground!)
+	_add_solid_box(m, body, "MilDeck", Vector3(198.0, 1.16, 142.0), Vector3(239.0, DECK_Y - 0.58, -244.0), pad_mat)
+	# Internal Base Tarmac Road Grid & Airfield Apron cleanly at TARMAC_Y = 0.24m (8cm proud of deck)
+	_add_box(m, "BaseMainAve", Vector3(14.0, 0.08, 120.0), Vector3(198.0, TARMAC_Y - 0.04, -242.0), tarmac)
+	_add_box(m, "BaseCrossRoad", Vector3(142.0, 0.08, 12.0), Vector3(244.0, TARMAC_Y - 0.04, -252.0), tarmac)
+	_add_box(m, "HelipadApron", Vector3(24.0, 0.08, 24.0), Vector3(228.0, TARMAC_Y - 0.04, -280.0), tarmac)
+	_add_box(m, "JetApron", Vector3(36.0, 0.08, 30.0), Vector3(262.0, TARMAC_Y - 0.04, -278.0), tarmac)
+	# Crisp Helipad 'H' + Safety Stripes cleanly at MARK_Y = 0.30m (6cm proud of tarmac)
+	_add_box(m, "HeliH_L", Vector3(1.2, 0.06, 10.0), Vector3(224.5, MARK_Y - 0.03, -280.0), yellow)
+	_add_box(m, "HeliH_R", Vector3(1.2, 0.06, 10.0), Vector3(231.5, MARK_Y - 0.03, -280.0), yellow)
+	_add_box(m, "HeliH_Bar", Vector3(6.2, 0.06, 1.2), Vector3(228.0, MARK_Y - 0.03, -280.0), yellow)
+	for hx in [217.0, 239.0]:
+		for hz in [-291.0, -269.0]:
+			_add_box(m, "HeliStrobe", Vector3(0.55, 0.35, 0.55), Vector3(float(hx), TARMAC_Y + 0.18, float(hz)), green_glow)
+
+	# Non-overlapping Perimeter Walls (clean corner joints, zero intersecting faces!)
+	_add_solid_box(m, body, "WallN", Vector3(190.4, 4.4, 0.9), Vector3(239.0, DECK_Y + 2.2, -310.0), wall_m)
+	_add_solid_box(m, body, "WallW", Vector3(0.9, 4.4, 125.0), Vector3(143.3, DECK_Y + 2.2, -247.0), wall_m)
+	_add_solid_box(m, body, "WallE", Vector3(0.9, 4.4, 125.0), Vector3(334.7, DECK_Y + 2.2, -247.0), wall_m)
+	_add_solid_box(m, body, "WallSL", Vector3(41.0, 4.4, 0.9), Vector3(164.5, DECK_Y + 2.2, -184.0), wall_m)
+	_add_solid_box(m, body, "WallSR", Vector3(121.0, 4.4, 0.9), Vector3(273.5, DECK_Y + 2.2, -184.0), wall_m)
+	# Security Gatehouse + Overhead Checkpoint Arch + Striped Barrier Arm
+	_add_solid_box(m, body, "GatePillarL", Vector3(2.0, 7.2, 2.0), Vector3(186.0, DECK_Y + 3.6, -184.0), wall_m)
+	_add_solid_box(m, body, "GatePillarR", Vector3(2.0, 7.2, 2.0), Vector3(212.0, DECK_Y + 3.6, -184.0), wall_m)
+	_add_box(m, "GateArch", Vector3(28.0, 1.4, 2.2), Vector3(199.0, DECK_Y + 7.2, -184.0), steel)
+	_add_box(m, "GateAlert", Vector3(24.0, 0.25, 0.25), Vector3(199.0, DECK_Y + 6.4, -182.7), red_glow)
+	_add_solid_box(m, body, "GuardBooth", Vector3(4.2, 3.2, 4.2), Vector3(183.0, DECK_Y + 1.6, -190.0), olive)
+	_add_box(m, "GuardGlass", Vector3(4.48, 1.2, 3.2), Vector3(183.0, DECK_Y + 2.1, -190.0), glass)
+	_add_sign(m, "FORT IRON MILITARY BASE\nSTEALTH JET • GUNSHIP • TANK • ARMORY [O]", Vector3(199.0, DECK_Y + 9.6, -184.0), Color(1.0, 0.36, 0.24), 52)
+
+	# 4 Detailed Corner Guard Watchtowers (legs + elevated cabin + tinted glass + roof + beacon)
+	for wx in [147.0, 331.0]:
+		for wz in [-306.0, -188.0]:
+			_add_solid_box(m, body, "TowerBase", Vector3(3.6, 8.5, 3.6), Vector3(float(wx), DECK_Y + 4.25, float(wz)), wall_m)
+			_add_box(m, "TowerCab", Vector3(4.8, 3.0, 4.8), Vector3(float(wx), DECK_Y + 10.0, float(wz)), olive)
+			_add_box(m, "TowerGlass", Vector3(5.05, 1.2, 5.05), Vector3(float(wx), DECK_Y + 10.2, float(wz)), glass)
+			_add_box(m, "TowerRoof", Vector3(5.4, 0.5, 5.4), Vector3(float(wx), DECK_Y + 11.75, float(wz)), steel)
+			_add_box(m, "TowerBeacon", Vector3(0.8, 0.8, 0.8), Vector3(float(wx), DECK_Y + 12.4, float(wz)), red_glow)
+
+	# Dual Open-Front Military Aircraft & Armor Hangars (East side)
+	for hz in [-280.0, -234.0]:
+		_build_open_hangar(m, body, Vector3(304.0, DECK_Y, float(hz)), olive, olive_dark, steel, warm_lamp)
+
+	# HQ Command Bunker & Barracks Complex (West side)
+	_add_solid_box(m, body, "HQBunker", Vector3(26.0, 8.5, 34.0), Vector3(166.0, DECK_Y + 4.25, -234.0), wall_m)
+	_add_box(m, "HQTrim", Vector3(26.4, 1.0, 34.4), Vector3(166.0, DECK_Y + 8.6, -234.0), olive_dark)
+	_add_box(m, "HQCommandDeck", Vector3(14.0, 3.6, 18.0), Vector3(168.0, DECK_Y + 10.8, -234.0), olive)
+	_add_box(m, "HQGlass", Vector3(14.3, 1.8, 16.0), Vector3(168.0, DECK_Y + 11.0, -234.0), glass)
+	_add_solid_box(m, body, "Barracks", Vector3(24.0, 6.2, 16.0), Vector3(166.0, DECK_Y + 3.1, -202.0), olive)
+	_add_box(m, "BarracksRoof", Vector3(25.2, 0.6, 17.2), Vector3(166.0, DECK_Y + 6.5, -202.0), steel)
+
+	# Geodesic Radome + Rotating Long-Range Radar Array (North-West corner of base)
+	_add_solid_box(m, body, "DomeBase", Vector3(11.0, 6.5, 11.0), Vector3(168.0, DECK_Y + 3.25, -286.0), wall_m)
 	var dome := MeshInstance3D.new()
 	var sp := SphereMesh.new()
-	sp.radius = 7.5
-	sp.height = 15.0
+	sp.radius = 7.4
+	sp.height = 14.8
 	dome.mesh = sp
-	dome.material_override = _mat(Color(0.92, 0.93, 0.94), 0.45, 0.1)
-	dome.position = Vector3(172.0, 9.0, -284.0)
+	dome.material_override = _mat(Color(0.92, 0.93, 0.94), 0.42, 0.12)
+	dome.position = Vector3(168.0, DECK_Y + 10.5, -286.0)
 	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(dome)
-	_add_box(m, "DomeBase", Vector3(10.0, 6.0, 10.0), Vector3(172.0, 3.0, -284.0), wall_m)
-	# Armored Tank + Stealth Fighter Jet displays
-	_add_box(m, "TankHull", Vector3(4.0, 1.4, 7.6), Vector3(230.0, 0.9, -225.0), olive)
-	_add_box(m, "TankTurret", Vector3(2.8, 1.1, 3.6), Vector3(230.0, 2.1, -225.0), olive)
-	_add_box(m, "TankBarrel", Vector3(0.28, 0.28, 5.2), Vector3(230.0, 2.15, -221.0), steel)
-	_add_box(m, "StealthJetBody", Vector3(2.2, 1.2, 14.5), Vector3(250.0, 1.6, -262.0), steel)
-	_add_box(m, "StealthWings", Vector3(12.5, 0.22, 5.2), Vector3(250.0, 1.4, -264.0), steel)
-	# Interactive Military Gear Supply Crate [O]
-	_add_box(m, "MilCrate", Vector3(2.0, 1.1, 1.2), MIL_SUPPLY_POS + Vector3(0.0, 0.55, 0.0), olive)
-	_add_sign(m, "SPEC-OPS SUPPLY CRATE\nFREE FULL ARMOR & HEALTH [O]", MIL_SUPPLY_POS + Vector3(0.0, 2.6, 0.0), Color(0.28, 0.96, 0.54), 34)
+	_add_box(m, "RadarTowerMast", Vector3(1.8, 16.0, 1.8), Vector3(190.0, DECK_Y + 8.0, -296.0), steel)
+	var mil_radar := Node3D.new()
+	mil_radar.position = Vector3(190.0, DECK_Y + 17.2, -296.0)
+	m.add_child(mil_radar)
+	_add_box(mil_radar, "RadarDish", Vector3(6.8, 2.2, 0.45), Vector3.ZERO, wall_m)
+	_add_box(mil_radar, "RadarTip", Vector3(0.5, 0.5, 0.5), Vector3(0.0, 1.5, 0.0), red_glow)
+	_radar_dishes.append(mil_radar)
+
+	# Military Fuel Tank Farm + Hazard Stripes + Ammo Crate Stacks + Jersey Barriers + Floodlight Masts
+	for fx in [250.0, 260.0, 270.0]:
+		var fmi := MeshInstance3D.new()
+		var fc := CylinderMesh.new()
+		fc.top_radius = 3.2
+		fc.bottom_radius = 3.2
+		fc.height = 7.5
+		fc.radial_segments = 18
+		fmi.mesh = fc
+		fmi.material_override = olive_dark
+		fmi.position = Vector3(float(fx), DECK_Y + 3.75, -301.0)
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.add_child(fmi)
+		_add_box(m, "FuelHazard", Vector3(6.6, 0.55, 0.55), Vector3(float(fx), DECK_Y + 4.0, -297.7), yellow)
+	# Sandbag bunkers & concrete Jersey barriers flanking the main avenue
+	for jz in [-196.0, -206.0, -216.0, -226.0]:
+		_add_solid_box(m, body, "BarrierL", Vector3(0.8, 1.1, 4.5), Vector3(190.0, DECK_Y + 0.55, float(jz)), wall_m)
+		_add_solid_box(m, body, "BarrierR", Vector3(0.8, 1.1, 4.5), Vector3(208.0, DECK_Y + 0.55, float(jz)), wall_m)
+	# Ammo crate depot & sandbag nest flanking the Spec-Ops supply point (clear of main road!)
+	_add_solid_box(m, body, "Sandbags", Vector3(5.5, 1.1, 1.4), Vector3(208.0, DECK_Y + 0.55, -210.0), sand)
+	for ax in [214.0, 217.5, 221.0]:
+		_add_solid_box(m, body, "AmmoCrate", Vector3(2.4, 1.4, 1.6), Vector3(float(ax), DECK_Y + 0.7, -202.0), olive_dark)
+	# 6 Tall Stadium Floodlight Masts
+	for fl in [Vector2(182.0, -264.0), Vector2(214.0, -264.0), Vector2(246.0, -242.0), Vector2(280.0, -242.0), Vector2(246.0, -296.0), Vector2(282.0, -296.0)]:
+		_build_floodlight_mast(m, Vector3(fl.x, DECK_Y, fl.y), steel, warm_lamp)
+
+	# Interactive Spec-Ops Supply Crate [O]
+	_add_solid_box(m, body, "MilCrate", Vector3(2.2, 1.2, 1.4), MIL_SUPPLY_POS + Vector3(0.0, 0.6, 0.0), olive)
+	_add_box(m, "MilCrateGlow", Vector3(2.0, 0.16, 1.2), MIL_SUPPLY_POS + Vector3(0.0, 1.28, 0.0), green_glow)
+	_add_sign(m, "SPEC-OPS SUPPLY CRATE\nFREE 100% ARMOR & HEALTH [O]", MIL_SUPPLY_POS + Vector3(0.0, 2.8, 0.0), Color(0.28, 0.96, 0.54), 34)
+
+	# 4 PLAYABLE MILITARY VEHICLES parked across Fort Iron! (All piloteable with [O])
+	_spawn_craft("stealth_jet", "Nighthawk Stealth Fighter Jet", Vector3(262.0, TARMAC_Y + 0.15, -278.0), 0.0, Color(0.18, 0.92, 1.0))
+	_spawn_craft("chopper", "Valkyrie Tactical Gunship", Vector3(228.0, TARMAC_Y + 0.15, -280.0), 0.0, Color(0.24, 1.0, 0.45))
+	_spawn_craft("tank", "Ironclad Main Battle Tank", Vector3(230.0, DECK_Y + 0.15, -222.0), 0.0, Color(1.0, 0.78, 0.22))
+	_spawn_craft("humvee", "Fort Iron Tactical 4x4", Vector3(214.0, DECK_Y + 0.15, -222.0), 0.0, Color(1.0, 0.92, 0.68))
+
+
+func _build_open_hangar(parent: Node3D, _body: StaticBody3D, pos: Vector3, wall_m: Material, trim_m: Material, steel: Material, lamp: Material) -> void:
+	var h := Node3D.new()
+	h.position = pos
+	parent.add_child(h)
+	var hb := StaticBody3D.new()
+	hb.collision_layer = 1
+	hb.collision_mask = 0
+	h.add_child(hb)
+	# Open on West (-X) facing the base apron! Non-overlapping wall joints.
+	_add_solid_box(h, hb, "BackWall", Vector3(1.2, 12.0, 32.0), Vector3(18.0, 6.0, 0.0), wall_m)
+	_add_solid_box(h, hb, "SideN", Vector3(34.0, 12.0, 1.2), Vector3(0.4, 6.0, -15.4), wall_m)
+	_add_solid_box(h, hb, "SideS", Vector3(34.0, 12.0, 1.2), Vector3(0.4, 6.0, 15.4), wall_m)
+	_add_solid_box(h, hb, "Roof", Vector3(37.5, 1.2, 33.4), Vector3(0.4, 12.6, 0.0), trim_m)
+	_add_box(h, "RoofRib1", Vector3(37.8, 0.5, 1.0), Vector3(0.4, 13.45, -10.0), steel)
+	_add_box(h, "RoofRib2", Vector3(37.8, 0.5, 1.0), Vector3(0.4, 13.45, 0.0), steel)
+	_add_box(h, "RoofRib3", Vector3(37.8, 0.5, 1.0), Vector3(0.4, 13.45, 10.0), steel)
+	_add_box(h, "InteriorLightA", Vector3(24.0, 0.25, 1.2), Vector3(0.0, 11.7, -5.0), lamp)
+	_add_box(h, "InteriorLightB", Vector3(24.0, 0.25, 1.2), Vector3(0.0, 11.7, 5.0), lamp)
 
 
 func _build_starport() -> void:
@@ -234,36 +336,143 @@ func _build_starport() -> void:
 	s.add_child(body)
 
 	var concrete := _mat(Color(0.54, 0.56, 0.58), 0.85, 0.0)
+	var tarmac := _mat(Color(0.17, 0.18, 0.20), 0.80, 0.0)
 	var chrome := _mat(Color(0.84, 0.87, 0.92), 0.16, 0.92)
 	var dark_tile := _mat(Color(0.10, 0.11, 0.13), 0.45, 0.55)
 	var steel := _mat(Color(0.24, 0.26, 0.30), 0.42, 0.78)
+	var tank_m := _mat(Color(0.94, 0.95, 0.97), 0.32, 0.25)
+	var glass := _mat(Color(0.12, 0.24, 0.36), 0.10, 0.70)
+	var orange := _mat(Color(0.95, 0.44, 0.10), 0.40, 0.35)
+	var yellow := _mat(Color(0.96, 0.78, 0.14), 0.48, 0.0)
 	var cyan_glow := _emissive(Color(0.18, 0.92, 1.0), 3.4)
+	var red_glow := _emissive(Color(1.0, 0.16, 0.12), 4.6)
 	var flame_m := _emissive(Color(1.0, 0.55, 0.12), 8.0)
+	var warm_lamp := _emissive(Color(0.92, 0.96, 1.0), 4.2)
 
-	# Starport Launch Cape Deck (z = -318..-172, x = -46..115) cleanly inside the north seawall
-	_add_solid_box(s, body, "StarportDeck", Vector3(161.0, 1.0, 146.0), Vector3(34.5, -0.5, -245.0), concrete)
-	_add_solid_box(s, body, "LaunchMount", Vector3(20.0, 3.2, 20.0), Vector3(18.0, 1.6, -268.0), steel)
-	# 75m Orbital Catch-Arm Launch Tower
-	_add_solid_box(s, body, "LaunchTower", Vector3(8.5, 75.0, 8.5), Vector3(4.0, 37.5, -268.0), steel)
-	_add_box(s, "CatchArmL", Vector3(12.5, 1.6, 1.2), Vector3(13.5, 58.0, -264.5), steel)
-	_add_box(s, "CatchArmR", Vector3(12.5, 1.6, 1.2), Vector3(13.5, 58.0, -271.5), steel)
-	_add_box(s, "TowerBeacon", Vector3(1.2, 1.2, 1.2), Vector3(4.0, 76.0, -268.0), _emissive(Color(1.0, 0.15, 0.12), 5.0))
-	# 4 White Cryo Propellant Tanks
-	var tank_m := _mat(Color(0.94, 0.95, 0.97), 0.35, 0.25)
-	for tx in [-28.0, -14.0, 56.0, 70.0]:
+	# Concrete Starport Launch Cape Deck cleanly at DECK_Y = 0.16m (ZERO z-fighting with District/Ground!)
+	_add_solid_box(s, body, "StarportDeck", Vector3(162.0, 1.16, 144.0), Vector3(34.0, DECK_Y - 0.58, -246.0), concrete)
+	# Internal Crawler Rollout Tarmac & Access Roads cleanly at TARMAC_Y = 0.24m
+	_add_box(s, "RolloutRoad", Vector3(14.0, 0.08, 126.0), Vector3(26.0, TARMAC_Y - 0.04, -242.0), tarmac)
+	_add_box(s, "PadRingApron", Vector3(54.0, 0.08, 54.0), Vector3(24.0, TARMAC_Y - 0.04, -272.0), tarmac)
+	_add_box(s, "MegaBayApron", Vector3(44.0, 0.08, 14.0), Vector3(-2.0, TARMAC_Y - 0.04, -222.0), tarmac)
+	# Hazard safety lines cleanly at MARK_Y = 0.30m
+	_add_box(s, "PadLineS", Vector3(50.0, 0.06, 0.8), Vector3(24.0, MARK_Y - 0.03, -246.5), yellow)
+	_add_box(s, "PadLineN", Vector3(50.0, 0.06, 0.8), Vector3(24.0, MARK_Y - 0.03, -297.5), yellow)
+	_add_box(s, "RoadStripe", Vector3(0.6, 0.06, 62.0), Vector3(26.0, MARK_Y - 0.03, -210.0), yellow)
+
+	# Starbay Security Entry Gatehouse & Archway (South Entry z = -182)
+	_add_solid_box(s, body, "StarGateL", Vector3(2.2, 7.5, 2.2), Vector3(15.0, DECK_Y + 3.75, -182.0), steel)
+	_add_solid_box(s, body, "StarGateR", Vector3(2.2, 7.5, 2.2), Vector3(37.0, DECK_Y + 3.75, -182.0), steel)
+	_add_box(s, "StarGateBeam", Vector3(25.0, 1.4, 2.4), Vector3(26.0, DECK_Y + 7.6, -182.0), dark_tile)
+	_add_box(s, "StarGateNeon", Vector3(22.0, 0.26, 0.26), Vector3(26.0, DECK_Y + 7.6, -180.65), cyan_glow)
+	_add_sign(s, "STARBAY ORBITAL STARPORT\nMEGA-BAY • CRYO FARM • LIVE ROCKET LAUNCH [O]", Vector3(26.0, DECK_Y + 10.2, -182.0), Color(0.24, 0.94, 1.0), 50)
+
+	# 44m ORBITAL ASSEMBLY MEGA-BAY (West side: open east bay doors + booster under assembly + orange crane!)
+	var mb := Node3D.new()
+	mb.position = Vector3(-24.0, DECK_Y, -222.0)
+	s.add_child(mb)
+	var mbb := StaticBody3D.new()
+	mbb.collision_layer = 1
+	mbb.collision_mask = 0
+	mb.add_child(mbb)
+	_add_solid_box(mb, mbb, "MegaBack", Vector3(1.6, 44.0, 30.0), Vector3(-13.2, 22.0, 0.0), dark_tile)
+	_add_solid_box(mb, mbb, "MegaNorth", Vector3(26.0, 44.0, 1.6), Vector3(0.4, 22.0, -14.2), steel)
+	_add_solid_box(mb, mbb, "MegaSouth", Vector3(26.0, 44.0, 1.6), Vector3(0.4, 22.0, 14.2), steel)
+	_add_solid_box(mb, mbb, "MegaRoof", Vector3(29.0, 1.8, 31.0), Vector3(0.4, 44.9, 0.0), dark_tile)
+	_add_box(mb, "MegaStripe", Vector3(0.35, 42.0, 1.2), Vector3(13.5, 21.0, -14.2), cyan_glow)
+	_add_box(mb, "MegaStripe2", Vector3(0.35, 42.0, 1.2), Vector3(13.5, 21.0, 14.2), cyan_glow)
+	_add_box(mb, "GantryCrane", Vector3(6.0, 1.8, 26.0), Vector3(2.0, 39.0, 0.0), orange)
+	# Stainless booster stage standing inside the Mega-Bay!
+	var b2 := MeshInstance3D.new()
+	var b2c := CylinderMesh.new()
+	b2c.top_radius = 3.6
+	b2c.bottom_radius = 3.6
+	b2c.height = 31.0
+	b2c.radial_segments = 20
+	b2.mesh = b2c
+	b2.material_override = chrome
+	b2.position = Vector3(1.0, 16.0, 0.0)
+	b2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mb.add_child(b2)
+	_add_sign(s, "ORBITAL ASSEMBLY MEGA-BAY", Vector3(-10.0, DECK_Y + 47.5, -222.0), Color(0.24, 0.94, 1.0), 44)
+
+	# Second Starship Upper Stage on a Heavy Tracked Crawler Transporter!
+	var cr := Node3D.new()
+	cr.position = Vector3(-16.0, TARMAC_Y, -268.0)
+	s.add_child(cr)
+	var crb := StaticBody3D.new()
+	crb.collision_layer = 1
+	crb.collision_mask = 0
+	cr.add_child(crb)
+	_add_solid_box(cr, crb, "CrawlerDeck", Vector3(12.0, 1.8, 12.0), Vector3(0.0, 1.4, 0.0), orange)
+	for cx in [-4.8, 4.8]:
+		_add_box(cr, "CrawlerTrack", Vector3(2.2, 1.4, 12.8), Vector3(float(cx), 0.7, 0.0), dark_tile)
+	var st2 := MeshInstance3D.new()
+	var st2c := CylinderMesh.new()
+	st2c.top_radius = 0.25
+	st2c.bottom_radius = 3.8
+	st2c.height = 22.0
+	st2c.radial_segments = 20
+	st2.mesh = st2c
+	st2.material_override = chrome
+	st2.position = Vector3(0.0, 13.4, 0.0)
+	st2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cr.add_child(st2)
+
+	# Reinforced Orbital Launch Mount + Flame Deflector + 75m Catch-Arm Launch Tower
+	_add_solid_box(s, body, "LaunchMount", Vector3(20.0, 3.2, 20.0), Vector3(24.0, DECK_Y + 1.6, -272.0), steel)
+	_add_box(s, "FlameTrench", Vector3(12.0, 1.8, 22.0), Vector3(24.0, DECK_Y + 1.1, -272.0), dark_tile)
+	_add_solid_box(s, body, "LaunchTower", Vector3(8.5, 75.0, 8.5), Vector3(9.5, DECK_Y + 37.5, -272.0), steel)
+	# Exterior cross-bracing rings along tower
+	for ty in [14.0, 28.0, 42.0, 56.0, 70.0]:
+		_add_box(s, "TowerRing", Vector3(9.2, 0.9, 9.2), Vector3(9.5, DECK_Y + float(ty), -272.0), dark_tile)
+	_add_box(s, "CatchArmL", Vector3(13.0, 1.6, 1.2), Vector3(19.0, DECK_Y + 58.0, -268.5), orange)
+	_add_box(s, "CatchArmR", Vector3(13.0, 1.6, 1.2), Vector3(19.0, DECK_Y + 58.0, -275.5), orange)
+	_add_box(s, "TowerBeacon", Vector3(1.2, 1.2, 1.2), Vector3(9.5, DECK_Y + 76.0, -272.0), red_glow)
+
+	# Expanded Cryogenic Propellant Tank Farm (6 tall vertical LOX/CH4 towers + 4 spheres + elevated pipe bridge!)
+	for tx in [64.0, 74.0, 84.0, 94.0]:
+		var vt := MeshInstance3D.new()
+		var vc := CylinderMesh.new()
+		vc.top_radius = 2.8
+		vc.bottom_radius = 2.8
+		vc.height = 18.0
+		vc.radial_segments = 18
+		vt.mesh = vc
+		vt.material_override = tank_m
+		vt.position = Vector3(float(tx), DECK_Y + 9.0, -296.0)
+		vt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(vt)
+		_add_box(s, "CryoBand", Vector3(5.8, 0.6, 0.4), Vector3(float(tx), DECK_Y + 13.5, -293.0), cyan_glow)
+	for sx in [-30.0, -18.0, 68.0, 84.0]:
 		var tmi := MeshInstance3D.new()
 		var tsp := SphereMesh.new()
-		tsp.radius = 5.0
-		tsp.height = 10.0
+		tsp.radius = 4.8
+		tsp.height = 9.6
 		tmi.mesh = tsp
 		tmi.material_override = tank_m
-		tmi.position = Vector3(float(tx), 6.2, -288.0)
+		tmi.position = Vector3(float(sx), DECK_Y + 6.4, -304.0 if float(sx) < 0.0 else -278.0)
 		tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.add_child(tmi)
-	# Mission Control Building
-	_add_solid_box(s, body, "MissionControl", Vector3(28.0, 9.0, 16.0), Vector3(68.0, 4.5, -220.0), dark_tile)
-	_add_box(s, "MControlWindow", Vector3(24.0, 4.0, 0.3), Vector3(68.0, 5.2, -211.9), cyan_glow)
-	_add_sign(s, "STARBAY ORBITAL STARPORT\nLAUNCH CONSOLE AHEAD [O]", Vector3(68.0, 12.2, -212.0), Color(0.24, 0.94, 1.0), 50)
+	# Elevated Steel Cryo Pipe Bridge connecting Tank Farm directly to Launch Mount
+	_add_box(s, "CryoPipeBridge", Vector3(36.0, 1.2, 2.0), Vector3(51.0, DECK_Y + 4.4, -278.0), steel)
+	_add_box(s, "CryoPipeGlow", Vector3(34.0, 0.35, 2.3), Vector3(51.0, DECK_Y + 4.4, -278.0), cyan_glow)
+
+	# 2-Story Mission Control & Telemetry Complex (East side, sleek dark roof + thin cyan fascia!)
+	_add_solid_box(s, body, "MissionControl", Vector3(32.0, 10.0, 18.0), Vector3(76.0, DECK_Y + 5.0, -220.0), dark_tile)
+	_add_box(s, "MControlWindow", Vector3(28.0, 4.4, 0.4), Vector3(76.0, DECK_Y + 5.6, -210.8), glass)
+	_add_box(s, "MControlRoof", Vector3(32.8, 0.5, 18.8), Vector3(76.0, DECK_Y + 10.25, -220.0), steel)
+	_add_box(s, "MControlFasciaS", Vector3(32.4, 0.28, 0.25), Vector3(76.0, DECK_Y + 9.85, -210.75), cyan_glow)
+	_add_box(s, "MControlFasciaW", Vector3(0.25, 0.28, 18.4), Vector3(59.75, DECK_Y + 9.85, -220.0), cyan_glow)
+	# Rooftop rotating satellite dish on Mission Control
+	var sat := Node3D.new()
+	sat.position = Vector3(76.0, DECK_Y + 13.0, -220.0)
+	s.add_child(sat)
+	_add_box(sat, "SatDish", Vector3(5.2, 2.0, 0.4), Vector3.ZERO, tank_m)
+	_radar_dishes.append(sat)
+	# 6 Launch Pad Floodlight Masts
+	for fl in [Vector2(-4.0, -246.0), Vector2(52.0, -246.0), Vector2(-4.0, -298.0), Vector2(52.0, -298.0), Vector2(52.0, -216.0), Vector2(-2.0, -196.0)]:
+		_build_floodlight_mast(s, Vector3(fl.x, DECK_Y, fl.y), steel, warm_lamp)
 
 	# 65m Stainless-Steel Reusable Orbital Rocket (Super-Booster + Upper Ship!)
 	_rocket_node = Node3D.new()
@@ -278,7 +487,7 @@ func _build_starport() -> void:
 	b_cyl.radial_segments = 24
 	b_mi.mesh = b_cyl
 	b_mi.material_override = chrome
-	b_mi.position = Vector3(0.0, 21.0, 0.0)
+	b_mi.position = Vector3(0.0, 19.0, 0.0)
 	b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rocket_node.add_child(b_mi)
 	var s_mi := MeshInstance3D.new()
@@ -289,14 +498,25 @@ func _build_starport() -> void:
 	s_cyl.radial_segments = 24
 	s_mi.mesh = s_cyl
 	s_mi.material_override = chrome
-	s_mi.position = Vector3(0.0, 52.5, 0.0)
+	s_mi.position = Vector3(0.0, 50.5, 0.0)
 	s_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rocket_node.add_child(s_mi)
-	# Aero fins & dark heat-shield belly stripe
-	_add_box(_rocket_node, "FinL", Vector3(3.2, 6.0, 0.45), Vector3(-5.0, 43.0, 0.0), dark_tile)
-	_add_box(_rocket_node, "FinR", Vector3(3.2, 6.0, 0.45), Vector3(5.0, 43.0, 0.0), dark_tile)
-	_add_box(_rocket_node, "HeatShield", Vector3(4.0, 24.0, 0.4), Vector3(0.0, 48.0, 4.05), dark_tile)
-	# Thruster flame cone (hidden until launch!)
+	_add_box(_rocket_node, "FinL", Vector3(3.2, 6.0, 0.45), Vector3(-5.0, 41.0, 0.0), dark_tile)
+	_add_box(_rocket_node, "FinR", Vector3(3.2, 6.0, 0.45), Vector3(5.0, 41.0, 0.0), dark_tile)
+	# Sleek hot-staging interstage collar + grid fins on booster (clean cylindrical silhouette!)
+	var ring_mi := MeshInstance3D.new()
+	var ring_c := CylinderMesh.new()
+	ring_c.top_radius = 4.32
+	ring_c.bottom_radius = 4.32
+	ring_c.height = 2.4
+	ring_c.radial_segments = 24
+	ring_mi.mesh = ring_c
+	ring_mi.material_override = dark_tile
+	ring_mi.position = Vector3(0.0, 38.0, 0.0)
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rocket_node.add_child(ring_mi)
+	_add_box(_rocket_node, "GridFinL", Vector3(2.4, 1.4, 0.35), Vector3(-5.1, 35.5, 0.0), dark_tile)
+	_add_box(_rocket_node, "GridFinR", Vector3(2.4, 1.4, 0.35), Vector3(5.1, 35.5, 0.0), dark_tile)
 	_rocket_flame = MeshInstance3D.new()
 	var fc := CylinderMesh.new()
 	fc.top_radius = 3.8
@@ -304,7 +524,7 @@ func _build_starport() -> void:
 	fc.height = 24.0
 	_rocket_flame.mesh = fc
 	_rocket_flame.material_override = flame_m
-	_rocket_flame.position = Vector3(0.0, -10.0, 0.0)
+	_rocket_flame.position = Vector3(0.0, -12.0, 0.0)
 	_rocket_flame.visible = false
 	_rocket_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rocket_node.add_child(_rocket_flame)
@@ -318,8 +538,17 @@ func _build_starport() -> void:
 
 	# Interactive Launch Console [O]
 	_add_solid_box(s, body, "LaunchConsole", Vector3(2.4, 1.4, 1.2), LAUNCH_CONSOLE_POS + Vector3(0.0, 0.7, 0.0), dark_tile)
-	_add_box(s, "ConsoleGlow", Vector3(2.0, 0.4, 0.2), LAUNCH_CONSOLE_POS + Vector3(0.0, 1.45, 0.55), cyan_glow)
+	_add_box(s, "ConsoleGlow", Vector3(2.0, 0.4, 0.25), LAUNCH_CONSOLE_POS + Vector3(0.0, 1.45, 0.65), cyan_glow)
 	_add_sign(s, "ORBITAL LAUNCH CONSOLE\nPRESS [O] TO LAUNCH STAR-LIFTER!", LAUNCH_CONSOLE_POS + Vector3(0.0, 3.0, 0.0), Color(1.0, 0.76, 0.18), 38)
+
+	# Driveable 6x6 Starbay Lunar/Mars Cyber-Rover parked outside Mission Control [O]!
+	_spawn_craft("rover", "Starbay 6x6 Cyber-Rover", Vector3(46.0, DECK_Y + 0.15, -214.0), 0.0, Color(0.18, 0.94, 1.0))
+
+
+func _build_floodlight_mast(parent: Node3D, pos: Vector3, steel: Material, lamp: Material) -> void:
+	_add_box(parent, "MastPole", Vector3(0.45, 16.0, 0.45), pos + Vector3(0.0, 8.0, 0.0), steel)
+	_add_box(parent, "MastBar", Vector3(3.2, 0.55, 0.65), pos + Vector3(0.0, 16.2, 0.0), steel)
+	_add_box(parent, "MastLamp", Vector3(2.8, 0.35, 0.80), pos + Vector3(0.0, 16.0, 0.0), lamp)
 
 
 func _build_shipyard_marina() -> void:
@@ -335,18 +564,15 @@ func _build_shipyard_marina() -> void:
 	var steel := _mat(Color(0.18, 0.48, 0.82), 0.45, 0.62)
 	var dock_glow := _emissive(Color(0.16, 0.90, 1.0), 3.0)
 
-	# Main waterfront boardwalk + 3 floating piers extending out into the ocean (-X)
 	_add_solid_box(sh, body, "MarinaBoardwalk", Vector3(18.0, 0.8, 120.0), Vector3(-102.0, -0.2, -72.0), wood)
 	for pz in [-112.0, -72.0, -32.0]:
 		_add_solid_box(sh, body, "Pier_%d" % int(pz), Vector3(46.0, 0.5, 5.5), Vector3(-134.0, -0.35, float(pz)), wood)
 		_add_box(sh, "PierLight", Vector3(0.4, 1.6, 0.4), Vector3(-156.0, 0.7, float(pz)), dock_glow)
-	# Shipyard Dry-Dock Crane Arch
 	_add_box(sh, "CraneLegL", Vector3(1.6, 18.0, 1.6), Vector3(-118.0, 9.0, -124.0), steel)
 	_add_box(sh, "CraneLegR", Vector3(1.6, 18.0, 1.6), Vector3(-118.0, 9.0, -98.0), steel)
 	_add_box(sh, "CraneBeam", Vector3(2.2, 2.0, 29.0), Vector3(-118.0, 18.2, -111.0), steel)
 	_add_sign(sh, "IRON BAY SHIPYARD & MARINA\nBOARD LUXURY YACHTS & JET SKIS [O]", Vector3(-106.0, 5.8, -55.0), Color(0.22, 0.94, 1.0), 46)
 
-	# Piloteable Luxury Super-Yachts & 4 Neon Jet Skis docked along the piers!
 	_spawn_craft("yacht", "Iron Bay Sovereign Yacht", Vector3(-148.0, -0.52, -92.0), -PI * 0.5, Color(0.14, 0.88, 1.0))
 	_spawn_craft("yacht", "Gold Coast Mega-Yacht", Vector3(-148.0, -0.52, -130.0), -PI * 0.5, Color(1.0, 0.78, 0.18))
 	_spawn_craft("jetski", "Cyan Wave Jet Ski", Vector3(-124.0, -0.52, -64.0), -PI * 0.5, Color(0.12, 0.96, 1.0))
@@ -364,7 +590,7 @@ func _spawn_craft(kind: String, title: String, pos: Vector3, yaw: float, accent:
 
 
 # ======================================================================
-# Per-Frame & Interactions (Rocket Launch, Jet/Yacht/JetSki, Mil Supply)
+# Per-Frame & Interactions (Rocket Launch, Aircraft/Vehicles/Boats, Mil Supply)
 # ======================================================================
 
 func _process(delta: float) -> void:
@@ -389,16 +615,17 @@ func _process(delta: float) -> void:
 
 	var ppos: Vector3 = _player.global_position
 	_near_action = {}
-	if ppos.distance_to(LAUNCH_CONSOLE_POS) < 4.0:
+	if ppos.distance_to(LAUNCH_CONSOLE_POS) < 4.5:
 		_near_action = {"kind": "launch"}
-	elif ppos.distance_to(MIL_SUPPLY_POS) < 3.6:
+	elif ppos.distance_to(MIL_SUPPLY_POS) < 3.8:
 		_near_action = {"kind": "mil_supply"}
 	else:
-		var best_d: float = 9.5
+		var best_d: float = 11.5
 		for c in _craft_list:
 			if not is_instance_valid(c):
 				continue
-			var max_r: float = 11.5 if str(c.get("craft_kind")) == "yacht" else (7.5 if str(c.get("craft_kind")) == "jet" else 4.8)
+			var ck: String = str(c.get("craft_kind"))
+			var max_r: float = 11.5 if ck == "yacht" else (8.5 if ck in ["jet", "stealth_jet", "chopper"] else 5.8)
 			var dist: float = ppos.distance_to(c.global_position)
 			if dist < max_r and dist < best_d:
 				best_d = dist
@@ -418,7 +645,8 @@ func _process(delta: float) -> void:
 				_set_prompt("[O]  Claim Spec-Ops Armor (100%) & Health (100%)")
 			"craft":
 				var c: CharacterBody3D = _near_action["craft"] as CharacterBody3D
-				_set_prompt("[O]  Pilot %s" % str(c.get("display_name")))
+				var verb: String = "Drive" if str(c.get("craft_kind")) in ["tank", "humvee", "rover"] else "Pilot"
+				_set_prompt("[O]  %s %s" % [verb, str(c.get("display_name"))])
 
 
 func _unhandled_input(event: InputEvent) -> void:
