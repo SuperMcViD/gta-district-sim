@@ -1,0 +1,15 @@
+{
+  "id": "bay_radio",
+  "name": "Iron Bay Car Radio (GTA7 Port)",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_radio/bay_radio_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {
+    "radio_next_station": "Period",
+    "radio_prev_station": "Comma"
+  },
+  "settings": {
+    "auto_tune_on_enter": true
+  }
+}
