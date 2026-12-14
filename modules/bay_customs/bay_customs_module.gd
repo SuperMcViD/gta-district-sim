@@ -84,9 +84,56 @@ func _bind() -> void:
 			_player = n as CharacterBody3D
 			break
 	var bus: Node = get_node_or_null("/root/EventBus")
-	if bus != null and bus.has_signal("pause_toggled") and not bus.is_connected("pause_toggled", _on_pause):
-		bus.connect("pause_toggled", _on_pause)
+	if bus != null:
+		if bus.has_signal("pause_toggled") and not bus.is_connected("pause_toggled", _on_pause):
+			bus.connect("pause_toggled", _on_pause)
+		if bus.has_signal("player_entered_vehicle") and not bus.is_connected("player_entered_vehicle", _on_entered_vehicle):
+			bus.connect("player_entered_vehicle", _on_entered_vehicle)
 	_build_garages()
+	call_deferred("_reapply_all_saved_customs")
+
+
+func _on_entered_vehicle(veh: Variant) -> void:
+	if veh is Node3D and is_instance_valid(veh):
+		_apply_saved_to_vehicle(veh as Node3D)
+
+
+func _reapply_all_saved_customs() -> void:
+	if not is_inside_tree() or _saved_customs.is_empty():
+		return
+	for grp in ["vehicles", "exotic_vehicles", "race_vehicles"]:
+		for n in get_tree().get_nodes_in_group(grp):
+			if n is Node3D and is_instance_valid(n):
+				_apply_saved_to_vehicle(n as Node3D)
+
+
+func _veh_key(v: Node3D) -> String:
+	if "display_name" in v and not str(v.get("display_name")).is_empty():
+		return str(v.get("display_name"))
+	return v.name
+
+
+func _apply_saved_to_vehicle(v: Node3D) -> void:
+	var vkey: String = _veh_key(v)
+	if not _saved_customs.has(vkey):
+		return
+	var rec: Dictionary = _saved_customs[vkey] as Dictionary
+	if rec.has("paint"):
+		var pid: String = str(rec["paint"])
+		for p in PAINT_PALETTE:
+			if str((p as Dictionary)["id"]) == pid:
+				_apply_paint_visual(v, p as Dictionary)
+				break
+	if rec.has("glow"):
+		var gid: String = str(rec["glow"])
+		for g in UNDERGLOW_PALETTE:
+			if str((g as Dictionary)["id"]) == gid:
+				_apply_underglow_visual(v, g as Dictionary)
+				break
+	if rec.has("stage"):
+		var stg: int = clampi(int(rec["stage"]), 0, 3)
+		if stg > int(v.get_meta("customs_stage", 0)):
+			_apply_tune_stats(v, stg)
 
 
 func _on_pause(p: bool) -> void:
@@ -264,6 +311,12 @@ func _buy_paint(pd: Dictionary) -> void:
 	if not _spend(price):
 		_notify("Need $%d for respray." % price)
 		return
+	_apply_paint_visual(_target_veh, pd)
+	_record_custom("paint", str(pd["id"]))
+	_notify("Resprayed %s!" % str(pd["name"]))
+
+
+func _apply_paint_visual(veh: Node3D, pd: Dictionary) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = pd["color"] as Color
 	mat.roughness = float(pd["rough"])
@@ -271,7 +324,7 @@ func _buy_paint(pd: Dictionary) -> void:
 	mat.clearcoat_enabled = float(pd["rough"]) < 0.35
 	mat.clearcoat = 1.0
 	mat.clearcoat_roughness = 0.08
-	for n in _target_veh.find_children("*", "MeshInstance3D", true, false):
+	for n in veh.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		if mi == null:
 			continue
@@ -279,8 +332,6 @@ func _buy_paint(pd: Dictionary) -> void:
 		if nm.contains("wheel") or nm.contains("glass") or nm.contains("cabin") or nm.contains("light") or nm.contains("underglow") or nm.contains("tire") or nm.contains("splitter"):
 			continue
 		mi.material_override = mat
-	_record_custom("paint", str(pd["id"]))
-	_notify("Resprayed %s!" % str(pd["name"]))
 
 
 func _buy_underglow(gd: Dictionary, price: int) -> void:
@@ -289,14 +340,20 @@ func _buy_underglow(gd: Dictionary, price: int) -> void:
 	if price > 0 and not _spend(price):
 		_notify("Need $%d for Neon Underglow." % price)
 		return
-	var existing: Node = _target_veh.get_node_or_null("CustomsUnderglow")
+	_apply_underglow_visual(_target_veh, gd)
+	_record_custom("glow", str(gd["id"]))
+	_notify("Installed %s!" % str(gd["name"]))
+
+
+func _apply_underglow_visual(veh: Node3D, gd: Dictionary) -> void:
+	var existing: Node = veh.get_node_or_null("CustomsUnderglow")
 	if existing != null:
 		existing.queue_free()
 	if str(gd["id"]) != "none":
 		var col: Color = gd["color"] as Color
 		var holder := Node3D.new()
 		holder.name = "CustomsUnderglow"
-		_target_veh.add_child(holder)
+		veh.add_child(holder)
 		var bar_m := _mat(col, 0.2, 0.0)
 		bar_m.emission_enabled = true
 		bar_m.emission = col
@@ -310,8 +367,6 @@ func _buy_underglow(gd: Dictionary, price: int) -> void:
 		lt.shadow_enabled = false
 		lt.position = Vector3(0.0, 0.12, 0.0)
 		holder.add_child(lt)
-	_record_custom("glow", str(gd["id"]))
-	_notify("Installed %s!" % str(gd["name"]))
 
 
 func _buy_tune_stage(new_stage: int, price: int) -> void:
@@ -320,30 +375,35 @@ func _buy_tune_stage(new_stage: int, price: int) -> void:
 	if not _spend(price):
 		_notify("Need $%d for Stage %d Tune." % [price, new_stage])
 		return
-	_target_veh.set_meta("customs_stage", new_stage)
+	var sm: float = _apply_tune_stats(_target_veh, new_stage)
+	_record_custom("stage", new_stage)
+	_notify("Installed Stage %d Turbo & Grip Tune (+%d%% speed)!" % [new_stage, int(round((sm - 1.0) * 100.0))])
+
+
+func _apply_tune_stats(veh: Node3D, new_stage: int) -> float:
+	veh.set_meta("customs_stage", new_stage)
 	var smults: Array = _cfg.get("stage_speed_mult") as Array
 	var gmults: Array = _cfg.get("stage_grip_mult") as Array
 	var sm: float = float(smults[clampi(new_stage, 0, smults.size() - 1)])
 	var gm: float = float(gmults[clampi(new_stage, 0, gmults.size() - 1)])
-	if "max_speed_mps" in _target_veh:
-		var base_s: float = float(_target_veh.get_meta("base_max_speed", float(_target_veh.get("max_speed_mps"))))
-		_target_veh.set_meta("base_max_speed", base_s)
-		_target_veh.set("max_speed_mps", base_s * sm)
-	if "engine_force_n" in _target_veh:
-		var base_e: float = float(_target_veh.get_meta("base_engine_force", float(_target_veh.get("engine_force_n"))))
-		_target_veh.set_meta("base_engine_force", base_e)
-		_target_veh.set("engine_force_n", base_e * sm)
-	if "max_road_speed" in _target_veh:
-		var base_r: float = float(_target_veh.get_meta("base_road_speed", float(_target_veh.get("max_road_speed"))))
-		_target_veh.set_meta("base_road_speed", base_r)
-		_target_veh.set("max_road_speed", base_r * sm)
-	if _target_veh is VehicleBody3D:
-		for c in _target_veh.get_children():
+	if "max_speed_mps" in veh:
+		var base_s: float = float(veh.get_meta("base_max_speed", float(veh.get("max_speed_mps"))))
+		veh.set_meta("base_max_speed", base_s)
+		veh.set("max_speed_mps", base_s * sm)
+	if "engine_force_n" in veh:
+		var base_e: float = float(veh.get_meta("base_engine_force", float(veh.get("engine_force_n"))))
+		veh.set_meta("base_engine_force", base_e)
+		veh.set("engine_force_n", base_e * sm)
+	if "max_road_speed" in veh:
+		var base_r: float = float(veh.get_meta("base_road_speed", float(veh.get("max_road_speed"))))
+		veh.set_meta("base_road_speed", base_r)
+		veh.set("max_road_speed", base_r * sm)
+	if veh is VehicleBody3D:
+		for c in veh.get_children():
 			if c is VehicleWheel3D:
 				(c as VehicleWheel3D).wheel_friction_slip = 1.85 * gm
-	_target_veh.set_meta("arsenal_veh_hp", 160.0)
-	_record_custom("stage", new_stage)
-	_notify("Installed Stage %d Turbo & Grip Tune (+%d%% speed)!" % [new_stage, int(round((sm - 1.0) * 100.0))])
+	veh.set_meta("arsenal_veh_hp", 160.0)
+	return sm
 
 
 func _buy_repair() -> void:
@@ -354,11 +414,13 @@ func _buy_repair() -> void:
 		_notify("Need $%d for Repair." % price)
 		return
 	_target_veh.set_meta("arsenal_veh_hp", 160.0)
+	if _target_veh.has_method("repair_chassis"):
+		_target_veh.call("repair_chassis")
 	_notify("Vehicle fully repaired & detailed!")
 
 
 func _record_custom(k: String, val: Variant) -> void:
-	var vkey: String = _target_veh.name
+	var vkey: String = _veh_key(_target_veh)
 	if not _saved_customs.has(vkey):
 		_saved_customs[vkey] = {}
 	(_saved_customs[vkey] as Dictionary)[k] = val
