@@ -1,0 +1,12 @@
+{
+  "id": "bay_megamap",
+  "name": "Iron Bay 10x Megamap Expansion",
+  "version": "1.0.0",
+  "entry_script": "res://modules/bay_megamap/bay_megamap_module.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {},
+  "settings": {
+    "camera_far_min": 3400.0
+  }
+}

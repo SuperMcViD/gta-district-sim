@@ -763,8 +763,10 @@ func _run_look_spots() -> void:
 		{"name": "street_x258_closeup_sunset", "look": "sunset", "pos": Vector3(254.0, 2.4, 46.0), "target": Vector3(270.0, 9.5, 10.0)},
 		{"name": "street_x258_day", "look": "day", "pos": Vector3(258.0, 3.0, 82.0), "target": Vector3(258.0, 12.0, -30.0)},
 		{"name": "street_x258_night", "look": "night", "pos": Vector3(258.0, 3.0, 82.0), "target": Vector3(258.0, 12.0, -30.0)},
-		{"name": "starbase_day", "look": "day", "pos": Vector3(34.0, 28.0, -162.0), "target": Vector3(24.0, 14.0, -264.0)},
+		{"name": "starbase_day", "look": "day", "pos": Vector3(34.0, 28.0, -162.0), "target": Vector3(24.0, 24.0, -264.0)},
 		{"name": "milbase_day", "look": "day", "pos": Vector3(204.0, 26.0, -162.0), "target": Vector3(246.0, 6.0, -266.0)},
+		{"name": "megamap_aerial_day", "look": "day", "pos": Vector3(-1100.0, 420.0, 1150.0), "target": Vector3(100.0, 10.0, -100.0)},
+		{"name": "citizens_day", "look": "day", "pos": Vector3(-43.0, 2.2, 8.0), "target": Vector3(-49.0, 1.2, -10.0)},
 	]
 	_enabled = true
 	var active_look: String = ""

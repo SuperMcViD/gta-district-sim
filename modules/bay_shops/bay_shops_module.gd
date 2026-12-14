@@ -57,6 +57,11 @@ const FAST_TRAVEL_DESTS: Array = [
 	{"name": "Motorcycle Superbike Track (East-South)", "pos": Vector3(374.0, 0.3, 226.0)},
 	{"name": "Sky-Ring Air Race Course (Airport Tarmac)", "pos": Vector3(60.0, 0.3, 272.0)},
 	{"name": "Skyline BASE-Jump Launch Deck (72m Parachute!)", "pos": Vector3(106.0, 72.4, 26.0)},
+	{"name": "10x MEGAMAP: Redrock Canyon & Area-52 Airstrip (NW)", "pos": Vector3(-560.0, 0.5, -600.0)},
+	{"name": "10x MEGAMAP: Pinecrest Highlands & Mt. Iron (NE)", "pos": Vector3(760.0, 0.5, -620.0)},
+	{"name": "10x MEGAMAP: Mega-Harbor & Container Port (SE)", "pos": Vector3(740.0, 0.5, 680.0)},
+	{"name": "10x MEGAMAP: South Coast Suburbs & Neon Pier (S)", "pos": Vector3(140.0, 0.5, 1080.0)},
+	{"name": "10x MEGAMAP: Palm Isles Resort & Lighthouse (SW)", "pos": Vector3(-560.0, 0.5, 640.0)},
 ]
 
 var _root: Node = null
