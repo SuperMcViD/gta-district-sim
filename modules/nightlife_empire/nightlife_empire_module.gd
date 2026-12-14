@@ -6,7 +6,7 @@ var venues: Dictionary = {
 	"neon_dock": {
 		"name": "Neon Dock",
 		"district": "Waterfront",
-		"position": [-38.0, 0.5, 92.0],
+		"position": [-29.5, 0.5, 92.0],  # Dec 13 (Claude): was x=-38, the middle of the coast road
 		"owned": false,
 		"cost": 4500,
 		"tier": 1,
@@ -217,4 +217,7 @@ func load_state(data: Dictionary) -> void:
 		var saved: Dictionary = data["venues"]
 		for venue_id in saved.keys():
 			if venues.has(venue_id) and typeof(saved[venue_id]) == TYPE_DICTIONARY:
-				venues[venue_id].merge(saved[venue_id], true)
+				# Positions are layout, not progress: keep the current ones over old saves.
+				var sv: Dictionary = (saved[venue_id] as Dictionary).duplicate()
+				sv.erase("position")
+				venues[venue_id].merge(sv, true)

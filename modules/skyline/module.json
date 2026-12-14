@@ -1,0 +1,14 @@
+{
+  "id": "skyline",
+  "name": "Skyline",
+  "version": "1.0.0",
+  "entry_script": "res://modules/skyline/skyline_module.gd",
+  "enabled_by_default": true,
+  "dependencies": ["modern_city"],
+  "input_actions": {},
+  "settings": {
+    "enabled": true,
+    "camera_far_min": 1700.0,
+    "seawalls": true
+  }
+}

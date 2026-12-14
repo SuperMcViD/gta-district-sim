@@ -10,10 +10,17 @@
 ## Small parts are merged into one mesh per 100 m chunk, and props are MultiMeshes, so the extra
 ## detail costs very few draw calls. Props have a draw distance and cast no shadows.
 ## F9 switches between the modern city and the old one (before/after compare).
+## v1.10 (Claude, 2026-12-13): road layout cleanup before the streets are dressed. Road ends stop at
+## the outer ring of cross roads (no dead-end stubs), parallel duplicate roads (the traffic loop
+## roads and the old cross street beside the grid roads) become one road each side of a staggered
+## junction with the dropped strip paved as a plaza, every road gets one surface height and the
+## same asphalt so markings show on all of them, the old full-length yellow lines are replaced by
+## centre lines that stop clear of crossings, beautifier props standing in a road are moved to the
+## kerb, and the ground is extended under roads that ran past its edge. F9 restores the old layout.
 extends "res://scripts/core/activity_module.gd"
 
 const Geo = preload("res://modules/modern_city/mc_geo.gd")
-const VERSION: String = "v1.9"
+const VERSION: String = "v1.10"
 const FACADE_SHADER: String = "res://modules/modern_city/shaders/mc_facade.gdshader"
 const PAVER_SHADER: String = "res://modules/modern_city/shaders/mc_paver.gdshader"
 const POOL_SHADER: String = "res://modules/modern_city/shaders/mc_light_pool.gdshader"
@@ -32,6 +39,14 @@ const PARAMS: PackedStringArray = ["wall_tint", "accent_tint", "glow_tint", "bsi
 const STYLE_GLASS: int = 0
 const STYLE_RIBBON: int = 1
 const STYLE_FRAME: int = 2
+const ROAD_TOP_V: float = 0.035
+const ROAD_TOP_H: float = 0.036
+const DUP_GAP_M: float = 3.0
+const CENTER_CUT_M: float = 5.2
+const PLAZA_H: float = 0.075
+const PROP_MOVE_PREFIXES: PackedStringArray = ["FireHydrant", "RoadBarrier", "CoastalRock"]
+const GROUND_EXT_NAME: String = "ModernCityGroundExtension"
+const GROUND_EXT_MARGIN_M: float = 60.0
 
 var _bind_root: Node = null
 var _beautifier: Node = null
@@ -49,6 +64,11 @@ var _glow: Array[Dictionary] = []   # {mat, day, night, kind}
 var _night: float = -1.0
 var _tick: float = 0.0
 var _roads: Array[Rect2] = []
+var _road_nodes: Array[MeshInstance3D] = []   # parallel to _roads
+var _one_way: Array[bool] = []                # parallel to _roads (traffic loop roads)
+var _road_edits: Array[Dictionary] = []       # {node, mesh_orig, mesh_new, xf_orig, xf_new, mat_orig, mat_new}
+var _prop_moves: Array[Dictionary] = []       # {node, xf_orig, xf_new}
+var _plazas: Array[Rect2] = []
 var _chunk_st: Dictionary = {}      # "cat|mat|cx|cz" -> SurfaceTool
 var _props: Dictionary = {}         # type -> {"cx|cz": [ [Transform3D, Color], ... ]}
 var _stats: Dictionary = {}
@@ -91,6 +111,11 @@ func _reset_state() -> void:
 	_tier_records.clear()
 	_hidden.clear()
 	_roads.clear()
+	_road_nodes.clear()
+	_one_way.clear()
+	_road_edits.clear()
+	_prop_moves.clear()
+	_plazas.clear()
 	_chunk_st.clear()
 	_props.clear()
 	_glow.clear()
@@ -123,7 +148,8 @@ func _start_build(attempt: int) -> void:
 
 func _build(city: Node3D, scene: Node) -> void:
 	var t0: int = Time.get_ticks_msec()
-	_stats = {"glass": 0, "ribbon": 0, "frame": 0, "chamfered": 0, "towers": 0, "tallest": 0.0, "props": 0, "crossings": 0}
+	_stats = {"glass": 0, "ribbon": 0, "frame": 0, "chamfered": 0, "towers": 0, "tallest": 0.0, "props": 0, "crossings": 0,
+		"trimmed": 0, "merged": 0, "plazas": 0, "props_moved": 0, "stripes_hidden": 0, "ground_ext": 0}
 	_make_materials()
 	_root = Node3D.new()
 	_root.name = "ModernCityV19"
@@ -136,10 +162,12 @@ func _build(city: Node3D, scene: Node) -> void:
 	_root.add_child(_body)
 
 	_collect_roads(scene)
+	_cleanup_roads(scene)
 	for holder in city.get_children():
 		if holder is Node3D and str(holder.name).begins_with("DecoBldg"):
 			_modernize_building(holder as Node3D)
 	_build_streets()
+	_move_props_out_of_roads()
 	_commit_chunks()
 	_commit_props()
 	_built = true
@@ -149,6 +177,8 @@ func _build(city: Node3D, scene: Node) -> void:
 	print("ModernCity %s: %d buildings restyled (%d glass, %d concrete ribbon, %d frame grid), %d chamfered, %d towers raised (tallest %d m), %d roads, %d crossings, %d street props, built in %d ms. F9 = before/after" % [
 		VERSION, int(_stats["glass"]) + int(_stats["ribbon"]) + int(_stats["frame"]), _stats["glass"], _stats["ribbon"], _stats["frame"],
 		_stats["chamfered"], _stats["towers"], int(_stats["tallest"]), _roads.size(), _stats["crossings"], _stats["props"], Time.get_ticks_msec() - t0])
+	print("ModernCity %s: road cleanup: %d road ends trimmed, %d duplicate roads merged, %d plaza strips, %d old stripes hidden, %d props moved out of roads, ground extended %d" % [
+		VERSION, _stats["trimmed"], _stats["merged"], _stats["plazas"], _stats["stripes_hidden"], _stats["props_moved"], _stats["ground_ext"]])
 
 
 # ======================================================================
@@ -181,6 +211,7 @@ func _make_materials() -> void:
 	_mats["concrete"] = _std(Color(0.72, 0.71, 0.68), 0.85, 0.0)
 	_mats["curb"] = _std(Color(0.64, 0.63, 0.60), 0.8, 0.0)
 	_mats["marking"] = _std(Color(0.90, 0.90, 0.88), 0.6, 0.0)
+	_mats["marking_yellow"] = _std(Color(0.92, 0.78, 0.24), 0.6, 0.0)
 	_mats["helipad"] = _std(Color(0.16, 0.17, 0.18), 0.7, 0.0)
 	_mats["wood"] = _std(Color(0.47, 0.31, 0.18), 0.7, 0.0)
 	var trunk_mat := _std(Color(0.75, 0.70, 0.65), 0.92, 0.0)
@@ -269,6 +300,16 @@ func _set_enabled(on: bool) -> void:
 			n.visible = not on
 	_root.visible = on
 	_body.collision_layer = 1 if on else 0
+	for rec in _road_edits:
+		var rmi := rec["node"] as MeshInstance3D
+		if is_instance_valid(rmi):
+			rmi.mesh = (rec["mesh_new"] if on else rec["mesh_orig"]) as Mesh
+			rmi.global_transform = (rec["xf_new"] if on else rec["xf_orig"]) as Transform3D
+			rmi.material_override = (rec["mat_new"] if on else rec["mat_orig"]) as Material
+	for rec in _prop_moves:
+		var pn := rec["node"] as Node3D
+		if is_instance_valid(pn):
+			pn.global_transform = (rec["xf_new"] if on else rec["xf_orig"]) as Transform3D
 	print("ModernCity %s: %s" % [VERSION, "modern look ON" if on else "old look (F9 to switch back)"])
 
 
@@ -727,6 +768,341 @@ func _collect_roads(scene: Node) -> void:
 				break
 		if not dup:
 			_roads.append(rect)
+			_road_nodes.append(mi)
+			_one_way.append(nm.begins_with("LoopRoad"))
+
+
+# ======================================================================
+# v1.10 road layout cleanup
+# ======================================================================
+
+## Fixes the road layout before the streets are dressed (see the header). Every node change is
+## recorded in _road_edits / _hidden so F9 shows the old layout again.
+func _cleanup_roads(scene: Node) -> void:
+	var n: int = _roads.size()
+	if n == 0:
+		return
+	var x_min: float = INF
+	var x_max: float = -INF
+	var z_min: float = INF
+	var z_max: float = -INF
+	for r in _roads:
+		if _is_vertical(r):
+			x_min = minf(x_min, r.position.x)
+			x_max = maxf(x_max, r.end.x)
+		else:
+			z_min = minf(z_min, r.position.y)
+			z_max = maxf(z_max, r.end.y)
+	# 1) road ends stop at the outer ring of cross roads
+	var want: Array[Rect2] = []
+	for i in range(n):
+		var r: Rect2 = _roads[i]
+		var t: Rect2 = r
+		if _is_vertical(r) and z_min < z_max:
+			t = _with_along(r, maxf(_along0(r), z_min), minf(_along1(r), z_max))
+		elif not _is_vertical(r) and x_min < x_max:
+			t = _with_along(r, maxf(_along0(r), x_min), minf(_along1(r), x_max))
+		if not t.is_equal_approx(r):
+			_stats["trimmed"] = int(_stats["trimmed"]) + 1
+		want.append(t)
+	# 2) parallel duplicates: the shorter road a keeps its run, the longer road b is dropped beside
+	# it and kept beyond the cross road where a ends (a staggered junction); the strip is paved.
+	var extra: Array[Rect2] = []
+	var extra_src: Array[int] = []
+	for i in range(n):
+		for j in range(n):
+			if i == j or want[i].get_area() <= 0.0 or want[j].get_area() <= 0.0:
+				continue
+			var a: Rect2 = want[i]
+			var b: Rect2 = want[j]
+			if _is_vertical(a) != _is_vertical(b):
+				continue
+			var la: float = _along_len(a)
+			var lb: float = _along_len(b)
+			if la > lb or (is_equal_approx(la, lb) and i > j):
+				continue
+			if _band_gap(a, b) > DUP_GAP_M or _along_overlap(a, b) < 20.0:
+				continue
+			var a0: float = _along0(a)
+			var a1: float = _along1(a)
+			var b0: float = _along0(b)
+			var b1: float = _along1(b)
+			var keep_b: Array[Vector2] = []
+			var cut0: float = b0
+			var cut1: float = b1
+			if a0 > b0 + 0.5:
+				var c0: Vector2 = _cross_band(want, a, i, j, a0, true)
+				if c0.y > c0.x:
+					a0 = c0.x
+					keep_b.append(Vector2(b0, c0.y))
+					cut0 = c0.y
+			if a1 < b1 - 0.5:
+				var c1: Vector2 = _cross_band(want, a, i, j, a1, false)
+				if c1.y > c1.x:
+					a1 = c1.y
+					keep_b.append(Vector2(c1.x, b1))
+					cut1 = c1.x
+			if keep_b.is_empty() or cut1 - cut0 < 10.0:
+				continue
+			want[i] = _with_along(a, a0, a1)
+			want[j] = _with_along(b, keep_b[0].x, keep_b[0].y)
+			if keep_b.size() > 1:
+				extra.append(_with_along(b, keep_b[1].x, keep_b[1].y))
+				extra_src.append(j)
+			_stats["merged"] = int(_stats["merged"]) + 1
+			# the dropped strip of b, minus a and every other road, becomes a paved plaza
+			var strip: Rect2 = _with_along(b, cut0, cut1)
+			var cuts: Array[Rect2] = [want[i]]
+			for k in range(n):
+				if k != i and k != j:
+					cuts.append(want[k])
+			for piece in _subtract_all(strip, cuts):
+				if piece.size.x >= 1.0 and piece.size.y >= 1.0:
+					_plazas.append(piece)
+					_stats["plazas"] = int(_stats["plazas"]) + 1
+	# 3) apply: one surface height and one asphalt for every road, new extents where they changed
+	var road_mat: Material = null
+	if "_road_mat" in _beautifier:
+		road_mat = _beautifier.get("_road_mat") as Material
+	var final_roads: Array[Rect2] = []
+	var final_nodes: Array[MeshInstance3D] = []
+	var final_one_way: Array[bool] = []
+	for i in range(n):
+		var mi: MeshInstance3D = _road_nodes[i]
+		if want[i].get_area() <= 0.0:
+			_hide(mi)
+			continue
+		if _apply_road_rect(mi, want[i], road_mat):
+			final_roads.append(want[i])
+		else:
+			final_roads.append(_roads[i])
+		final_nodes.append(mi)
+		final_one_way.append(_one_way[i])
+	for e in range(extra.size()):
+		var src: MeshInstance3D = _road_nodes[extra_src[e]]
+		var piece_mi := MeshInstance3D.new()
+		piece_mi.name = "%s_Split" % str(src.name)
+		piece_mi.mesh = src.mesh
+		piece_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(piece_mi)
+		piece_mi.global_transform = src.global_transform
+		_apply_road_rect(piece_mi, extra[e], road_mat)
+		final_roads.append(extra[e])
+		final_nodes.append(piece_mi)
+		final_one_way.append(_one_way[extra_src[e]])
+	_roads = final_roads
+	_road_nodes = final_nodes
+	_one_way = final_one_way
+	_hide_old_stripes()
+	_extend_ground(scene)
+
+
+## Gives a road mesh its new extent, the shared surface height and the beautifier's asphalt.
+## Returns false (and changes nothing) for a road that is rotated or not a BoxMesh.
+func _apply_road_rect(mi: MeshInstance3D, rect: Rect2, road_mat: Material) -> bool:
+	if not is_instance_valid(mi) or not (mi.mesh is BoxMesh):
+		return false
+	var xf_orig: Transform3D = mi.global_transform
+	if not xf_orig.basis.is_equal_approx(Basis.IDENTITY):
+		return false
+	var src_mesh: BoxMesh = mi.mesh as BoxMesh
+	var bm: BoxMesh = src_mesh.duplicate() as BoxMesh
+	bm.size = Vector3(rect.size.x, src_mesh.size.y, rect.size.y)
+	var top: float = ROAD_TOP_V if _is_vertical(rect) else ROAD_TOP_H
+	var xf_new := Transform3D(Basis.IDENTITY, Vector3(rect.get_center().x, top - bm.size.y * 0.5, rect.get_center().y))
+	var mat_new: Material = road_mat if road_mat != null else mi.material_override
+	var parent_is_root: bool = _root.is_ancestor_of(mi)
+	if not parent_is_root:
+		_road_edits.append({"node": mi, "mesh_orig": mi.mesh, "mesh_new": bm, "xf_orig": xf_orig, "xf_new": xf_new,
+			"mat_orig": mi.material_override, "mat_new": mat_new})
+	mi.mesh = bm
+	mi.global_transform = xf_new
+	mi.material_override = mat_new
+	return true
+
+
+## The beautifier draws full-length yellow lines (through every crossing); v1.10 draws its own.
+func _hide_old_stripes() -> void:
+	for nd in _beautifier.find_children("*", "MeshInstance3D", true, false):
+		var mi := nd as MeshInstance3D
+		if mi == null or not (mi.mesh is BoxMesh) or _root.is_ancestor_of(mi) or not mi.visible:
+			continue
+		var sz: Vector3 = (mi.mesh as BoxMesh).size
+		if sz.y <= 0.02 and minf(sz.x, sz.z) <= 0.3 and maxf(sz.x, sz.z) >= 20.0:
+			_hide(mi)
+			_stats["stripes_hidden"] = int(_stats["stripes_hidden"]) + 1
+
+
+## Roads added after the scene was made run past the ground's edge (the east road at x=332 sits
+## beyond the 640 m ground). Adds ground (mesh and collision) under them, once per scene.
+func _extend_ground(scene: Node) -> void:
+	if scene == null or _roads.is_empty():
+		return
+	var ground: Node3D = scene.get_node_or_null("District/Ground") as Node3D
+	if ground == null or ground.get_node_or_null(GROUND_EXT_NAME) != null:
+		return
+	var gmi: MeshInstance3D = null
+	for c in ground.get_children():
+		if c is MeshInstance3D:
+			gmi = c as MeshInstance3D
+			break
+	if gmi == null or gmi.mesh == null:
+		return
+	var gab: AABB = gmi.global_transform * gmi.get_aabb()
+	var rb := Rect2(_roads[0].position, Vector2.ZERO)
+	for r in _roads:
+		rb = rb.merge(r)
+	var top: float = gab.end.y
+	var depth: float = gab.size.y
+	var holder := Node3D.new()
+	holder.name = GROUND_EXT_NAME
+	ground.add_child(holder)
+	var pieces: Array[Rect2] = []
+	if rb.end.x > gab.end.x - 1.0:
+		pieces.append(Rect2(gab.end.x, gab.position.z, rb.end.x + GROUND_EXT_MARGIN_M - gab.end.x, gab.size.z))
+	if rb.position.x < gab.position.x + 1.0:
+		var w: float = gab.position.x - (rb.position.x - GROUND_EXT_MARGIN_M)
+		pieces.append(Rect2(gab.position.x - w, gab.position.z, w, gab.size.z))
+	if rb.end.y > gab.end.z - 1.0:
+		pieces.append(Rect2(gab.position.x, gab.end.z, gab.size.x, rb.end.y + GROUND_EXT_MARGIN_M - gab.end.z))
+	if rb.position.y < gab.position.z + 1.0:
+		var d: float = gab.position.z - (rb.position.y - GROUND_EXT_MARGIN_M)
+		pieces.append(Rect2(gab.position.x, gab.position.z - d, gab.size.x, d))
+	for pc in pieces:
+		var body := StaticBody3D.new()
+		body.collision_layer = (ground as CollisionObject3D).collision_layer if ground is CollisionObject3D else 1
+		body.collision_mask = 0
+		holder.add_child(body)
+		var center := Vector3(pc.get_center().x, top - depth * 0.5, pc.get_center().y)
+		body.global_transform = Transform3D(Basis.IDENTITY, center)
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(pc.size.x, depth, pc.size.y)
+		cs.shape = shape
+		body.add_child(cs)
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = shape.size
+		m.mesh = bm
+		m.material_override = gmi.get_active_material(0)
+		body.add_child(m)
+		_stats["ground_ext"] = int(_stats["ground_ext"]) + 1
+
+
+## Beautifier props (hydrants, barriers, rocks) that stand in a road move to the nearest kerb.
+func _move_props_out_of_roads() -> void:
+	for c in _beautifier.get_children():
+		var p := c as Node3D
+		if p == null or _root.is_ancestor_of(p):
+			continue
+		var nm: String = str(p.name)
+		var match_prefix: bool = false
+		for pre in PROP_MOVE_PREFIXES:
+			if nm.begins_with(pre):
+				match_prefix = true
+				break
+		if not match_prefix:
+			continue
+		var xf: Transform3D = p.global_transform
+		var p2 := Vector2(xf.origin.x, xf.origin.z)
+		var hit: int = -1
+		for k in range(_roads.size()):
+			if _roads[k].grow(0.6).has_point(p2):
+				hit = k
+				break
+		if hit < 0:
+			continue
+		var rr: Rect2 = _roads[hit]
+		var lo: Vector2
+		var hi: Vector2
+		var near_low: bool
+		if _is_vertical(rr):
+			near_low = absf(p2.x - rr.position.x) <= absf(rr.end.x - p2.x)
+			lo = Vector2(rr.position.x - 1.4, p2.y)
+			hi = Vector2(rr.end.x + 1.4, p2.y)
+		else:
+			near_low = absf(p2.y - rr.position.y) <= absf(rr.end.y - p2.y)
+			lo = Vector2(p2.x, rr.position.y - 1.4)
+			hi = Vector2(p2.x, rr.end.y + 1.4)
+		var spots: Array[Vector2] = []
+		spots.append(lo if near_low else hi)
+		spots.append(hi if near_low else lo)
+		var placed: bool = false
+		for sp in spots:
+			if not _in_any_road(sp, 0.6):
+				var xf_new := Transform3D(xf.basis, Vector3(sp.x, xf.origin.y, sp.y))
+				_prop_moves.append({"node": p, "xf_orig": xf, "xf_new": xf_new})
+				p.global_transform = xf_new
+				placed = true
+				break
+		if not placed:
+			_hide(p)
+		_stats["props_moved"] = int(_stats["props_moved"]) + 1
+
+
+func _along0(r: Rect2) -> float:
+	return r.position.y if _is_vertical(r) else r.position.x
+
+
+func _along1(r: Rect2) -> float:
+	return r.end.y if _is_vertical(r) else r.end.x
+
+
+func _along_len(r: Rect2) -> float:
+	return r.size.y if _is_vertical(r) else r.size.x
+
+
+func _with_along(r: Rect2, s0: float, s1: float) -> Rect2:
+	if s1 <= s0:
+		return Rect2()
+	if _is_vertical(r):
+		return Rect2(r.position.x, s0, r.size.x, s1 - s0)
+	return Rect2(s0, r.position.y, s1 - s0, r.size.y)
+
+
+## Gap between the bands of two parallel roads (negative when they overlap).
+func _band_gap(a: Rect2, b: Rect2) -> float:
+	if _is_vertical(a):
+		return maxf(a.position.x, b.position.x) - minf(a.end.x, b.end.x)
+	return maxf(a.position.y, b.position.y) - minf(a.end.y, b.end.y)
+
+
+func _along_overlap(a: Rect2, b: Rect2) -> float:
+	return minf(_along1(a), _along1(b)) - maxf(_along0(a), _along0(b))
+
+
+## The cross road that road a meets nearest to its end at `at`, as its band along a's axis
+## (Vector2(start, end)); Vector2.ZERO when none. at_start: the first cross road at or after a's
+## start; otherwise the last one at or before a's end.
+func _cross_band(roads: Array[Rect2], a: Rect2, ia: int, ib: int, at: float, at_start: bool) -> Vector2:
+	var best := Vector2.ZERO
+	var found: bool = false
+	var a_vert: bool = _is_vertical(a)
+	var a_mid: float = a.get_center().x if a_vert else a.get_center().y
+	for k in range(roads.size()):
+		if k == ia or k == ib:
+			continue
+		var c: Rect2 = roads[k]
+		if c.get_area() <= 0.0 or _is_vertical(c) == a_vert:
+			continue
+		# c must actually cross a
+		var c_lo: float = c.position.x if a_vert else c.position.y
+		var c_hi: float = c.end.x if a_vert else c.end.y
+		if a_mid < c_lo or a_mid > c_hi:
+			continue
+		var b0: float = c.position.y if a_vert else c.position.x
+		var b1: float = c.end.y if a_vert else c.end.x
+		if b0 < _along0(a) - 0.5 or b1 > _along1(a) + 0.5:
+			continue
+		if at_start:
+			if b0 >= at - 0.5 and (not found or b0 < best.x):
+				best = Vector2(b0, b1)
+				found = true
+		else:
+			if b1 <= at + 0.5 and (not found or b1 > best.y):
+				best = Vector2(b0, b1)
+				found = true
+	return best
 
 
 func _is_vertical(rr: Rect2) -> bool:
@@ -820,6 +1196,8 @@ func _build_streets() -> void:
 	var cw: Node = _beautifier.find_child("Crosswalks", true, false)
 	if cw != null:
 		_hide(cw)
+	for pz in _plazas:
+		_plate("street", "paver", pz, 0.0, PLAZA_H)
 	var paved: Array[Rect2] = []
 	for i in range(_roads.size()):
 		var rr: Rect2 = _roads[i]
@@ -842,6 +1220,21 @@ func _build_streets() -> void:
 			for piece in _subtract_all(line, others_wide):
 				if maxf(piece.size.x, piece.size.y) > 1.0:
 					_plate("street", "marking", piece, 0.036, 0.012)
+		# v1.10: double yellow centre line that stops clear of crossings, zebras and stop lines
+		# (one-way traffic loop roads get none)
+		if not (i < _one_way.size() and _one_way[i]):
+			var others_center: Array[Rect2] = []
+			for q in others:
+				others_center.append(q.grow(CENTER_CUT_M))
+			for s: float in [-1.0, 1.0]:
+				var cl: Rect2
+				if vertical:
+					cl = Rect2(ctr.x + s * 0.18 - 0.06, rr.position.y, 0.12, rr.size.y)
+				else:
+					cl = Rect2(rr.position.x, ctr.y + s * 0.18 - 0.06, rr.size.x, 0.12)
+				for piece in _subtract_all(cl, others_center):
+					if maxf(piece.size.x, piece.size.y) > 2.0:
+						_plate("street", "marking_yellow", piece, 0.036, 0.012)
 		for s: float in [-1.0, 1.0]:
 			# skip the beach side of the coast road
 			var side_line: float = (ctr.x + s * (hw + 2.0)) if vertical else (ctr.y + s * (hw + 2.0))

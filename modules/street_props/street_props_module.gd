@@ -21,7 +21,7 @@ const SPAWN_POINTS: Array[Vector3] = [
 	Vector3(118.0, 0.0, 40.0), Vector3(102.0, 0.0, 86.0), Vector3(118.0, 0.0, 110.0),
 	# Cross-street curbs (Central St z=-24/-8, Midtown Cross z=50/66, South Waterfront z=124/140)
 	Vector3(-12.0, 0.0, -24.0), Vector3(12.0, 0.0, -8.0), Vector3(62.0, 0.0, 50.0),
-	Vector3(84.0, 0.0, 66.0), Vector3(-12.0, 0.0, 124.0), Vector3(64.0, 0.0, 140.0),
+	Vector3(84.0, 0.0, 66.0), Vector3(-12.0, 0.0, 124.0), Vector3(64.0, 0.0, 136.4),  # Dec 13 (Claude): was z=140, inside the z=145 loop road
 ]
 
 var _pool: Array[RigidBody3D] = []
