@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 18:56 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 20:13 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 1dbf9f2, 54 changed paths
+- Git: commit f524fe7, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -41,6 +41,7 @@
 | police_v2 | Q2.0 | Q2.0 | entry_script | yes | police_v2_module.gd |
 | pursuit_director | 1.0.0 | 1.7 | entry_script | yes | pursuit_director_module.gd |
 | sandbox_scalability | 1.0.0 | - | entry_script | yes | sandbox_scalability_module.gd |
+| shader_warmup | 1.0.0 | 1.0.0 | entry_script | yes | shader_warmup_module.gd |
 | skyline | 1.0.0 | 1.0.0 | entry_script | yes | skyline_module.gd |
 | street_props | 1.0.0 | - | entry_script | yes | street_props_module.gd |
 | test_run_kit | 1.0.0 | - | entry_script | yes | test_run_kit_module.gd |
@@ -87,7 +88,7 @@
 
 ## Last startup gate
 
-- gate_20261213_185002.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_201238.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
