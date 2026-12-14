@@ -11,7 +11,8 @@
 extends "res://scripts/core/activity_module.gd"
 
 const InteriorsBuilderScript = preload("res://modules/bay_outer_expansion/outer_interiors_builder.gd")
-const VERSION: String = "1.0.0"
+const AirCraftBuilderScript = preload("res://modules/bay_outer_expansion/outer_vehicles_and_air.gd")
+const VERSION: String = "1.1.0"
 const MANIFEST_PATH: String = "res://modules/bay_outer_expansion/module.json"
 const MENU_ACTION: String = "outer_ops_menu"
 const DOOR_ACTION: String = "building_interact"
@@ -52,6 +53,25 @@ const HARBOR_BEACONS: Array[Vector3] = [
 	Vector3(740.0, 0.3, 800.0),
 	Vector3(740.0, 0.3, 980.0),
 ]
+
+const PALM_BOAT_GATES: Array[Vector3] = [
+	Vector3(-420.0, 0.8, 820.0),
+	Vector3(-680.0, 0.8, 1020.0),
+	Vector3(-1020.0, 0.8, 920.0),
+	Vector3(-1120.0, 0.8, 520.0),
+	Vector3(-760.0, 0.8, 340.0),
+	Vector3(-325.0, 0.8, 560.0),
+]
+
+const HARBOR_BOAT_GATES: Array[Vector3] = [
+	Vector3(1265.0, 0.8, 620.0),
+	Vector3(1290.0, 0.8, 940.0),
+	Vector3(1060.0, 0.8, 1180.0),
+	Vector3(620.0, 0.8, 1140.0),
+	Vector3(1220.0, 0.8, 500.0),
+]
+
+const SAUCER_PAD_POS := Vector3(-535.0, 0.9, -572.0)
 
 const AREA52_STAGE1_POS := Vector3(-560.0, 0.3, -605.0)
 const AREA52_EXTRACT_POS := Vector3(-310.0, 0.3, -700.0)
@@ -111,6 +131,12 @@ var _last_actor_pos: Vector3 = Vector3.ZERO
 var _est_actor_vel: Vector3 = Vector3.ZERO
 var _have_actor_pos: bool = false
 var _hwy_escapes: int = 0
+
+# Pillar 4 (v1.1.0): Area-52 Flyable Prototype Saucer & 3*+ Police Air-Support Chopper
+var _air_holder: Node3D = null
+var _saucer: Dictionary = {}
+var _chopper: Dictionary = {}
+var _water_races_won: int = 0
 
 # Audio & HUD
 var _sfx: AudioStreamPlayer = null
@@ -180,6 +206,7 @@ func _bind() -> void:
 		_connect(bus, "wanted_level_changed", _on_wanted_changed)
 	_build_outer_interiors()
 	_build_highway_patrol_pool()
+	_build_saucer_and_chopper()
 
 
 func _connect(src: Node, sig: String, cb: Callable) -> void:
@@ -217,6 +244,7 @@ func save_state() -> Dictionary:
 	return {
 		"outer_missions_completed": _missions_completed,
 		"highway_escapes": _hwy_escapes,
+		"water_races_won": _water_races_won,
 	}
 
 
@@ -224,6 +252,7 @@ func load_state(data: Dictionary) -> void:
 	if data is Dictionary:
 		_missions_completed = int(data.get("outer_missions_completed", 0))
 		_hwy_escapes = int(data.get("highway_escapes", 0))
+		_water_races_won = int(data.get("water_races_won", 0))
 
 
 # ======================================================================
@@ -348,6 +377,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if InputMap.has_action(DOOR_ACTION) and event.is_action_pressed(DOOR_ACTION):
+		if bool(_saucer.get("occupied", false)):
+			_exit_saucer()
+			get_viewport().set_input_as_handled()
+			return
 		if not _in_vehicle and not _transitioning and not _near_action.is_empty():
 			_execute_near_action()
 			get_viewport().set_input_as_handled()
@@ -376,8 +409,10 @@ func _process(delta: float) -> void:
 			an.rotation.y += delta * 1.15
 
 	_tick_interiors_proximity()
+	_tick_saucer(delta)
 	_tick_mission(delta)
 	_tick_highway_patrol(delta)
+	_tick_police_chopper(delta)
 
 
 # ======================================================================
@@ -420,16 +455,27 @@ func _tick_interiors_proximity() -> void:
 		if absf(ppos.y - dp.y) < 4.5 and dist < best_door_d:
 			best_door_d = dist
 			_near_action = {"mode": "door", "entry": ent}
+	if _near_action.is_empty() and _saucer.has("root") and not bool(_saucer.get("occupied", false)):
+		var snode: Node3D = _saucer["root"] as Node3D
+		if is_instance_valid(snode) and ppos.distance_to(snode.global_position) < 6.0:
+			_near_action = {"mode": "saucer"}
 	if not _near_action.is_empty():
-		var e: Dictionary = _near_action["entry"] as Dictionary
+		var mode: String = str(_near_action.get("mode", ""))
 		var key_hint: String = "B" if InputMap.has_action(DOOR_ACTION) else "="
-		_set_prompt("[%s]  Enter %s (%s)" % [key_hint, str(e["name"]), str(e["district"])])
+		if mode == "saucer":
+			_set_prompt("[%s]  Pilot Area-52 Prototype Saucer (WASD + Space/I + Shift)" % key_hint)
+		else:
+			var e: Dictionary = _near_action["entry"] as Dictionary
+			_set_prompt("[%s]  Enter %s (%s)" % [key_hint, str(e["name"]), str(e["district"])])
 	else:
 		_set_prompt("")
 
 
 func _execute_near_action() -> void:
 	var mode: String = str(_near_action.get("mode", ""))
+	if mode == "saucer":
+		pilot_area52_saucer()
+		return
 	var ent: Dictionary = _near_action.get("entry", {}) as Dictionary
 	if ent.is_empty():
 		return
@@ -702,6 +748,10 @@ func _tick_mission(delta: float) -> void:
 			_tick_gate_chain(actor, PINECREST_DROPS, 2800, "PINECREST SUMMIT DROP", 14.0)
 		"palm_intercept":
 			_tick_gate_chain(actor, PALM_GATES, 3200, "PALM ISLES INTERCEPT", 14.0)
+		"palm_boat_race":
+			_tick_gate_chain(actor, PALM_BOAT_GATES, 3400, "PALM ISLES COASTAL WATER RACE", 20.0)
+		"harbor_boat_race":
+			_tick_gate_chain(actor, HARBOR_BOAT_GATES, 3200, "MEGA-HARBOR QUAY WATER CIRCUIT", 20.0)
 		"area52_heist":
 			if _mission_stage == 0:
 				_status_title.text = "AREA-52 BLACK-BOX HEIST — STAGE 1/2"
@@ -752,10 +802,160 @@ func _tick_gate_chain(actor: Node3D, gates: Array[Vector3], reward: int, title: 
 
 func _complete_mission(title: String, reward: int) -> void:
 	_missions_completed += 1
+	if _active_mission == "palm_boat_race" or _active_mission == "harbor_boat_race":
+		_water_races_won += 1
 	_award_cash(reward)
 	_play_sfx(_snd_chime)
 	_notify("%s COMPLETE! +$%d (Outer Ops cleared: %d)" % [title, reward, _missions_completed], 4.8)
 	_clear_mission()
+
+
+# ======================================================================
+# Pillar 4 (v1.1.0): Area-52 Prototype Saucer, 3*+ Police Chopper & Water Races
+# ======================================================================
+
+func _build_saucer_and_chopper() -> void:
+	if is_instance_valid(_air_holder):
+		_air_holder.queue_free()
+	_air_holder = Node3D.new()
+	_air_holder.name = "OuterAirAndSaucer"
+	_root.add_child(_air_holder)
+	var b: RefCounted = AirCraftBuilderScript.new()
+	_saucer = b.call("build_saucer", _air_holder, SAUCER_PAD_POS) as Dictionary
+	_chopper = b.call("build_police_chopper", _air_holder) as Dictionary
+	print("BayOuterExpansion v%s: built Area-52 Prototype Saucer + 3*+ Police Air-Support Chopper" % VERSION)
+
+
+func pilot_area52_saucer() -> void:
+	_set_menu_open(false)
+	_find_refs()
+	if not is_instance_valid(_player) or not _saucer.has("root"):
+		return
+	var snode: Node3D = _saucer["root"] as Node3D
+	if not is_instance_valid(snode):
+		return
+	_inside_id = ""
+	_ensure_on_foot()
+	# Summon saucer right beside player if far away
+	if _player.global_position.distance_to(snode.global_position) > 25.0:
+		snode.global_position = _player.global_position + Vector3(0.0, 2.2, 0.0)
+	_saucer["occupied"] = true
+	_saucer["vel"] = Vector3.ZERO
+	_saucer["yaw"] = _player.rotation.y
+	if is_instance_valid(_saucer.get("label")):
+		(_saucer["label"] as Label3D).visible = false
+	_play_sfx(_snd_chime)
+	_notify("AREA-52 PROTOTYPE SAUCER ONLINE! WASD Move | Shift Mach-Boost | Space Up | I Down | B Exit", 4.5)
+
+
+func _exit_saucer() -> void:
+	if not bool(_saucer.get("occupied", false)):
+		return
+	_saucer["occupied"] = false
+	_saucer["vel"] = Vector3.ZERO
+	if is_instance_valid(_saucer.get("label")):
+		(_saucer["label"] as Label3D).visible = true
+	if is_instance_valid(_player) and is_instance_valid(_saucer.get("root")):
+		var sp: Vector3 = (_saucer["root"] as Node3D).global_position
+		_player.global_position = Vector3(sp.x + 4.8, maxf(0.4, _sample_ground_y(sp, sp.y)), sp.z)
+		_player.velocity = Vector3.ZERO
+		_player.reset_physics_interpolation()
+	_notify("Exited Area-52 Prototype Saucer.")
+
+
+func _tick_saucer(delta: float) -> void:
+	if not _saucer.has("root"):
+		return
+	var snode: Node3D = _saucer["root"] as Node3D
+	if not is_instance_valid(snode):
+		return
+	var rim: Node3D = _saucer["rim"] as Node3D
+	if is_instance_valid(rim):
+		rim.rotation.y += delta * (4.5 if bool(_saucer["occupied"]) else 1.2)
+	if not bool(_saucer["occupied"]):
+		return
+	if not is_instance_valid(_player):
+		_saucer["occupied"] = false
+		return
+
+	var fwd_in: float = float(Input.is_action_pressed("move_forward")) - float(Input.is_action_pressed("move_back"))
+	var turn_in: float = float(Input.is_action_pressed("move_left")) - float(Input.is_action_pressed("move_right"))
+	var up_in: float = float(Input.is_action_pressed("jump")) - float(Input.is_action_pressed("flight_descend"))
+	var boost: bool = Input.is_action_pressed("sprint") or Input.is_action_pressed("nitro")
+
+	var yaw: float = float(_saucer["yaw"]) + turn_in * delta * 2.1
+	_saucer["yaw"] = yaw
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var top_spd: float = 105.0 if boost else 58.0
+	var want_v: Vector3 = fwd * (fwd_in * top_spd) + Vector3(0.0, up_in * (36.0 if boost else 22.0), 0.0)
+	var cur_v: Vector3 = (_saucer["vel"] as Vector3).lerp(want_v, clampf(delta * 4.5, 0.0, 1.0))
+	_saucer["vel"] = cur_v
+
+	var nxt: Vector3 = snode.global_position + cur_v * delta
+	nxt.y = clampf(nxt.y, 1.2, 240.0)
+	snode.global_position = nxt
+	snode.rotation.y = yaw
+	# Keep player riding cleanly inside canopy so camera & checkpoints follow seamlessly
+	_player.global_position = nxt + Vector3(0.0, 0.65, 0.0)
+	_player.velocity = Vector3.ZERO
+	_player.reset_physics_interpolation()
+
+
+func _tick_police_chopper(delta: float) -> void:
+	if not _chopper.has("root"):
+		return
+	var croot: Node3D = _chopper["root"] as Node3D
+	if not is_instance_valid(croot):
+		return
+	var actor: Node3D = _active_actor()
+	var want_air: bool = (_wanted_level >= 3 and actor != null and _inside_id.is_empty())
+	if not want_air:
+		if bool(_chopper["active"]):
+			_chopper["active"] = false
+			croot.visible = false
+			croot.position = Vector3(0.0, -90.0, 0.0)
+		return
+
+	if not bool(_chopper["active"]):
+		_chopper["active"] = true
+		croot.visible = true
+		croot.global_position = actor.global_position + Vector3(45.0, 36.0, 45.0)
+		_notify("AIR SUPPORT DISPATCHED: Police Pursuit Chopper tracking with searchlight (3*+)!", 3.6)
+
+	(_chopper["main_rotor"] as Node3D).rotation.y += delta * 26.0
+	(_chopper["tail_rotor"] as Node3D).rotation.x += delta * 34.0
+	var red_on: bool = sin(_ring_t * 10.0) >= 0.0
+	(_chopper["red_m"] as StandardMaterial3D).emission_energy_multiplier = 6.0 if red_on else 0.4
+	(_chopper["blue_m"] as StandardMaterial3D).emission_energy_multiplier = 0.4 if red_on else 6.0
+
+	var ang: float = float(_chopper["angle"]) + delta * 0.52
+	_chopper["angle"] = ang
+	var apos: Vector3 = actor.global_position
+	var goal := Vector3(apos.x + cos(ang) * 32.0, maxf(34.0, apos.y + 30.0), apos.z + sin(ang) * 32.0)
+	croot.global_position = croot.global_position.lerp(goal, clampf(delta * 2.2, 0.0, 1.0))
+	var to_t: Vector3 = apos - croot.global_position
+	var flat_yaw: float = atan2(to_t.x, to_t.z)
+	croot.rotation.y = lerp_angle(croot.rotation.y, flat_yaw, clampf(delta * 3.5, 0.0, 1.0))
+
+
+func start_palm_boat_race() -> void:
+	_begin_mission("palm_boat_race", 185.0)
+	_move_actor_to(Vector3(-390.0, 2.2, 760.0))
+	pilot_area52_saucer()
+	_mission_stage = 0
+	_build_beacon(Color(0.14, 0.96, 1.0))
+	_move_beacon(PALM_BOAT_GATES[0])
+	_notify("PALM ISLES COASTAL WATER RACE: Skim all %d ocean buoy gates (+$3,400)!" % PALM_BOAT_GATES.size(), 4.6)
+
+
+func start_harbor_boat_race() -> void:
+	_begin_mission("harbor_boat_race", 170.0)
+	_move_actor_to(Vector3(1240.0, 2.2, 540.0))
+	pilot_area52_saucer()
+	_mission_stage = 0
+	_build_beacon(Color(1.0, 0.56, 0.14))
+	_move_beacon(HARBOR_BOAT_GATES[0])
+	_notify("MEGA-HARBOR QUAY WATER CIRCUIT: Hit all %d container-ship buoys (+$3,200)!" % HARBOR_BOAT_GATES.size(), 4.6)
 
 
 func _build_beacon(col: Color) -> void:
@@ -1309,7 +1509,10 @@ func _build_hud() -> void:
 	_add_btn(mvb, "MISSION: Mega-Harbor Container Sweep (Port Combat + 3 Quays, +$3,000)", start_harbor_sweep)
 	_add_btn(mvb, "MISSION: Pinecrest Summit Drop (4-Stop Alpine Peak Run, +$2,800)", start_pinecrest_drop)
 	_add_btn(mvb, "MISSION: Palm Isles Smuggler Intercept (5-Gate Archipelago Dash, +$3,200)", start_palm_intercept)
-	_add_btn(mvb, "PURSUIT: Launch 3* Interstate Highway Patrol Chase (Roadblocks + Bounty)", launch_highway_chase)
+	_add_btn(mvb, "WATER RACE: Palm Isles Coastal Buoy Sprint (6 Ocean Gates, +$3,400)", start_palm_boat_race)
+	_add_btn(mvb, "WATER RACE: Mega-Harbor Container Quay Circuit (5 Ship Gates, +$3,200)", start_harbor_boat_race)
+	_add_btn(mvb, "CRAFT: Pilot Area-52 Prototype Saucer (Hover-UFO: WASD + Space/I + Shift)", pilot_area52_saucer)
+	_add_btn(mvb, "PURSUIT: Launch 3* Interstate Chase + Police Air-Support Chopper!", launch_highway_chase)
 	_add_btn(mvb, "INTERIOR: Enter Area-52 Classified Vault (Redrock Canyon)", func(): warp_to_outer_interior("area52_vault"))
 	_add_btn(mvb, "INTERIOR: Enter Pinecrest Alpine Lodge (Mt. Iron Summit Warp)", func(): warp_to_outer_interior("pinecrest_lodge"))
 	_add_btn(mvb, "INTERIOR: Enter Palm Isles Lighthouse Suite (Spa & Beacon)", func(): warp_to_outer_interior("palm_lighthouse"))
