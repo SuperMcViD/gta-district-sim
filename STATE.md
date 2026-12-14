@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-13 21:11 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-13 21:28 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit e858d5a, 1 changed paths
+- Git: commit 80e5c92, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -98,7 +98,7 @@
 
 ## Last startup gate
 
-- gate_20261213_211057.log: SCRIPT ERROR 0, Parse Error 0
+- gate_20261213_211457.log: SCRIPT ERROR 0, Parse Error 0
 
 ## Last windowed benchmark
 
@@ -106,23 +106,23 @@
 
 ## Last bench suite (tools/iron_bay_bench_suite.sh)
 
-Source: logs/bench_suite_20261213_202233.txt
+Source: logs/bench_suite_20261213_211457.txt
 
 ```
-Bench suite 20261213_202233 mode=core (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_202233)
+Bench suite 20261213_211457 mode=core (full report and logs: /Users/mainfolder/Desktop/Terminal response/bench_suite_20261213_211457)
 === STEP 3: summary. Targets: avg >= 60 FPS (capped runs >= 59.5), 1% low >= 50 FPS, P99 <= 20 ms, VRAM <= 2048 MB, physics <= 3 ms, 0 script errors
 run                         avgFPS  1%low  p99ms   maxms hitch  gpuMs  cpuMs  draws     prims   objs  vramMB physMs cars  occ  err  verdict
-base_capped_t8               60.00  52.46  19.06   21.29     0  12.05   0.67   1257   1113645   1629  1682.0  1.484    8    0    0  PASS
-base_uncapped_t8             82.30  62.70  15.95   17.12     0  12.01   0.93   1217   1079038   1587  1685.6  1.566    8    0    0  PASS
-exp_uncapped_t8              79.79  61.46  16.27   18.03     0  12.39   0.76    643    524926    983  1687.5  1.780    8    0    0  PASS
-exp_uncapped_t0              81.26  63.34  15.79   16.83     0  12.16   0.80    598    511633    930  1687.2  1.506    0    0    0  PASS
-exp_uncapped_t16             79.32  61.35  16.30   18.56     0  12.47   0.74    684    541528   1031  1686.2  1.968   16    0    0  PASS
-exp_uncapped_t24             80.08  60.39  16.56   18.78     0  12.35   0.74    705    551758   1060  1664.9  2.212   24    0    0  PASS
-exp_uncapped_t8_notrees      83.09  63.25  15.81   19.05     0  11.90   0.76    588    317737    925  1687.5  1.850    8    0    0  PASS
-exp_uncapped_t8_occlusion    80.22  61.63  16.23   43.16     2  12.28   0.93    527    447496    857  1793.3  1.810    8   39    0  PASS
-exp_uncapped_t8_jolt         79.48  61.60  16.23   26.26     0  12.44   0.88    643    524283    983  1686.4  1.803    8    0    0  PASS
-int_uncapped_t8              79.94  60.99  16.40   17.63     0  12.37   0.81    708    541141   1023  1697.9  1.799    8    0    0  PASS
+base_capped_t8               60.00  51.50  19.42   21.84     0  12.00   0.63   1286   1124931   1657  1742.2  1.272    8    0    0  PASS
+base_uncapped_t8             81.65  62.50  16.00   17.55     0  12.04   0.91   1252   1096622   1620  1742.4  1.359    8    0    0  PASS
+exp_uncapped_t8              81.34  63.00  15.87   17.85     0  12.10   0.75    658    523934    997  1742.4  1.602    8    0    0  PASS
+exp_uncapped_t0              80.01  63.12  15.84   17.59     0  12.30   0.79    619    516851    951  1744.8  1.361    0    0    0  PASS
+exp_uncapped_t16             79.76  61.29  16.32   17.72     0  12.34   0.73    701    542601   1047  1742.4  1.772   16    0    0  PASS
+exp_uncapped_t24             81.03  62.49  16.00   17.51     0  12.14   0.71    712    543008   1065  1742.4  1.927   24    0    0  PASS
+exp_uncapped_t8_notrees      80.51  62.15  16.09   17.95     0  12.22   0.73    612    318872    950  1764.9  1.675    8    0    0  PASS
+exp_uncapped_t8_occlusion    80.25  62.50  16.00   17.71     0  12.26   0.91    586    475400    917  1742.4  1.552    8   39    0  PASS
+exp_uncapped_t8_jolt         81.13  62.60  15.97   17.68     0  12.13   0.85    657    522773    996  1742.4  1.708    8    0    0  PASS
+int_uncapped_t8              79.88  61.11  16.36   18.83     0  12.32   0.76    707    542395   1022  1746.7  1.612    8    0    0  PASS
 Passed 10 of 10 runs.
 Lights fix (vfx_vehicle_lights, traffic 0): CONFIRMED, 0 script errors (was 6,260 per run).
-Display (base_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1632x814 scaling_mode=1 scale=0.85 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
+Display (base_uncapped_t8): refresh_hz=120.00 vsync_project=1 vsync_before=0 vsync_after_set=0 vsync_actual=1 screen=1920x1080 screen_scale=1.00 window=1920x958 render_px=1536x766 scaling_mode=1 scale=0.80 taa=true msaa_3d=0 screen_aa=0 driver=metal method=forward_plus vsync_req=-1 vsync_hold=false vsync_reasserts_before_rec=0 max_fps=0 target_ms=-1.00
 ```

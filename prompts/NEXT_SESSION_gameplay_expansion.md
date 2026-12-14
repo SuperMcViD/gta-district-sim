@@ -10,16 +10,23 @@ Written: Sun Dec 13 2026, ~9:12 PM CST, by Antigravity on branch `city-blocks`.
 - `34bf5ac` `modules/first_person` v1.0.0 (`Q` toggle) + 2-line `HeroLook` hide guard: eye-height First-Person View synced with `IronBayCameraRig` (`set_external_camera_override`), procedural FPS weapon viewmodel (bob, sway, ADS centering, recoil), auto-restores on vehicle enter/exit.
 - `b8d3587` `modules/building_interiors` v1.0.0 (`B` interact): illuminated street doorways, awnings, neon signs, and walkable furnished 3D interiors for all **3 Cribs** (`Harbor Loft` owned at start, `Bayside Penthouse`, `Crown Heights Townhouse`) and **4 Nightlife Venues** (`Neon Dock`, `The Vault`, `Bayside Tiki`, `Iron Room`), reusing `cribs` + `nightlife_empire` purchase state (Rest & Heal, Weapon Stash ammo refill, Safe cash collection, Venue upgrades).
 - `8d21096` `modules/street_missions` v1.0.0 (`M` Mission Board, `Z` quick-start FPS Zombies): **Dead Bay FPS Zombie Outbreak** (escalating waves of Shamblers/Sprinters/Brutes with 2x headshots, medkit/ammo drops, auto-FPS, `+$400/wave`), **Iron Bay Street Circuit** (8-gate aligned grid time trial), **Waterfront Bounty**, and **Midtown Heist Drop**.
-- `1010db6` `modules/bay_sports` v1.0.0 (`J` Sports Menu, `N` at courts): 100% original IP-safe coastal waterfront complex with **Crown 23 Hoops** (purple & gold 60s First-Person shootout, shot meter, backboard/rim swish physics, Hot Streak x2) and **Green & Gold Gridiron** (60s First-Person QB moving receiver rings + yellow field goal uprights, spiral physics).
+- `1010db6` + `0063692` `modules/bay_sports` v1.0.0 (`J` Sports Menu, `N` at courts): 100% original IP-safe coastal waterfront complex with **Crown 23 Hoops** (purple & gold 60s First-Person shootout, shot meter, backboard/rim swish physics, Hot Streak x2) and **Green & Gold Gridiron** (60s First-Person QB moving receiver rings + yellow field goal uprights, spiral physics), with overlapping beach palms & trunk colliders cleared off both courts.
+- `c1d4ab4` `modules/photoreal/photoreal_module.gd`: Photoreal P6 gently clamped auto-exposure (`520..1080` day/sunset, `600..1150` night) for smooth indoor/alley transitions.
+- `80e5c92` `modules/test_run_kit/test_run_kit_module.gd`: aligned road respawn grid to the 7×6 street grid and listed all new hotkeys (`Q`, `B`, `M`, `Z`, `J / N`) on the `H`/`F1` Controls Card.
 
 ## VERIFIED
 - 300-frame headless gate (`tools/iron_bay_gate.sh`): PASS (`SCRIPT ERROR: 0 | Parse Error: 0`).
 - `tools/iron_bay_verify.py`: PASS (30 modules, 0 hotkey collisions, 16 active glTF models <= 100k tris, display + 8 audio buses).
 - `--disable-module` isolation verified with 0 errors for `first_person`, `building_interiors`, `street_missions`, and `bay_sports`.
-- Real Apple M4 Metal GPU benchmarks (`tools/iron_bay_bench.sh`, uncapped, traffic=8, 25s each, 0 script errors, 0 hitches):
-  - `expanded`: **79.21 FPS**, 1% low **61.93**, P99 **16.15 ms**, max **17.88 ms**, physics **1.802 ms**, VRAM **1756.1 MB**.
-  - `interior`: **78.67 FPS**, 1% low **61.29**, P99 **16.32 ms**, max **17.07 ms**, physics **1.756 ms**, VRAM **1750.7 MB**.
-- Live Metal screenshots visually verified in `logs/look_post_gameplay/` (`aerial_sw_day.png`, `street_x258_day.png`): continuous 7×6 street grid, health bar cleanly docked above radar, waterfront sports complex visible, and bottom-right WeaponCard lifted clear of SpeedLabel.
+- **Full Core + Jolt Benchmark Suite `20261213_211457` (Apple M4 Metal, 10 / 10 PASS, 0 script errors, 0 hitches across all 10 runs):**
+  - `base_capped_t8`: 60.00 FPS (1% low 51.50, P99 19.42 ms, 0 hitches)
+  - `base_uncapped_t8`: **81.65 FPS** (1% low 62.50, max 17.55 ms)
+  - `exp_uncapped_t8`: **81.34 FPS** (1% low 63.00, max 17.85 ms, physics 1.602 ms)
+  - Traffic scaling (`0 / 8 / 16 / 24`): **80.01 / 81.34 / 79.76 / 81.03 FPS** (physics 1.36–1.93 ms <= 3.0 ms)
+  - `exp_uncapped_t8_occlusion`: **80.25 FPS** (max 17.71 ms, 0 hitches — down from 43.16 ms / 2 hitches)
+  - `exp_uncapped_t8_jolt`: **81.13 FPS** (1% low 62.60, max 17.68 ms, physics 1.708 ms, 0 hitches, 0 errors)
+  - `int_uncapped_t8`: **79.88 FPS** (1% low 61.11, max 18.83 ms, 0 hitches)
+- Live Metal screenshots visually verified in `logs/look_post_polish/` (`aerial_sw_day.png`, `street_x258_day.png`): continuous 7×6 street grid, palm-free sports courts, health bar docked above radar, and bottom-right WeaponCard clear of SpeedLabel.
 
 ## HOTKEYS ADDED (zero collisions)
 - `Q` — Toggle First-Person / Third-Person View
