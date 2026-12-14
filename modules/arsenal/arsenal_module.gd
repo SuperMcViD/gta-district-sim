@@ -11,12 +11,16 @@
 ## T reload, X holster / draw, Y test unlock (all weapons, full ammo; turn off in module.json).
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.3"
+const VERSION: String = "1.4"
 const MANIFEST_PATH: String = "res://modules/arsenal/module.json"
 const DATA_PATH: String = "res://modules/arsenal/arsenal_weapons.json"
 const SELF_BIND_DELAY_SEC: float = 3.0
 const TRACER_LIFE: float = 0.085
 const IMPACT_LIFE: float = 0.28
+const BULLET_HOLE_POOL: int = 96
+const BULLET_HOLE_LIFE: float = 38.0
+const VEH_MAX_HP: float = 160.0
+const VEH_SMOKE_POOL: int = 10
 const SFX_RATE: int = 22050
 const PED_HP: float = 60.0
 
@@ -60,6 +64,13 @@ var _recoil_kick_applied: float = 0.0
 var _shake_t: float = 0.0
 var _shake_amp: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var fps_mode: bool = false
+var _suppressed_by_minigame: bool = false
+var _reticle_screen_pos: Vector2 = Vector2(960.0, 540.0)
+var _reticle_pos_init: bool = false
+var _aim_world_point: Vector3 = Vector3.ZERO
+var _aim_target_kind: int = 0          # 0=none, 1=enemy/human, 2=vehicle
+var _aim_target_dist: float = 0.0
 
 var _fx_root: Node3D = null
 var _tracers: Array[MeshInstance3D] = []
@@ -68,6 +79,15 @@ var _tracer_i: int = 0
 var _impacts: Array[MeshInstance3D] = []
 var _impact_t: Array[float] = []
 var _impact_i: int = 0
+var _impact_mat_spark: StandardMaterial3D = null
+var _impact_mat_dust: StandardMaterial3D = null
+var _impact_mat_blood: StandardMaterial3D = null
+var _holes: Array[Dictionary] = []     # {mi, t, col, local_pos, local_basis}
+var _hole_i: int = 0
+var _hole_mat_concrete: StandardMaterial3D = null
+var _hole_mat_metal: StandardMaterial3D = null
+var _hole_mat_scorch: StandardMaterial3D = null
+var _veh_fx_pool: Array[Dictionary] = [] # {root, smoke, flame, light, target, stage, t}
 var _flash: OmniLight3D = null
 var _flash_t: float = 0.0
 
@@ -80,6 +100,8 @@ var _reload_bar: ProgressBar = null
 var _reticle_root: Control = null
 var _reticle_dot: ColorRect = null
 var _reticle_bars: Array[ColorRect] = []   # top, bottom, left, right
+var _reticle_range: Label = null
+var _muzzle_block_marker: ColorRect = null
 var _hit_lines: Array[ColorRect] = []      # 4 diagonal X hitmarker pips
 var _cross: Label = null                   # kept for backward compatibility if inspected
 
@@ -87,7 +109,7 @@ var _cross: Label = null                   # kept for backward compatibility if 
 func _init() -> void:
 	module_id = "arsenal"
 	display_name = "Arsenal"
-	version = "1.3.0"
+	version = "1.4.0"
 
 
 func _ready() -> void:
@@ -211,18 +233,29 @@ func _build_fx() -> void:
 		_tracers.append(m)
 		_tracer_t.append(0.0)
 
-	var imp_mat := StandardMaterial3D.new()
-	imp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	imp_mat.albedo_color = Color(1.0, 0.72, 0.30)
-	imp_mat.emission_enabled = true
-	imp_mat.emission = Color(1.0, 0.55, 0.16)
-	imp_mat.emission_energy_multiplier = 3.5
+	_impact_mat_spark = StandardMaterial3D.new()
+	_impact_mat_spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_impact_mat_spark.albedo_color = Color(1.0, 0.78, 0.34)
+	_impact_mat_spark.emission_enabled = true
+	_impact_mat_spark.emission = Color(1.0, 0.58, 0.16)
+	_impact_mat_spark.emission_energy_multiplier = 3.8
+
+	_impact_mat_dust = StandardMaterial3D.new()
+	_impact_mat_dust.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_impact_mat_dust.albedo_color = Color(0.76, 0.74, 0.70, 0.85)
+	_impact_mat_dust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	_impact_mat_blood = StandardMaterial3D.new()
+	_impact_mat_blood.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_impact_mat_blood.albedo_color = Color(0.75, 0.06, 0.05, 0.90)
+	_impact_mat_blood.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
 	var imp_mesh := SphereMesh.new()
 	imp_mesh.radius = 0.095
 	imp_mesh.height = 0.19
 	imp_mesh.radial_segments = 8
 	imp_mesh.rings = 4
-	imp_mesh.material = imp_mat
+	imp_mesh.material = _impact_mat_spark
 	for i in range(int(_cfg.get("impact_pool", 40))):
 		var m := MeshInstance3D.new()
 		m.mesh = imp_mesh
@@ -231,6 +264,9 @@ func _build_fx() -> void:
 		_fx_root.add_child(m)
 		_impacts.append(m)
 		_impact_t.append(0.0)
+
+	_build_bullet_hole_pool()
+	_build_vehicle_damage_pool()
 
 	_flash = OmniLight3D.new()
 	_flash.light_color = Color(1.0, 0.76, 0.38)
@@ -379,6 +415,8 @@ func _weapon_recoil(w: Dictionary) -> float:
 
 ## Where the gun's barrel ends: right hand, a little ahead of the player, so tracers show from behind.
 func _muzzle_point(cam: Camera3D, aim_dir: Vector3) -> Vector3:
+	if fps_mode and cam != null:
+		return cam.global_position + cam.global_transform.basis.x * 0.16 - cam.global_transform.basis.y * 0.12 + aim_dir * 0.55
 	if _player == null:
 		return cam.global_position + aim_dir * 1.5
 	var right: Vector3 = cam.global_transform.basis.x
@@ -469,17 +507,21 @@ func _build_hud() -> void:
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_hint_label)
 
-	# Dynamic 4-bar tactical crosshair + X hitmarker at screen center
+	# Dynamic 4-bar tactical crosshair + X hitmarker + range + obstruction marker
 	_reticle_root = Control.new()
 	_reticle_root.name = "DynamicCrosshair"
-	_reticle_root.set_anchors_preset(Control.PRESET_CENTER)
+	_reticle_root.anchor_left = 0.0
+	_reticle_root.anchor_top = 0.0
+	_reticle_root.anchor_right = 0.0
+	_reticle_root.anchor_bottom = 0.0
+	_reticle_root.position = Vector2(960.0, 540.0)
 	_reticle_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_reticle_root)
 
 	_reticle_dot = ColorRect.new()
-	_reticle_dot.color = Color(1.0, 1.0, 1.0, 0.92)
-	_reticle_dot.size = Vector2(2.0, 2.0)
-	_reticle_dot.position = Vector2(-1.0, -1.0)
+	_reticle_dot.color = Color(1.0, 1.0, 1.0, 0.94)
+	_reticle_dot.size = Vector2(2.5, 2.5)
+	_reticle_dot.position = Vector2(-1.25, -1.25)
 	_reticle_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reticle_root.add_child(_reticle_dot)
 
@@ -489,6 +531,28 @@ func _build_hud() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_reticle_root.add_child(bar)
 		_reticle_bars.append(bar)
+
+	_reticle_range = Label.new()
+	_reticle_range.text = ""
+	_reticle_range.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reticle_range.position = Vector2(-34.0, 22.0)
+	_reticle_range.size = Vector2(68.0, 18.0)
+	_reticle_range.add_theme_font_size_override("font_size", 11)
+	_reticle_range.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 0.85))
+	_reticle_range.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	_reticle_range.add_theme_constant_override("outline_size", 3)
+	_reticle_range.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reticle_root.add_child(_reticle_range)
+
+	# Subtle amber diamond showing where the 3rd-person muzzle actually hits when blocked by close cover
+	_muzzle_block_marker = ColorRect.new()
+	_muzzle_block_marker.color = Color(1.0, 0.72, 0.18, 0.85)
+	_muzzle_block_marker.size = Vector2(7.0, 7.0)
+	_muzzle_block_marker.pivot_offset = Vector2(3.5, 3.5)
+	_muzzle_block_marker.rotation_degrees = 45.0
+	_muzzle_block_marker.visible = false
+	_muzzle_block_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_muzzle_block_marker)
 
 	var hit_angles: Array[float] = [45.0, 135.0, 225.0, 315.0]
 	for deg in hit_angles:
@@ -511,6 +575,32 @@ func _build_hud() -> void:
 # ======================================================================
 # Public API (other modules: shops, missions, police_v2)
 # ======================================================================
+
+func set_suppressed_by_minigame(suppressed: bool) -> void:
+	_suppressed_by_minigame = suppressed
+	if suppressed:
+		_set_aim(false)
+
+
+func get_current_weapon_id() -> String:
+	return _current
+
+
+func get_recoil_kick() -> float:
+	return _recoil_pitch
+
+
+func is_aiming() -> bool:
+	return _aiming
+
+
+func is_holstered() -> bool:
+	return _holstered
+
+
+func is_reloading() -> bool:
+	return _reload_left > 0.0
+
 
 func grant_weapon(weapon_id: String) -> bool:
 	return _grant(weapon_id, true)
@@ -597,7 +687,7 @@ func load_state(data):
 # ======================================================================
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _bound or _paused or _in_vehicle:
+	if not _bound or _paused or _in_vehicle or _suppressed_by_minigame:
 		return
 	if event.is_action_pressed("arsenal_next"):
 		_cycle(1)
@@ -650,11 +740,13 @@ func _process(delta: float) -> void:
 	elif is_instance_valid(_reload_bar):
 		_reload_bar.visible = false
 
-	var armed: bool = not _in_vehicle and not _holstered and not _paused
+	var armed: bool = not _in_vehicle and not _holstered and not _paused and not _suppressed_by_minigame
 	if is_instance_valid(_reticle_root):
 		_reticle_root.visible = armed and bool(_cfg.get("show_crosshair", true))
+	if is_instance_valid(_muzzle_block_marker) and not armed:
+		_muzzle_block_marker.visible = false
 	if is_instance_valid(_hud_card):
-		_hud_card.visible = not _in_vehicle
+		_hud_card.visible = not _in_vehicle and not _suppressed_by_minigame
 
 	_tick_recoil_and_fov(delta, armed)
 	_tick_hitmarker_and_reticle(delta, armed)
@@ -674,7 +766,7 @@ func _process(delta: float) -> void:
 
 
 func _face_hero_to_aim(delta: float) -> void:
-	if not is_instance_valid(_player):
+	if not is_instance_valid(_player) or fps_mode:
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
@@ -684,7 +776,7 @@ func _face_hero_to_aim(delta: float) -> void:
 		hero = _player.get_node_or_null("Visual") as Node3D
 	if hero == null:
 		return
-	var fwd: Vector3 = -cam.global_transform.basis.z
+	var fwd: Vector3 = (_aim_world_point - _player.global_position) if _aim_world_point.length_squared() > 0.01 else (-cam.global_transform.basis.z)
 	fwd.y = 0.0
 	if fwd.length_squared() < 0.001:
 		return
@@ -725,23 +817,98 @@ func _tick_recoil_and_fov(delta: float, armed: bool) -> void:
 
 func _tick_hitmarker_and_reticle(delta: float, armed: bool) -> void:
 	if not armed or not is_instance_valid(_reticle_root):
+		if is_instance_valid(_muzzle_block_marker):
+			_muzzle_block_marker.visible = false
 		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	var center: Vector2 = vp_size * 0.5
+	var captured: bool = Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+	var want_pos: Vector2 = center
+	if not captured:
+		want_pos = vp.get_mouse_position().clamp(Vector2(16.0, 16.0), vp_size - Vector2(16.0, 16.0))
+	else:
+		# Subtle live recoil lift on the center reticle so firing feels tactile
+		want_pos = center + Vector2(0.0, -_recoil_pitch * 2.2)
+	if not _reticle_pos_init:
+		_reticle_screen_pos = want_pos
+		_reticle_pos_init = true
+	else:
+		var follow_spd: float = 34.0 if not captured else 24.0
+		_reticle_screen_pos = _reticle_screen_pos.lerp(want_pos, clampf(delta * follow_spd, 0.0, 1.0))
+	_reticle_root.position = _reticle_screen_pos
+
+	# Live 3D aim probe from the reticle's actual screen position
+	_aim_target_kind = 0
+	_aim_target_dist = 0.0
+	var cam: Camera3D = vp.get_camera_3d()
 	var w: Dictionary = _weapons.get(_current, {})
+	var max_rng: float = float(w.get("range", 120.0))
+	var show_block: bool = false
+	if cam != null:
+		var ray_orig: Vector3 = cam.project_ray_origin(_reticle_screen_pos)
+		var ray_dir: Vector3 = cam.project_ray_normal(_reticle_screen_pos)
+		var start_along: float = 0.0
+		if _player != null and not fps_mode:
+			start_along = maxf(0.0, (_player.global_position - ray_orig).dot(ray_dir))
+		var from: Vector3 = ray_orig + ray_dir * start_along
+		var to: Vector3 = from + ray_dir * max_rng
+		var space: PhysicsDirectSpaceState3D = cam.get_world_3d().direct_space_state
+		var q := PhysicsRayQueryParameters3D.create(from, to)
+		q.exclude = _player_rids
+		q.collide_with_areas = false
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty():
+			_aim_world_point = hit["position"] as Vector3
+			_aim_target_dist = from.distance_to(_aim_world_point)
+			_aim_target_kind = _classify_aim_target(hit["collider"])
+		else:
+			_aim_world_point = to
+		# 3rd-person muzzle obstruction check (shows amber diamond when close cover blocks the barrel)
+		if not fps_mode and _player != null and is_instance_valid(_muzzle_block_marker):
+			var muz: Vector3 = _muzzle_point(cam, ray_dir)
+			var mq := PhysicsRayQueryParameters3D.create(muz, _aim_world_point)
+			mq.exclude = _player_rids
+			mq.collide_with_areas = false
+			var mhit: Dictionary = space.intersect_ray(mq)
+			if not mhit.is_empty():
+				var mpos: Vector3 = mhit["position"] as Vector3
+				if mpos.distance_to(_aim_world_point) > 1.8 and not cam.is_position_behind(mpos):
+					var proj: Vector2 = cam.unproject_position(mpos)
+					_muzzle_block_marker.position = proj - Vector2(3.5, 3.5)
+					show_block = true
+	if is_instance_valid(_muzzle_block_marker):
+		_muzzle_block_marker.visible = show_block
+
 	var base_spread: float = float(w.get("spread", 1.2))
 	var move_add: float = 0.0
 	if is_instance_valid(_player) and _player is CharacterBody3D:
 		move_add = minf(2.5, (_player as CharacterBody3D).velocity.length() * 0.22)
-	var eff_deg: float = (base_spread + _bloom_deg + move_add) * (0.48 if _aiming else 1.0)
+	var eff_deg: float = (base_spread + _bloom_deg + move_add) * (0.45 if _aiming else 1.0)
 	var gap_px: float = clampf(5.0 + eff_deg * 4.2, 4.0, 42.0)
 	_update_reticle_layout(gap_px)
 
-	var ret_col: Color = Color(0.95, 0.85, 0.45, 0.95) if _aiming else Color(0.98, 0.99, 1.0, 0.88)
+	var ret_col: Color = Color(0.98, 0.99, 1.0, 0.90)
 	if _reload_left > 0.0:
-		ret_col = Color(0.95, 0.65, 0.25, 0.65)
+		ret_col = Color(0.95, 0.65, 0.25, 0.70)
+	elif _aim_target_kind == 1:
+		ret_col = Color(1.0, 0.24, 0.22, 0.98)
+	elif _aim_target_kind == 2:
+		ret_col = Color(1.0, 0.78, 0.24, 0.96)
+	elif _aiming:
+		ret_col = Color(0.95, 0.88, 0.50, 0.96)
 	for bar in _reticle_bars:
 		bar.color = ret_col
 	if is_instance_valid(_reticle_dot):
 		_reticle_dot.color = ret_col
+	if is_instance_valid(_reticle_range):
+		if _aim_target_dist > 0.5 and (_aiming or _aim_target_kind > 0):
+			_reticle_range.text = "%dm" % int(round(_aim_target_dist))
+			_reticle_range.add_theme_color_override("font_color", ret_col)
+		else:
+			_reticle_range.text = ""
 
 	if _hit_marker_t > 0.0:
 		_hit_marker_t = maxf(0.0, _hit_marker_t - delta)
@@ -782,7 +949,7 @@ func _pose_gun(armed: bool) -> void:
 	if _gun == null:
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
-	_gun.visible = armed and cam != null and _player != null
+	_gun.visible = armed and not fps_mode and cam != null and _player != null
 	if not _gun.visible:
 		return
 	var aim_dir: Vector3 = -cam.global_transform.basis.z
@@ -868,11 +1035,11 @@ func _try_fire() -> void:
 	_aim_face_t = 0.65
 
 	var space: PhysicsDirectSpaceState3D = cam.get_world_3d().direct_space_state
-	var cam_pos: Vector3 = cam.global_position
-	var aim_dir: Vector3 = -cam.global_transform.basis.z
+	var cam_pos: Vector3 = cam.project_ray_origin(_reticle_screen_pos)
+	var aim_dir: Vector3 = cam.project_ray_normal(_reticle_screen_pos)
 	var muzzle: Vector3 = _muzzle_point(cam, aim_dir)
 	var start_along: float = 0.0
-	if _player != null:
+	if _player != null and not fps_mode:
 		start_along = maxf(0.0, (_player.global_position - cam_pos).dot(aim_dir))
 	var spread: float = (float(w["spread"]) + _bloom_deg) * (0.45 if _aiming else 1.0)
 	var pellets: int = maxi(1, int(w["pellets"]))
@@ -891,9 +1058,13 @@ func _try_fire() -> void:
 		if not hit.is_empty():
 			end = hit["position"]
 			var hit_normal: Vector3 = hit.get("normal", Vector3.UP) as Vector3
-			_spawn_impact(end, hit_normal)
+			var hit_col: Object = hit["collider"]
+			var surf_kind: int = _surface_kind_of(hit_col)
+			_spawn_impact(end, hit_normal, surf_kind)
+			if surf_kind != 2 and float(w["splash"]) <= 0.0:
+				_spawn_bullet_hole(end, hit_normal, hit_col, surf_kind == 1)
 			if float(w["splash"]) <= 0.0:
-				var res: int = _apply_hit(hit["collider"], float(w["dmg"]), dir, end)
+				var res: int = _apply_hit(hit_col, float(w["dmg"]), dir, end)
 				if res > 0:
 					any_hit = true
 				if res >= 2:
@@ -961,8 +1132,9 @@ func _explode(space: PhysicsDirectSpaceState3D, at: Vector3, radius: float, dmg:
 	_flash.light_energy = 7.0
 	_flash.visible = true
 	_flash_t = 0.26
+	_spawn_scorch_mark(at)
 	for i in range(8):
-		_spawn_impact(at + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0, 1.5), _rng.randf_range(-1, 1)) * radius * 0.32, Vector3.UP)
+		_spawn_impact(at + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0, 1.5), _rng.randf_range(-1, 1)) * radius * 0.32, Vector3.UP, 1)
 
 
 ## Returns 0 = no damageable hit, 1 = body/vehicle hit, 2 = headshot / critical hit.
@@ -992,6 +1164,7 @@ func _apply_hit(collider: Object, dmg: float, dir: Vector3, at: Vector3) -> int:
 		target = target.get_parent()
 	if n is RigidBody3D:
 		(n as RigidBody3D).apply_impulse(dir * dmg * 0.10, at - (n as RigidBody3D).global_position)
+		_damage_vehicle_if_applicable(n as RigidBody3D, dmg, at)
 		_report_crime(n, 25.0 if n.is_in_group("police") else 10.0)
 		return 1
 	var ped: Node = _pedestrian_of(n)
@@ -1014,11 +1187,11 @@ func _apply_hit(collider: Object, dmg: float, dir: Vector3, at: Vector3) -> int:
 func _is_headshot_on(target: Node, hit_pos: Vector3) -> bool:
 	if not (target is Node3D):
 		return false
-	var is_human: bool = target.is_in_group("police_officer") or target.is_in_group("pedestrian") or target.is_in_group("pedestrians") or target.is_in_group("npc")
+	var is_human: bool = target.is_in_group("police_officer") or target.is_in_group("pedestrian") or target.is_in_group("pedestrians") or target.is_in_group("npc") or target.is_in_group("zombie") or target.is_in_group("hostile_npc")
 	if not is_human:
 		return false
 	var rel_y: float = hit_pos.y - (target as Node3D).global_position.y
-	return rel_y >= 1.38 and rel_y <= 2.15
+	return rel_y >= 1.35 and rel_y <= 2.25
 
 
 func _pedestrian_of(n: Node) -> Node:
@@ -1079,17 +1252,267 @@ func _spawn_tracer(from: Vector3, to: Vector3) -> void:
 	m.visible = true
 
 
-func _spawn_impact(at: Vector3, normal: Vector3 = Vector3.UP) -> void:
+func _spawn_impact(at: Vector3, normal: Vector3 = Vector3.UP, surf_kind: int = 0) -> void:
 	if _impacts.is_empty():
 		return
-	for k in range(2):
+	var mat: StandardMaterial3D = _impact_mat_dust
+	if surf_kind == 1:
+		mat = _impact_mat_spark
+	elif surf_kind == 2:
+		mat = _impact_mat_blood
+	var count: int = 3 if surf_kind >= 1 else 2
+	for k in range(count):
 		var m: MeshInstance3D = _impacts[_impact_i]
 		_impact_t[_impact_i] = IMPACT_LIFE * (1.0 if k == 0 else 0.65)
 		_impact_i = (_impact_i + 1) % _impacts.size()
-		var jitter: Vector3 = Vector3.ZERO if k == 0 else (normal * 0.14 + Vector3(_rng.randf_range(-0.14, 0.14), _rng.randf_range(0.02, 0.18), _rng.randf_range(-0.14, 0.14)))
+		var jitter: Vector3 = Vector3.ZERO if k == 0 else (normal * 0.14 + Vector3(_rng.randf_range(-0.16, 0.16), _rng.randf_range(0.02, 0.20), _rng.randf_range(-0.16, 0.16)))
+		m.material_override = mat
 		m.global_position = at + jitter
-		m.scale = Vector3.ONE * (1.0 if k == 0 else 0.55)
+		m.scale = Vector3.ONE * (1.1 if k == 0 else 0.55)
 		m.visible = true
+
+
+func _build_bullet_hole_pool() -> void:
+	var hole_tex: ImageTexture = _make_bullet_hole_texture(false)
+	var scorch_tex: ImageTexture = _make_bullet_hole_texture(true)
+
+	_hole_mat_concrete = StandardMaterial3D.new()
+	_hole_mat_concrete.albedo_texture = hole_tex
+	_hole_mat_concrete.albedo_color = Color(0.86, 0.84, 0.80, 0.96)
+	_hole_mat_concrete.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hole_mat_concrete.roughness = 0.92
+	_hole_mat_concrete.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	_hole_mat_metal = StandardMaterial3D.new()
+	_hole_mat_metal.albedo_texture = hole_tex
+	_hole_mat_metal.albedo_color = Color(0.95, 0.96, 1.0, 0.96)
+	_hole_mat_metal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hole_mat_metal.metallic = 0.72
+	_hole_mat_metal.roughness = 0.35
+	_hole_mat_metal.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	_hole_mat_scorch = StandardMaterial3D.new()
+	_hole_mat_scorch.albedo_texture = scorch_tex
+	_hole_mat_scorch.albedo_color = Color(0.18, 0.16, 0.14, 0.92)
+	_hole_mat_scorch.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hole_mat_scorch.roughness = 0.96
+	_hole_mat_scorch.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.16, 0.16)
+	for i in range(BULLET_HOLE_POOL):
+		var mi := MeshInstance3D.new()
+		mi.mesh = qm
+		mi.material_override = _hole_mat_concrete
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		_fx_root.add_child(mi)
+		_holes.append({"mi": mi, "t": 0.0, "col": null, "local_pos": Vector3.ZERO, "local_basis": Basis.IDENTITY, "scale": 1.0})
+
+
+func _make_bullet_hole_texture(is_scorch: bool) -> ImageTexture:
+	var sz: int = 64
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half: float = float(sz) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx: float = (float(x) + 0.5 - half) / half
+			var dy: float = (float(y) + 0.5 - half) / half
+			var r: float = sqrt(dx * dx + dy * dy)
+			var ang: float = atan2(dy, dx)
+			var jag: float = 0.07 * sin(ang * 7.0 + 0.4) + 0.05 * cos(ang * 13.0 - 0.8)
+			var rr: float = r + jag
+			var col := Color(0.0, 0.0, 0.0, 0.0)
+			if is_scorch:
+				if rr < 0.95:
+					var a: float = clampf(pow(1.0 - rr / 0.95, 1.5), 0.0, 0.92)
+					col = Color(0.06, 0.05, 0.04, a)
+			else:
+				if rr < 0.34:
+					col = Color(0.03, 0.03, 0.035, 0.98)
+				elif rr < 0.54:
+					var t: float = (rr - 0.34) / 0.20
+					var rim: float = lerpf(0.14, 0.58, t)
+					col = Color(rim, rim * 0.98, rim * 0.95, 0.90)
+				elif rr < 0.88:
+					var ray_crack: float = pow(absf(sin(ang * 5.0 + 0.2)), 14.0)
+					var fade: float = clampf(1.0 - (rr - 0.54) / 0.34, 0.0, 1.0)
+					var alpha: float = clampf(fade * (0.28 + 0.55 * ray_crack), 0.0, 0.82)
+					col = Color(0.28, 0.27, 0.26, alpha)
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
+func _spawn_bullet_hole(at: Vector3, normal: Vector3, collider: Object, is_metal: bool) -> void:
+	if _holes.is_empty():
+		return
+	var nrm: Vector3 = normal.normalized()
+	if nrm.length_squared() < 0.5:
+		nrm = Vector3.UP
+	var entry: Dictionary = _holes[_hole_i]
+	_hole_i = (_hole_i + 1) % _holes.size()
+	var mi: MeshInstance3D = entry["mi"] as MeshInstance3D
+	var up_ref: Vector3 = Vector3.UP if absf(nrm.dot(Vector3.UP)) < 0.96 else Vector3.FORWARD
+	var b: Basis = Basis.looking_at(-nrm, up_ref)
+	b = b.rotated(nrm, _rng.randf() * TAU)
+	var sc: float = _rng.randf_range(0.75, 1.25)
+	var pos: Vector3 = at + nrm * 0.014
+	mi.material_override = _hole_mat_metal if is_metal else _hole_mat_concrete
+	mi.global_transform = Transform3D(b.scaled(Vector3.ONE * sc), pos)
+	mi.visible = true
+	entry["t"] = BULLET_HOLE_LIFE
+	entry["scale"] = sc
+	if collider is RigidBody3D:
+		var rb: RigidBody3D = collider as RigidBody3D
+		entry["col"] = rb
+		entry["local_pos"] = rb.global_transform.affine_inverse() * pos
+		entry["local_basis"] = rb.global_transform.basis.inverse() * b
+	else:
+		entry["col"] = null
+
+
+func _spawn_scorch_mark(at: Vector3) -> void:
+	if _holes.is_empty():
+		return
+	var entry: Dictionary = _holes[_hole_i]
+	_hole_i = (_hole_i + 1) % _holes.size()
+	var mi: MeshInstance3D = entry["mi"] as MeshInstance3D
+	var b: Basis = Basis.looking_at(Vector3.DOWN, Vector3.FORWARD).rotated(Vector3.UP, _rng.randf() * TAU)
+	var sc: float = 11.0
+	mi.material_override = _hole_mat_scorch
+	mi.global_transform = Transform3D(b.scaled(Vector3.ONE * sc), Vector3(at.x, maxf(at.y, 0.05) + 0.025, at.z))
+	mi.visible = true
+	entry["t"] = BULLET_HOLE_LIFE * 1.4
+	entry["col"] = null
+	entry["scale"] = sc
+
+
+func _build_vehicle_damage_pool() -> void:
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.albedo_color = Color(0.14, 0.14, 0.16, 0.62)
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.45, 0.08, 0.88)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.36, 0.05)
+	flame_mat.emission_energy_multiplier = 4.2
+	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var sm_mesh := SphereMesh.new()
+	sm_mesh.radius = 0.55
+	sm_mesh.height = 1.10
+	sm_mesh.radial_segments = 8
+	sm_mesh.rings = 4
+	sm_mesh.material = smoke_mat
+	var fl_mesh := SphereMesh.new()
+	fl_mesh.radius = 0.38
+	fl_mesh.height = 0.85
+	fl_mesh.radial_segments = 8
+	fl_mesh.rings = 4
+	fl_mesh.material = flame_mat
+	for i in range(VEH_SMOKE_POOL):
+		var root := Node3D.new()
+		root.visible = false
+		var sm := MeshInstance3D.new()
+		sm.mesh = sm_mesh
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(sm)
+		var fl := MeshInstance3D.new()
+		fl.mesh = fl_mesh
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fl.visible = false
+		root.add_child(fl)
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.42, 0.10)
+		lt.omni_range = 7.5
+		lt.light_energy = 2.6
+		lt.shadow_enabled = false
+		lt.visible = false
+		root.add_child(lt)
+		_fx_root.add_child(root)
+		_veh_fx_pool.append({"root": root, "smoke": sm, "flame": fl, "light": lt, "target": null, "stage": 0, "t": 0.0})
+
+
+func _damage_vehicle_if_applicable(rb: RigidBody3D, dmg: float, at: Vector3) -> void:
+	var is_veh: bool = (rb is VehicleBody3D) or rb.is_in_group("vehicles") or rb.has_method("spawn_on")
+	if not is_veh:
+		return
+	var hp: float = float(rb.get_meta("arsenal_veh_hp", VEH_MAX_HP))
+	if hp <= 0.0:
+		return
+	hp -= dmg
+	rb.set_meta("arsenal_veh_hp", hp)
+	var ratio: float = hp / VEH_MAX_HP
+	if hp <= 0.0:
+		_assign_vehicle_fx(rb, 2)
+		rb.apply_central_impulse(Vector3(_rng.randf_range(-1.0, 1.0), 1.8, _rng.randf_range(-1.0, 1.0)) * rb.mass * 2.2)
+		_play("boom", 0.06)
+		_spawn_scorch_mark(rb.global_position)
+		_flash.global_position = rb.global_position + Vector3(0.0, 1.4, 0.0)
+		_flash.omni_range = 12.0
+		_flash.light_energy = 8.0
+		_flash.visible = true
+		_flash_t = 0.30
+		for i in range(6):
+			_spawn_impact(at + Vector3(_rng.randf_range(-1.2, 1.2), _rng.randf_range(0.1, 1.4), _rng.randf_range(-1.2, 1.2)), Vector3.UP, 1)
+		_notify("Vehicle destroyed!")
+	elif ratio <= 0.30:
+		_assign_vehicle_fx(rb, 2)
+	elif ratio <= 0.65:
+		_assign_vehicle_fx(rb, 1)
+
+
+func _assign_vehicle_fx(rb: RigidBody3D, stage: int) -> void:
+	var slot: Dictionary = {}
+	for s in _veh_fx_pool:
+		if s["target"] == rb:
+			slot = s
+			break
+	if slot.is_empty():
+		for s in _veh_fx_pool:
+			if s["target"] == null or not is_instance_valid(s["target"]):
+				slot = s
+				break
+	if slot.is_empty() and not _veh_fx_pool.is_empty():
+		slot = _veh_fx_pool[0]
+	if slot.is_empty():
+		return
+	slot["target"] = rb
+	slot["stage"] = stage
+	slot["t"] = 22.0
+	(slot["root"] as Node3D).visible = true
+	(slot["flame"] as Node3D).visible = stage >= 2
+	(slot["light"] as Node3D).visible = stage >= 2
+
+
+func _classify_aim_target(collider: Object) -> int:
+	if collider == null or not (collider is Node):
+		return 0
+	var cur: Node = collider as Node
+	for i in range(4):
+		if cur == null:
+			break
+		if cur == _player:
+			return 0
+		if cur.is_in_group("zombie") or cur.is_in_group("hostile_npc") or cur.is_in_group("police_officer") or cur.is_in_group("pedestrian") or cur.is_in_group("pedestrians") or cur.is_in_group("npc"):
+			return 1
+		if cur is VehicleBody3D or cur.is_in_group("vehicles") or cur.has_method("spawn_on"):
+			return 2
+		cur = cur.get_parent()
+	return 0
+
+
+## Returns 0 = concrete/world, 1 = metal/vehicle/prop, 2 = living humanoid/zombie
+func _surface_kind_of(collider: Object) -> int:
+	var tk: int = _classify_aim_target(collider)
+	if tk == 1:
+		return 2
+	if tk == 2:
+		return 1
+	if collider is RigidBody3D:
+		return 1
+	return 0
 
 
 func _muzzle_flash(at: Vector3) -> void:
@@ -1123,6 +1546,54 @@ func _tick_fx(delta: float) -> void:
 		if _flash_t <= 0.0:
 			_flash.visible = false
 			_flash_mesh.visible = false
+	for h in _holes:
+		var t: float = float(h["t"])
+		if t <= 0.0:
+			continue
+		t -= delta
+		h["t"] = t
+		var mi: MeshInstance3D = h["mi"] as MeshInstance3D
+		if t <= 0.0:
+			mi.visible = false
+			h["col"] = null
+			continue
+		var col: Variant = h["col"]
+		if col != null:
+			if is_instance_valid(col) and col is Node3D:
+				var n3: Node3D = col as Node3D
+				var sc: float = float(h["scale"])
+				var wp: Vector3 = n3.global_transform * (h["local_pos"] as Vector3)
+				var wb: Basis = (n3.global_transform.basis * (h["local_basis"] as Basis)).scaled(Vector3.ONE * sc)
+				mi.global_transform = Transform3D(wb, wp)
+			else:
+				mi.visible = false
+				h["t"] = 0.0
+				h["col"] = null
+	var now_s: float = float(Time.get_ticks_msec()) * 0.001
+	for s in _veh_fx_pool:
+		var tgt: Variant = s["target"]
+		if tgt == null:
+			continue
+		var st: float = float(s["t"]) - delta
+		s["t"] = st
+		if st <= 0.0 or not is_instance_valid(tgt) or not (tgt is Node3D):
+			(s["root"] as Node3D).visible = false
+			s["target"] = null
+			continue
+		var car: Node3D = tgt as Node3D
+		var hood: Vector3 = car.global_position + (-car.global_transform.basis.z * 1.45) + Vector3(0.0, 0.95, 0.0)
+		var root: Node3D = s["root"] as Node3D
+		root.global_position = hood
+		var sm: MeshInstance3D = s["smoke"] as MeshInstance3D
+		var bob: float = fmod(now_s * 1.8, 1.0)
+		sm.position = Vector3(sin(now_s * 3.0) * 0.15, 0.3 + bob * 1.4, cos(now_s * 2.5) * 0.15)
+		sm.scale = Vector3.ONE * (0.65 + bob * 0.85)
+		if int(s["stage"]) >= 2:
+			var fl: MeshInstance3D = s["flame"] as MeshInstance3D
+			var flk: float = 0.85 + 0.25 * sin(now_s * 22.0)
+			fl.position = Vector3(0.0, 0.22 + 0.1 * sin(now_s * 17.0), 0.0)
+			fl.scale = Vector3(flk, 1.0 + 0.35 * sin(now_s * 19.0), flk)
+			(s["light"] as OmniLight3D).light_energy = 2.0 + 1.4 * absf(sin(now_s * 18.0))
 
 
 # ======================================================================
