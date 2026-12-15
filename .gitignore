@@ -11,3 +11,10 @@ backups/
 # macOS and temp files
 .DS_Store
 *.tmp
+
+# Heavy archives and raw visual reference images (keep cutscene markdown briefs tracked)
+*.zip
+art_refs/IronBay_50_Images/
+art_refs/extra_refs/
+art_refs/incoming/
+art_refs/batch*/
