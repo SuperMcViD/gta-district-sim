@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-14 01:36 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-15 06:23 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit e1339e8, 1 changed paths
+- Git: commit 9e69523, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -54,6 +54,7 @@
 | photoreal | 0.1.1 | P0.1 | entry_script | yes | photoreal_module.gd |
 | police_v2 | Q2.0 | Q2.0 | entry_script | yes | police_v2_module.gd |
 | pursuit_director | 1.0.0 | 1.7 | entry_script | yes | pursuit_director_module.gd |
+| qa_playability_bench | 1.0.0 | 1.0.0 | entry_script | yes | qa_playability_bench_module.gd |
 | rooftop_access | 1.0.0 | 1.0.0 | entry_script | yes | rooftop_access_module.gd |
 | sandbox_scalability | 1.0.0 | - | entry_script | yes | sandbox_scalability_module.gd |
 | shader_warmup | 1.0.0 | 1.0.0 | entry_script | yes | shader_warmup_module.gd |
@@ -62,7 +63,7 @@
 | street_props | 1.0.0 | - | entry_script | yes | street_props_module.gd |
 | test_run_kit | 1.0.0 | - | entry_script | yes | test_run_kit_module.gd |
 | ultra_gfx | 1.1 | 1.1 | entry_script | yes | ultra_gfx_module.gd |
-| vehicle_entry_assist | 1.0.0 | - | entry_script | yes | vehicle_entry_assist_module.gd |
+| vehicle_entry_assist | 1.1.0 | 1.1.0 | entry_script | yes | vehicle_entry_assist_module.gd |
 | visual_fidelity | 1.8.0 | - | entry_script | yes | visual_fidelity_module.gd |
 
 ## Keys used in more than one place (check for collisions)
@@ -70,7 +71,9 @@
 - 1: modules/arsenal/arsenal_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd
 - B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
 - COMMA: bay_radio/module.json:radio_prev_station, modules/bay_radio/bay_radio_module.gd
+- E: modules/vehicle_entry_assist/vehicle_entry_assist_module.gd, scripts/player/player_controller.gd
 - EQUAL: bay_outer_expansion/module.json:outer_ops_menu, modules/bay_outer_expansion/bay_outer_expansion_module.gd
+- F: modules/qa_playability_bench/qa_playability_bench_module.gd, modules/vehicle_entry_assist/vehicle_entry_assist_module.gd, scripts/player/player_controller.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
 - F12: day_night_cycle/module.json:day_night_toggle, modules/day_night_cycle/day_night_cycle_module.gd
