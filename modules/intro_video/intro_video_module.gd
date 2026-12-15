@@ -60,7 +60,7 @@ func _should_auto_skip() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	for flag in ["--skip-intro", "--bench", "--lookcheck", "--gfxshot", "--copcheck", "--copdrive"]:
+	for flag in ["--skip-intro", "--bench", "--qa-bench", "--lookcheck", "--gfxshot", "--copcheck", "--copdrive"]:
 		if args.has(flag):
 			return true
 	return false

@@ -76,10 +76,10 @@ func register_world_nodes(root: Node) -> void:
 	_flip_t = 0.0
 	_inject_restart_button(root)
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
-	if user_args.has("--bench"):
+	if user_args.has("--bench") or user_args.has("--qa-bench"):
 		_card_shown_once = true
 		_set_card_visible(false)
-		if not is_instance_valid(_bench_node):
+		if user_args.has("--bench") and not is_instance_valid(_bench_node):
 			_bench_node = BenchScript.new()
 			_bench_node.name = "IronBayBench"
 			add_child(_bench_node)
