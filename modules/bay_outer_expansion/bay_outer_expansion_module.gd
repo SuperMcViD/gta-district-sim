@@ -1401,8 +1401,14 @@ func _move_actor_to(pos: Vector3) -> void:
 
 func _ensure_on_foot() -> void:
 	if is_instance_valid(_player) and ("in_vehicle" in _player) and bool(_player.get("in_vehicle")):
+		var prev_v: Variant = _player.get("current_vehicle") if ("current_vehicle" in _player) else null
+		if is_instance_valid(prev_v) and _player.has_method("_release_vehicle"):
+			_player.call("_release_vehicle", prev_v)
 		if _player.has_method("_force_exit_cleanup"):
 			_player.call("_force_exit_cleanup")
+		var eb: Node = get_node_or_null("/root/EventBus")
+		if eb != null and eb.has_signal("player_exited_vehicle"):
+			eb.emit_signal("player_exited_vehicle", prev_v)
 
 
 func _ensure_on_foot_at(pos: Vector3) -> void:

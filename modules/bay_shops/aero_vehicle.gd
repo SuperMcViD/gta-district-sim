@@ -4,6 +4,7 @@
 extends CharacterBody3D
 
 var car_id: String = "aerovolt"
+var vehicle_id: String = "aerovolt"
 var display_name: String = "AeroVolt Sky-Roadster"
 var can_fly: bool = false
 var max_road_speed: float = 42.0
@@ -21,6 +22,7 @@ var _visual: Node3D = null
 
 func setup(spec: Dictionary, start_yaw: float = 0.0) -> void:
 	car_id = str(spec.get("id", "aerovolt"))
+	vehicle_id = car_id
 	display_name = str(spec.get("name", "AeroVolt Sky-Roadster"))
 	can_fly = bool(spec.get("can_fly", false))
 	max_road_speed = float(spec.get("speed", 42.0))

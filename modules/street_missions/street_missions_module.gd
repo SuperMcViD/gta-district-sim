@@ -747,8 +747,14 @@ func _ensure_on_foot_at(pos: Vector3) -> void:
 	if not is_instance_valid(_player):
 		return
 	if ("in_vehicle" in _player) and bool(_player.get("in_vehicle")):
-		if _player.has_method("_try_exit_vehicle"):
+		var prev_v: Variant = _player.get("current_vehicle") if ("current_vehicle" in _player) else null
+		if is_instance_valid(prev_v) and _player.has_method("_release_vehicle"):
+			_player.call("_release_vehicle", prev_v)
+		if _player.has_method("_force_exit_cleanup"):
 			_player.call("_force_exit_cleanup")
+		var eb: Node = get_node_or_null("/root/EventBus")
+		if eb != null and eb.has_signal("player_exited_vehicle"):
+			eb.emit_signal("player_exited_vehicle", prev_v)
 	_player.global_position = pos + Vector3(0.0, 0.4, 0.0)
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()

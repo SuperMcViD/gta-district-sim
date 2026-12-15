@@ -7,6 +7,7 @@ const TuningScript = preload("res://modules/bay_motorsport/race_vehicle_tuning.g
 @export var tuning: Resource = null
 
 var craft_kind: String = "racecar"     # "racecar" | "motorcycle"
+var vehicle_id: String = "racecar"
 var display_name: String = "Apex GT-R"
 var max_road_speed: float = 52.0
 

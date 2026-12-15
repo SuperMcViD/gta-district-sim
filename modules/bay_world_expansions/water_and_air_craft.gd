@@ -7,6 +7,7 @@ extends CharacterBody3D
 const WATER_Y: float = -0.52
 
 var craft_kind: String = "jetski"      # "jetski", "yacht", "jet", "stealth_jet", "chopper", "tank", "humvee", "rover"
+var vehicle_id: String = "jetski"
 var display_name: String = "Bay Jet Ski"
 var _occupied: bool = false
 var _player: CharacterBody3D = null
@@ -22,6 +23,7 @@ var _home_pos: Vector3 = Vector3.ZERO
 
 func setup(kind: String, title: String, accent: Color, start_yaw: float) -> void:
 	craft_kind = kind
+	vehicle_id = kind
 	display_name = title
 	_yaw = start_yaw
 	rotation.y = _yaw

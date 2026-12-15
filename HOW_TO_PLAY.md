@@ -12,7 +12,7 @@ cd ~/gta-district-sim
 | Walk / Drive / Steer | `W` `A` `S` `D` |
 | Sprint / Nitro / Turbo Wheelie | `Shift` |
 | Jump / Handbrake Drift / **Parachute (mid-air)** / **Climb (Aircraft)** | `Space` |
-| Enter / Exit Standard Cars | `F` or `E` |
+| Enter / Exit **ANY Car, Exotic, Special Craft, Saucer, or Hijack Street Traffic** | `F` or `E` |
 | **Directory, Valet, Shops, Climb Ladders, Launch Rocket, Pilot Special Craft** | `O` |
 | **AeroVolt Sky-Roadster Hover-Flight / Descend** | `P` / `I` |
 | **First-Person View (FPS Mode)** | `Q` |

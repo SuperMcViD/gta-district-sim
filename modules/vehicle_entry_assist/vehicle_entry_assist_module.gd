@@ -1,24 +1,62 @@
 extends ActivityModule
 class_name VehicleEntryAssistModule
 
-## Vehicle exit assist for Iron Bay (rewritten Dec 11 2026).
-## The old version keyed off Player.visible, which never changes (player_controller hides the hero
-## mesh, not the Player node), so its exit roll never ran and its door "magnet" fired on every F/E
-## press, tweening the player 1.35 m from the car centre (half inside the body) right after exiting.
-## Now: on the in_vehicle -> on-foot transition, find the first clear spot around the car
-## (driver side, passenger side, rear, front, roof), place the player there and give a gentle
-## outward step. No upward launch, no clipping into walls, palms or the car.
+## Universal Vehicle Entry & Exit Assist v1.1.0 for Iron Bay.
+## Plug-in ActivityModule: zero frozen core edits, --disable-module=vehicle_entry_assist safe.
+##
+## Features:
+##  1. Smooth Exit Settle: on in_vehicle -> on-foot transition, places the player at the first
+##     unobstructed spot around the car (sides, ends, or roof) with a gentle outward step.
+##  2. Universal F / E Entry & Exit:
+##     - Extends core VehicleBody3D ("vehicles") entry radius to 6.8m (bumper-friendly!).
+##     - Lets F / E enter & exit bay_shops Exotics (AeroVolt Flying EV), bay_motorsport GT-Rs &
+##       Superbikes, bay_world_expansions Tanks/Humvee/Jets/Yachts, and bay_outer_expansion Saucer!
+##     - GTA Street Carjack: pressing F / E near any TrafficCar in IronBayTraffic converts it on
+##       the spot into a drivable GameVehicle3D and puts the player straight in the driver's seat!
+##  3. Null-material hygiene: assigns a clean fallback material to frozen AmbientPools placeholder
+##     meshes that lack a surface material, preventing renderer null-material warnings.
+
+const VERSION: String = "1.1.0"
 
 @export var exit_step_speed: float = 1.4
 @export var side_offset_m: float = 2.3
 @export var end_offset_m: float = 3.5
 
+var _world: Node = null
 var _player: CharacterBody3D = null
 var _was_in_vehicle: bool = false
+var _exit_cooldown_t: float = 0.0
 var _last_vehicle: VehicleBody3D = null
+var _near_assist: Dictionary = {}      # {kind, node, mod, name}
+var _assist_prompt_shown: bool = false
+var _hijack_pool_idx: int = 0
+var _hijacked_cars: Array[VehicleBody3D] = []
 
 
-func _physics_process(_delta: float) -> void:
+func _init() -> void:
+	module_id = "vehicle_entry_assist"
+	display_name = "Universal Vehicle Entry & Exit Assist"
+	version = VERSION
+
+
+func register_world_nodes(root: Node) -> void:
+	_world = root
+	_player = null
+	_was_in_vehicle = false
+	_last_vehicle = null
+	_near_assist = {}
+	_hijacked_cars.clear()
+	call_deferred("_post_bind")
+
+
+func _post_bind() -> void:
+	_cache_player()
+	_fix_ambient_pool_null_materials()
+
+
+func _physics_process(delta: float) -> void:
+	if _exit_cooldown_t > 0.0:
+		_exit_cooldown_t = maxf(0.0, _exit_cooldown_t - delta)
 	if not is_instance_valid(_player):
 		_cache_player()
 		return
@@ -27,9 +65,419 @@ func _physics_process(_delta: float) -> void:
 		var v: Variant = _player.get("current_vehicle")
 		if is_instance_valid(v) and v is VehicleBody3D:
 			_last_vehicle = v as VehicleBody3D
+		_clear_assist_prompt()
 	elif _was_in_vehicle:
+		_exit_cooldown_t = 0.40
 		_settle_exit()
 	_was_in_vehicle = in_veh
+
+	if not in_veh and not _is_in_special_craft():
+		_scan_universal_targets()
+	else:
+		_near_assist = {}
+		_clear_assist_prompt()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused or not is_instance_valid(_player):
+		return
+	var pressed: bool = false
+	if InputMap.has_action("interact_vehicle"):
+		pressed = event.is_action_pressed("interact_vehicle", false)
+	if not pressed and event is InputEventKey:
+		var ke := event as InputEventKey
+		pressed = ke.pressed and not ke.echo and (ke.keycode == KEY_F or ke.keycode == KEY_E)
+	if not pressed:
+		return
+
+	# 1. If piloting a special plug-in craft, F/E dismounts cleanly!
+	if _try_exit_special_craft():
+		get_viewport().set_input_as_handled()
+		return
+
+	# 2. If already in a core vehicle OR just exited one on this exact keypress, let player_controller own it!
+	if bool(_player.get("in_vehicle")) or _was_in_vehicle or _exit_cooldown_t > 0.0:
+		return
+
+	# 3. If player_controller already found a core vehicle within 5.0m, let it handle entry
+	var core_near: Variant = _player.get("_nearby_vehicle")
+	if is_instance_valid(core_near):
+		return
+
+	# 4. Otherwise enter our nearest universal target (extended core car, exotic, motorsport, base craft, saucer, or traffic car!)
+	_scan_universal_targets()
+	if not _near_assist.is_empty():
+		if _enter_assist_target(_near_assist):
+			get_viewport().set_input_as_handled()
+
+
+# ======================================================================
+# Universal Vehicle Scanning & Entry (F / E works on EVERY car!)
+# ======================================================================
+
+func _mod(mid: String) -> Node:
+	var reg: Node = get_node_or_null("/root/ModuleRegistry")
+	if reg != null and reg.has_method("get_module"):
+		return reg.call("get_module", mid) as Node
+	return null
+
+
+func _is_in_special_craft() -> bool:
+	var shops: Node = _mod("bay_shops")
+	if is_instance_valid(shops):
+		var ex: Variant = shops.get("_active_exotic")
+		if is_instance_valid(ex) and ex.has_method("is_occupied") and bool(ex.call("is_occupied")):
+			return true
+	for mid in ["bay_motorsport", "bay_world_expansions"]:
+		var m: Node = _mod(mid)
+		if is_instance_valid(m):
+			var ac: Variant = m.get("_active_craft")
+			if is_instance_valid(ac) and ac.has_method("is_occupied") and bool(ac.call("is_occupied")):
+				return true
+	var ox: Node = _mod("bay_outer_expansion")
+	if is_instance_valid(ox) and ("_saucer" in ox):
+		var sd: Variant = ox.get("_saucer")
+		if sd is Dictionary and bool((sd as Dictionary).get("occupied", false)):
+			return true
+	return false
+
+
+func _try_exit_special_craft() -> bool:
+	var shops: Node = _mod("bay_shops")
+	if is_instance_valid(shops):
+		var ex: Variant = shops.get("_active_exotic")
+		if is_instance_valid(ex) and ex.has_method("is_occupied") and bool(ex.call("is_occupied")):
+			ex.call("exit_car")
+			shops.set("_active_exotic", null)
+			return true
+	for mid in ["bay_motorsport", "bay_world_expansions"]:
+		var m: Node = _mod(mid)
+		if is_instance_valid(m):
+			var ac: Variant = m.get("_active_craft")
+			if is_instance_valid(ac) and ac.has_method("is_occupied") and bool(ac.call("is_occupied")):
+				ac.call("dismount")
+				m.set("_active_craft", null)
+				return true
+	var ox: Node = _mod("bay_outer_expansion")
+	if is_instance_valid(ox) and ("_saucer" in ox):
+		var sd: Variant = ox.get("_saucer")
+		if sd is Dictionary and bool((sd as Dictionary).get("occupied", false)):
+			ox.call("_exit_saucer")
+			return true
+	return false
+
+
+func _scan_universal_targets() -> void:
+	_near_assist = {}
+	if not is_instance_valid(_player):
+		return
+	if is_instance_valid(_player.get("_nearby_vehicle")):
+		_clear_assist_prompt()
+		return
+
+	var ppos: Vector3 = _player.global_position
+	var best_d: float = 999.0
+
+	# A. Extended bumper-friendly check for core "vehicles" (5.0m..6.8m)
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		if n is Node3D:
+			var nd := n as Node3D
+			var d: float = ppos.distance_to(nd.global_position)
+			if d <= 6.8 and d < best_d:
+				best_d = d
+				_near_assist = {"kind": "core", "node": nd, "name": nd.name}
+
+	# B. BayShops Exotic / Flying EV cars
+	var shops: Node = _mod("bay_shops")
+	if is_instance_valid(shops) and ("_spawned_cars" in shops):
+		var sc: Variant = shops.get("_spawned_cars")
+		if sc is Array:
+			for c in (sc as Array):
+				if is_instance_valid(c) and c is Node3D:
+					var nd := c as Node3D
+					var d: float = ppos.distance_to(nd.global_position)
+					if d <= 5.8 and d < best_d:
+						best_d = d
+						_near_assist = {"kind": "exotic", "node": nd, "mod": shops, "name": str(nd.get("display_name"))}
+
+	# C. BayMotorsport GT-Rs & Superbikes + BayWorldExpansions Tanks/Jets/Yachts
+	for mid in ["bay_motorsport", "bay_world_expansions"]:
+		var m: Node = _mod(mid)
+		if is_instance_valid(m) and ("_craft_list" in m):
+			var cl: Variant = m.get("_craft_list")
+			if cl is Array:
+				var lim: float = 7.2 if mid == "bay_world_expansions" else 5.8
+				for c in (cl as Array):
+					if is_instance_valid(c) and c is Node3D:
+						var nd := c as Node3D
+						var d: float = ppos.distance_to(nd.global_position)
+						if d <= lim and d < best_d:
+							best_d = d
+							_near_assist = {"kind": "craft", "node": nd, "mod": m, "name": str(nd.get("display_name"))}
+
+	# D. BayOuterExpansion Area-52 Prototype Saucer
+	var ox: Node = _mod("bay_outer_expansion")
+	if is_instance_valid(ox) and ("_saucer" in ox):
+		var sd: Variant = ox.get("_saucer")
+		if sd is Dictionary and (sd as Dictionary).has("root"):
+			var sn: Variant = (sd as Dictionary)["root"]
+			if is_instance_valid(sn) and sn is Node3D:
+				var d: float = ppos.distance_to((sn as Node3D).global_position)
+				if d <= 6.5 and d < best_d:
+					best_d = d
+					_near_assist = {"kind": "saucer", "node": sn as Node3D, "mod": ox, "name": "Area-52 Prototype Saucer"}
+
+	# E. Street TrafficCars in IronBayTraffic (live GTA carjack!)
+	if is_instance_valid(_world):
+		var tr: Node = _world.find_child("IronBayTraffic", true, false)
+		if tr != null:
+			for c in tr.get_children():
+				if c is RigidBody3D and (c as Node3D).visible:
+					var nd := c as Node3D
+					var d: float = ppos.distance_to(nd.global_position)
+					if d <= 5.8 and d < best_d:
+						best_d = d
+						_near_assist = {"kind": "traffic", "node": nd, "name": "Street Car"}
+
+	if not _near_assist.is_empty():
+		var verb: String = "Hijack" if str(_near_assist["kind"]) == "traffic" else "Enter"
+		_show_assist_prompt("Press F / E to %s %s" % [verb, str(_near_assist["name"])])
+	else:
+		_clear_assist_prompt()
+
+
+func _enter_assist_target(tgt: Dictionary) -> bool:
+	var kind: String = str(tgt.get("kind", ""))
+	var nd: Node3D = tgt.get("node") as Node3D
+	if not is_instance_valid(nd):
+		return false
+	_clear_assist_prompt()
+	match kind:
+		"core":
+			if _player.has_method("_enter_vehicle"):
+				_player.call("_enter_vehicle", nd)
+				return true
+		"exotic":
+			var shops: Node = tgt.get("mod") as Node
+			if nd.has_method("enter_car"):
+				nd.call("enter_car", _player)
+				if is_instance_valid(shops):
+					shops.set("_active_exotic", nd)
+				return true
+		"craft":
+			var m: Node = tgt.get("mod") as Node
+			if nd.has_method("board"):
+				nd.call("board", _player)
+				if is_instance_valid(m):
+					m.set("_active_craft", nd)
+				return true
+		"saucer":
+			var ox: Node = tgt.get("mod") as Node
+			if is_instance_valid(ox) and ox.has_method("pilot_area52_saucer"):
+				ox.call("pilot_area52_saucer")
+				return true
+		"traffic":
+			return _hijack_traffic_car(nd as RigidBody3D)
+	return false
+
+
+func _hijack_traffic_car(tc: RigidBody3D) -> bool:
+	if not is_instance_valid(tc) or not is_instance_valid(_world):
+		return false
+	var vehicles_root: Node = _world.get_node_or_null("VehiclesRoot")
+	if vehicles_root == null:
+		vehicles_root = _world
+
+	# Extract body color from the traffic car if available
+	var paint_col := Color(0.84, 0.16, 0.18)
+	for mi in tc.find_children("*", "MeshInstance3D", true, false):
+		var mat: Material = (mi as MeshInstance3D).material_override
+		if mat == null and (mi as MeshInstance3D).mesh != null and (mi as MeshInstance3D).mesh.get_surface_count() > 0:
+			mat = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if mat is StandardMaterial3D:
+			var c: Color = (mat as StandardMaterial3D).albedo_color
+			if c.s > 0.15 or c.v > 0.35:
+				paint_col = c
+				break
+
+	var xf: Transform3D = tc.global_transform
+	# Immediately strip physics collision & move AI TrafficCar out of physics space BEFORE spawning hijacked car!
+	tc.visible = false
+	tc.collision_layer = 0
+	tc.collision_mask = 0
+	tc.freeze = true
+	var stow_xf := Transform3D(Basis.IDENTITY, Vector3(0.0, -45.0, 0.0))
+	tc.global_transform = stow_xf
+	PhysicsServer3D.body_set_state(tc.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, stow_xf)
+	PhysicsServer3D.body_set_state(tc.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+	PhysicsServer3D.body_set_state(tc.get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
+	tc.linear_velocity = Vector3.ZERO
+	tc.angular_velocity = Vector3.ZERO
+	if tc.has_signal("wrecked"):
+		tc.emit_signal("wrecked", tc)
+	# Re-enable TrafficCar physics after 0.5s so TrafficSpawner can cleanly recycle it later
+	var restore_tw: Tween = create_tween()
+	restore_tw.tween_interval(0.5)
+	restore_tw.tween_callback(func():
+		if is_instance_valid(tc):
+			tc.collision_layer = 1
+			tc.collision_mask = 1 | 2 | 16
+			tc.freeze = false)
+
+	# Create or reuse a lightweight drivable GameVehicle3D (cap pool at 3 to prevent memory growth)
+	var veh: VehicleBody3D = null
+	if _hijacked_cars.size() < 3:
+		veh = _build_hijack_vehicle(paint_col)
+		vehicles_root.add_child(veh)
+		_hijacked_cars.append(veh)
+	else:
+		veh = _hijacked_cars[_hijack_pool_idx % _hijacked_cars.size()]
+		_hijack_pool_idx += 1
+		if not is_instance_valid(veh):
+			veh = _build_hijack_vehicle(paint_col)
+			vehicles_root.add_child(veh)
+			_hijacked_cars[(_hijack_pool_idx - 1) % _hijacked_cars.size()] = veh
+
+	# Align heading cleanly (TrafficCar faces -Z, GameVehicle3D faces +Z) at clean wheel clearance
+	var fwd: Vector3 = -xf.basis.z
+	fwd.y = 0.0
+	var yaw: float = atan2(fwd.x, fwd.z) if fwd.length_squared() > 0.01 else 0.0
+	var spawn_xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(xf.origin.x, maxf(0.52, xf.origin.y + 0.34), xf.origin.z))
+	veh.global_transform = spawn_xf
+	PhysicsServer3D.body_set_state(veh.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, spawn_xf)
+	PhysicsServer3D.body_set_state(veh.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+	PhysicsServer3D.body_set_state(veh.get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
+	veh.linear_velocity = Vector3.ZERO
+	veh.angular_velocity = Vector3.ZERO
+	veh.reset_physics_interpolation()
+
+	if _player.has_method("_enter_vehicle"):
+		_player.call("_enter_vehicle", veh)
+		var eb: Node = get_node_or_null("/root/EventBus")
+		if eb != null and eb.has_method("notify"):
+			eb.call("notify", "Hijacked Street Car! (F / E to exit)", 2.5)
+		return true
+	return false
+
+
+func _build_hijack_vehicle(paint_col: Color) -> VehicleBody3D:
+	var veh := GameVehicle3D.new()
+	veh.name = "HijackedStreetCar_%02d" % (_hijacked_cars.size() + 1)
+	veh.vehicle_id = "street_hijack_%02d" % (_hijacked_cars.size() + 1)
+	veh.mass = 1350.0
+	veh.collision_layer = 1
+	veh.collision_mask = 1
+	veh.add_to_group("vehicles")
+
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.95, 1.05, 4.35)
+	cs.shape = bs
+	cs.position = Vector3(0.0, 0.72, 0.0)
+	veh.add_child(cs)
+
+	var body_m := StandardMaterial3D.new()
+	body_m.albedo_color = paint_col
+	body_m.roughness = 0.25
+	body_m.metallic = 0.45
+	var glass_m := StandardMaterial3D.new()
+	glass_m.albedo_color = Color(0.08, 0.12, 0.18)
+	glass_m.roughness = 0.12
+	glass_m.metallic = 0.75
+	var wheel_m := StandardMaterial3D.new()
+	wheel_m.albedo_color = Color(0.10, 0.10, 0.12)
+	wheel_m.roughness = 0.85
+
+	var bmesh := MeshInstance3D.new()
+	var bbm := BoxMesh.new()
+	bbm.size = Vector3(1.95, 0.72, 4.35)
+	bmesh.mesh = bbm
+	bmesh.material_override = body_m
+	bmesh.position = Vector3(0.0, 0.62, 0.0)
+	bmesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	veh.add_child(bmesh)
+
+	var cab := MeshInstance3D.new()
+	var cbm := BoxMesh.new()
+	cbm.size = Vector3(1.65, 0.56, 2.05)
+	cab.mesh = cbm
+	cab.material_override = glass_m
+	cab.position = Vector3(0.0, 1.18, -0.15)
+	cab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	veh.add_child(cab)
+
+	var wmesh_res := CylinderMesh.new()
+	wmesh_res.top_radius = 0.36
+	wmesh_res.bottom_radius = 0.36
+	wmesh_res.height = 0.24
+	wmesh_res.radial_segments = 12
+	for w in [["WheelFL", -0.92, 1.38, true], ["WheelFR", 0.92, 1.38, true], ["WheelRL", -0.92, -1.38, false], ["WheelRR", 0.92, -1.38, false]]:
+		var vw := VehicleWheel3D.new()
+		vw.name = str(w[0])
+		vw.position = Vector3(float(w[1]), 0.36, float(w[2]))
+		vw.use_as_steering = bool(w[3])
+		vw.use_as_traction = not bool(w[3])
+		vw.wheel_radius = 0.36
+		vw.wheel_rest_length = 0.16
+		vw.suspension_stiffness = 38.0
+		vw.damping_compression = 0.85
+		vw.damping_relaxation = 0.90
+		vw.wheel_friction_slip = 3.2
+		var wm := MeshInstance3D.new()
+		wm.mesh = wmesh_res
+		wm.material_override = wheel_m
+		wm.rotation.z = PI * 0.5
+		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vw.add_child(wm)
+		veh.add_child(vw)
+	return veh
+
+
+func _show_assist_prompt(txt: String) -> void:
+	_assist_prompt_shown = true
+	var eb: Node = get_node_or_null("/root/EventBus")
+	if eb != null and eb.has_signal("vehicle_prompt_changed"):
+		eb.emit_signal("vehicle_prompt_changed", true, txt)
+
+
+func _clear_assist_prompt() -> void:
+	if not _assist_prompt_shown:
+		return
+	_assist_prompt_shown = false
+	var eb: Node = get_node_or_null("/root/EventBus")
+	if eb != null and eb.has_signal("vehicle_prompt_changed"):
+		eb.emit_signal("vehicle_prompt_changed", false, "")
+
+
+# ======================================================================
+# Smooth Exit Settle + Frozen AmbientPools Null-Material Cleanup
+# ======================================================================
+
+func _fix_ambient_pool_null_materials() -> void:
+	if not is_instance_valid(_world):
+		return
+	var fallback := StandardMaterial3D.new()
+	fallback.albedo_color = Color(0.32, 0.35, 0.40)
+	fallback.roughness = 0.72
+	var stack: Array[Node] = [_world]
+	var fixed: int = 0
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh != null and mi.material_override == null:
+				var needs_mat: bool = false
+				for si in range(mi.mesh.get_surface_count()):
+					if mi.get_surface_override_material(si) == null and mi.mesh.surface_get_material(si) == null:
+						needs_mat = true
+						break
+				if needs_mat:
+					mi.material_override = fallback
+					fixed += 1
+		for ch in cur.get_children():
+			stack.append(ch)
+	if fixed > 0:
+		print("VehicleEntryAssist v%s: assigned fallback material to %d untextured placeholder meshes" % [VERSION, fixed])
 
 
 func _cache_player() -> void:
