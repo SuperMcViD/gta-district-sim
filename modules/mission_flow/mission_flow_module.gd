@@ -10,11 +10,21 @@ extends "res://scripts/core/activity_module.gd"
 ##  - stages a mission vehicle at its authored enter_vehicle spot (m02 hauler waits at the yard)
 ## Re-binds on every bind_world(), so Esc > Restart Scene starts the chain cleanly again.
 
+const VERSION: String = "1.1.0"
 const CHAIN_DELAY_SEC := 3.5
+const CUTSCENE_LEAD_IN_SEC := 1.35
 const RETRY_DELAY_SEC := 3.0
 const TEXT_REFRESH_SEC := 0.25
 const BEAM_HEIGHT := 42.0
 const STAGE_VEHICLES_FOR := ["m02_dockside_pickup", "m03_harbor_getaway"]
+const TRANSITION_CUTSCENES := {
+	"m01_coastal_drop": "m01_coastal_drop_to_m02",
+	"m02_dockside_pickup": "m02_to_m03_harbor_getaway",
+}
+const TRANSITION_ANCHORS := {
+	"m01_coastal_drop": Vector3(-85.0, 0.5, 190.0),
+	"m02_dockside_pickup": Vector3(95.0, 0.5, -15.0),
+}
 const PLACE_NAMES := {
 	"m01_coastal_drop:s2_drop_off": "the Coastal Drop plaza",
 	"m02_dockside_pickup:s1_reach_yard": "the Dockside Yard",
@@ -55,6 +65,7 @@ void fragment() {
 
 var _runner: Node = null
 var _state_machine: Node = null
+var _wanted_controller: Node = null
 var _world: Node3D = null
 
 var _mission: Dictionary = {}
@@ -68,6 +79,9 @@ var _step_key: String = ""
 var _text_timer: float = 0.0
 var _pending_id: String = ""
 var _pending_t: float = -1.0
+var _pending_cutscene_id: String = ""
+var _pending_cutscene_anchor: Vector3 = Vector3.ZERO
+var _waiting_for_cutscene: bool = false
 
 var _beacon: Node3D = null
 var _beam_mat: ShaderMaterial = null
@@ -90,6 +104,7 @@ var _banner_queue: Array = []
 func _init() -> void:
 	module_id = "mission_flow"
 	display_name = "Mission Flow"
+	version = VERSION
 
 
 func _ready() -> void:
@@ -100,12 +115,17 @@ func register_world_nodes(root: Node) -> void:
 	_world = root as Node3D
 	_runner = root.get_node_or_null("Systems/MissionRunner")
 	_state_machine = root.get_node_or_null("Systems/StateMachine")
+	_wanted_controller = root.get_node_or_null("Systems/WantedController")
+	if _wanted_controller == null and get_tree() != null:
+		_wanted_controller = get_tree().get_first_node_in_group("wanted_controller")
 	_mission = {}
 	_mission_id = ""
 	_obj = {}
 	_step_key = ""
 	_pending_id = ""
 	_pending_t = -1.0
+	_pending_cutscene_id = ""
+	_waiting_for_cutscene = false
 	_beacon_follow = null
 	_hide_static_zone_meshes(root)
 	_build_beacon(root)
@@ -155,6 +175,11 @@ func _on_objective_updated(objective: Dictionary, step_index: int, total_steps: 
 		_step_key = key
 		_text_timer = 0.0
 		_retarget_beacon()
+		if key == "m03_harbor_getaway:s3_deliver_truck":
+			_raise_wanted_to_at_least(2)
+			var eb_alert: Node = _bus()
+			if eb_alert:
+				eb_alert.call("notify", "HARBOR PATROL ALERT: 2-Star Pursuit — get the hauler to Delivery Bay!", 4.0)
 		var eb: Node = _bus()
 		if eb and step_index > 1:
 			eb.call("notify", "Objective %d/%d: %s" % [step_index, total_steps, _objective_core_text()], 3.0)
@@ -175,12 +200,21 @@ func _on_mission_completed(data: Dictionary) -> void:
 		eb.emit_signal("mission_completed", mid, reward)
 	_obj = {}
 	_set_beacon_visible(false)
+	if mid == "m03_harbor_getaway":
+		_clear_mission_wanted()
 	_show_banner("MISSION PASSED", "+$%d   %s" % [reward, title], Color(1.0, 0.82, 0.24), 3.4)
 	var next_v: Variant = data.get("next_mission_id", null)
 	var next_id: String = "" if next_v == null else str(next_v)
 	if not next_id.is_empty():
 		_pending_id = next_id
-		_pending_t = CHAIN_DELAY_SEC
+		_waiting_for_cutscene = false
+		if _can_play_transition_cutscene(mid):
+			_pending_cutscene_id = str(TRANSITION_CUTSCENES[mid])
+			_pending_cutscene_anchor = TRANSITION_ANCHORS.get(mid, Vector3(-24.0, 0.0, 18.0)) as Vector3
+			_pending_t = CUTSCENE_LEAD_IN_SEC
+		else:
+			_pending_cutscene_id = ""
+			_pending_t = CHAIN_DELAY_SEC
 	else:
 		_show_banner("IRON BAY SLICE COMPLETE", "Free roam   |   Esc > Restart Scene to replay", Color(0.3, 0.95, 1.0), 6.0)
 
@@ -200,14 +234,78 @@ func _on_mission_failed(data: Dictionary, reason: String) -> void:
 # ---------------------------------------------------------------- per-frame
 
 func _physics_process(delta: float) -> void:
+	if _waiting_for_cutscene:
+		var cb: Node = _cutscene_bridge()
+		if cb != null and cb.has_method("is_playing") and bool(cb.call("is_playing")):
+			return
+		_waiting_for_cutscene = false
+		_launch_pending_mission()
+		return
 	if _pending_t < 0.0:
 		return
 	_pending_t -= delta
 	if _pending_t > 0.0:
 		return
 	_pending_t = -1.0
+	if not _pending_cutscene_id.is_empty():
+		var cid: String = _pending_cutscene_id
+		_pending_cutscene_id = ""
+		var cb2: Node = _cutscene_bridge()
+		if cb2 != null and cb2.has_method("play_cutscene"):
+			if bool(cb2.call("play_cutscene", cid, {"anchor_position": _pending_cutscene_anchor})):
+				_waiting_for_cutscene = true
+				return
+	_launch_pending_mission()
+
+
+func _launch_pending_mission() -> void:
 	if is_instance_valid(_runner) and not _pending_id.is_empty():
-		_runner.call("start_mission", _pending_id)
+		var next_id: String = _pending_id
+		_pending_id = ""
+		_runner.call("start_mission", next_id)
+
+
+func _cutscene_bridge() -> Node:
+	var reg: Node = get_node_or_null("/root/ModuleRegistry")
+	if reg != null and reg.has_method("get_module"):
+		return reg.call("get_module", "cutscene_bridge") as Node
+	return null
+
+
+func _can_play_transition_cutscene(completed_mission_id: String) -> bool:
+	if not TRANSITION_CUTSCENES.has(completed_mission_id):
+		return false
+	if DisplayServer.get_name() == "headless":
+		return false
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	for flag in ["--skip-intro", "--bench", "--qa-bench", "--lookcheck", "--gfxshot", "--copcheck", "--copdrive"]:
+		if args.has(flag):
+			return false
+	var cb: Node = _cutscene_bridge()
+	if cb == null or not cb.has_method("has_cutscene"):
+		return false
+	return bool(cb.call("has_cutscene", str(TRANSITION_CUTSCENES[completed_mission_id])))
+
+
+func _raise_wanted_to_at_least(min_level: int) -> void:
+	if not is_instance_valid(_wanted_controller):
+		return
+	var cur: int = int(_wanted_controller.get("wanted_level")) if ("wanted_level" in _wanted_controller) else 0
+	if cur >= min_level:
+		return
+	if _wanted_controller.has_method("set_wanted_level"):
+		_wanted_controller.call("set_wanted_level", min_level)
+	elif "wanted_level" in _wanted_controller:
+		_wanted_controller.set("wanted_level", min_level)
+
+
+func _clear_mission_wanted() -> void:
+	if not is_instance_valid(_wanted_controller):
+		return
+	if _wanted_controller.has_method("clear_wanted"):
+		_wanted_controller.call("clear_wanted")
+	elif _wanted_controller.has_method("set_wanted_level"):
+		_wanted_controller.call("set_wanted_level", 0)
 
 
 func _process(delta: float) -> void:

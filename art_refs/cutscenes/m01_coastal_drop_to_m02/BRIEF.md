@@ -2,7 +2,7 @@
 
 - **Transition ID (Proposed):** `m01_coastal_drop_to_m02`
 - **Connects:** `m01_coastal_drop` (*Coastal Strip Run*, reward `$1,500`) -> `m02_dockside_pickup` (*Dockside Hauler Pickup*, reward `$2,200`)
-- **Status:** Storyboard & brief placeholder only (gameplay scripts and `modules/cutscene_bridge/data/cutscenes.json` intentionally unmodified).
+- **Status:** Wired & active in `cutscene_bridge` v1.1.0 (`modules/cutscene_bridge/data/cutscenes.json`, `cutscene_stage.gd`) and `mission_flow` v1.1.0 (`modules/mission_flow/mission_flow_module.gd`).
 
 ## Narrative Context (Verified Lore)
 - **Characters:**

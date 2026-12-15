@@ -57,6 +57,10 @@ func build_stage(preset: String, anchor: Transform3D, shots: Array) -> bool:
 			_build_crate_drop_props()
 		"keys_on_the_hood":
 			_build_keys_on_hood_props()
+		"coastal_drop_handover":
+			_build_coastal_drop_handover_props()
+		"harbor_heat_escalation":
+			_build_harbor_heat_escalation_props()
 		_:
 			_build_crate_drop_props()
 
@@ -257,6 +261,93 @@ func _build_keys_on_hood_props() -> void:
 	# Two non-rigged driver silhouettes flanking the grid
 	_add_silhouette("DriverSilhouetteLeft", Vector3(-3.65, 0.0, 0.55), 42.0)
 	_add_silhouette("DriverSilhouetteRight", Vector3(3.60, 0.0, 0.65), -40.0)
+
+
+func _build_coastal_drop_handover_props() -> void:
+	# Rain-slicked Art Deco plaza pad + pastel cream/brass Coastal Drop neon arch
+	_add_box("PlazaApron", Vector3(0.0, 0.02, 0.0), Vector3(9.6, 0.04, 9.6), Color(0.08, 0.10, 0.13), 0.16, 0.25)
+	for px: float in [-3.4, 3.4]:
+		_add_box("ArchPillar_%s" % str(px), Vector3(px, 2.1, -2.4), Vector3(0.58, 4.2, 0.58), Color(0.88, 0.84, 0.76), 0.55, 0.08)
+		_add_box("ArchBrass_%s" % str(px), Vector3(px, 1.1, -2.08), Vector3(0.42, 2.0, 0.06), Color(0.76, 0.62, 0.30), 0.28, 0.85)
+	_add_box("ArchHeader", Vector3(0.0, 4.35, -2.4), Vector3(7.6, 0.52, 0.68), Color(0.16, 0.36, 0.38), 0.45, 0.22)
+	_add_emissive_box("NeonStripMagenta", Vector3(0.0, 4.52, -2.02), Vector3(6.8, 0.10, 0.08), Color(1.0, 0.22, 0.68), 5.5)
+	_add_emissive_box("NeonStripCyan", Vector3(0.0, 4.18, -2.02), Vector3(6.4, 0.08, 0.08), Color(0.18, 0.92, 1.0), 5.0)
+
+	# Delivered red Sedan Sport + payout envelope on hood + phone amber indicator
+	_add_procedural_car("DeliveredSedanSport", Vector3(0.0, 0.0, 0.0), 12.0, Color(0.74, 0.11, 0.16), true)
+	_add_box("PayoutEnvelope", Vector3(0.52, 0.92, 0.82), Vector3(0.22, 0.03, 0.13), Color(0.93, 0.89, 0.78), 0.65, 0.05, Vector3(0.0, 18.0, 0.0))
+	_add_emissive_box("PhoneCallGlow", Vector3(-1.26, 1.24, 0.18), Vector3(0.07, 0.12, 0.03), Color(1.0, 0.72, 0.24), 4.8)
+
+	_accent_light = OmniLight3D.new()
+	_accent_light.name = "AccentLight"
+	_accent_light.light_color = Color(1.0, 0.34, 0.74)
+	_accent_light.light_energy = 2.8
+	_accent_light.omni_range = 10.5
+	_accent_light.position = Vector3(0.0, 2.8, -1.2)
+	_props_root.add_child(_accent_light)
+
+	_add_silhouette("VinceSilhouette", Vector3(-1.42, 0.0, 0.15), 68.0)
+	_add_silhouette("BuyerSilhouette", Vector3(1.65, 0.0, 1.05), -48.0)
+
+
+func _build_harbor_heat_escalation_props() -> void:
+	# Wet harbor loading apron + weathered teal & rust containers + Delivery Bay lamp
+	_add_box("DockApron", Vector3(0.0, 0.02, 0.0), Vector3(10.5, 0.04, 10.5), Color(0.07, 0.08, 0.10), 0.18, 0.22)
+	_add_box("ContainerTeal", Vector3(-3.8, 1.35, -3.4), Vector3(2.45, 2.7, 5.8), Color(0.12, 0.30, 0.34), 0.68, 0.35, Vector3(0.0, 8.0, 0.0))
+	_add_box("ContainerAmber", Vector3(3.9, 1.35, -3.8), Vector3(2.45, 2.7, 5.8), Color(0.46, 0.24, 0.12), 0.70, 0.32, Vector3(0.0, -6.0, 0.0))
+	_add_cylinder("BayLampPole", Vector3(-2.6, 2.3, 2.4), 0.08, 4.6, Color(0.20, 0.22, 0.25), 0.45, 0.75)
+	_add_emissive_box("BaySodiumHead", Vector3(-2.2, 4.55, 2.4), Vector3(0.75, 0.14, 0.32), Color(1.0, 0.74, 0.30), 6.0)
+
+	# Pickup Hauler with tarp-covered cargo bed & locked tie-down straps
+	_add_procedural_hauler("PickupHauler", Vector3(0.0, 0.0, 0.0), -8.0, Color(0.20, 0.32, 0.40))
+
+	# Distant red/blue Harbor Patrol warning bars sweeping across the fence line
+	_add_emissive_box("PatrolBarRed", Vector3(-1.35, 1.52, -6.4), Vector3(0.52, 0.14, 0.16), Color(1.0, 0.14, 0.18), 7.0)
+	_add_emissive_box("PatrolBarBlue", Vector3(-0.75, 1.52, -6.4), Vector3(0.52, 0.14, 0.16), Color(0.16, 0.48, 1.0), 7.0)
+
+	_accent_light = OmniLight3D.new()
+	_accent_light.name = "AccentLight"
+	_accent_light.light_color = Color(1.0, 0.62, 0.26)
+	_accent_light.light_energy = 2.9
+	_accent_light.omni_range = 11.0
+	_accent_light.position = Vector3(-1.6, 3.2, 1.6)
+	_props_root.add_child(_accent_light)
+
+	_add_silhouette("VinceSilhouette", Vector3(-1.48, 0.0, 0.42), 55.0)
+	_add_silhouette("DevonSilhouette", Vector3(1.85, 0.0, -0.85), -62.0)
+
+
+func _add_procedural_hauler(car_name: String, pos: Vector3, yaw_deg: float, paint: Color) -> void:
+	var truck := Node3D.new()
+	truck.name = car_name
+	truck.position = pos
+	truck.rotation_degrees.y = yaw_deg
+	_props_root.add_child(truck)
+
+	_add_box_to(truck, "Chassis", Vector3(0.0, 0.62, 0.0), Vector3(2.12, 0.62, 5.10), paint, 0.34, 0.48)
+	_add_box_to(truck, "Cab", Vector3(0.0, 1.28, 0.95), Vector3(1.88, 0.72, 1.85), Color(0.06, 0.08, 0.11), 0.16, 0.25)
+	_add_box_to(truck, "CargoTarp", Vector3(0.0, 1.24, -1.15), Vector3(1.94, 0.74, 2.45), Color(0.22, 0.26, 0.20), 0.84, 0.06)
+	for sz: float in [-1.85, -1.15, -0.45]:
+		_add_box_to(truck, "TarpStrap_%s" % str(sz), Vector3(0.0, 1.25, sz), Vector3(1.98, 0.78, 0.07), Color(0.72, 0.58, 0.24), 0.38, 0.78)
+	for wx: float in [-1.02, 1.02]:
+		for wz: float in [-1.62, 1.55]:
+			_add_cylinder_to(truck, "Wheel_%s_%s" % [str(wx), str(wz)], Vector3(wx, 0.38, wz), 0.38, 0.28, Color(0.07, 0.07, 0.08), 0.88, 0.05, Vector3(0.0, 0.0, 90.0))
+	_add_emissive_box_to(truck, "HeadlightL", Vector3(-0.74, 0.72, 2.56), Vector3(0.36, 0.16, 0.08), Color(0.95, 0.96, 1.0), 5.5)
+	_add_emissive_box_to(truck, "HeadlightR", Vector3(0.74, 0.72, 2.56), Vector3(0.36, 0.16, 0.08), Color(0.95, 0.96, 1.0), 5.5)
+
+
+func _add_emissive_box(node_name: String, pos: Vector3, sz: Vector3, emit_col: Color, energy: float) -> MeshInstance3D:
+	return _add_emissive_box_to(_props_root, node_name, pos, sz, emit_col, energy)
+
+
+func _add_emissive_box_to(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3, emit_col: Color, energy: float) -> MeshInstance3D:
+	var mi := _add_box_to(parent, node_name, pos, sz, emit_col, 0.2, 0.1)
+	var mat := mi.material_override as StandardMaterial3D
+	if mat != null:
+		mat.emission_enabled = true
+		mat.emission = emit_col
+		mat.emission_energy_multiplier = energy
+	return mi
 
 
 func _add_procedural_car(car_name: String, pos: Vector3, yaw_deg: float, paint: Color, headlights_on: bool) -> void:

@@ -107,6 +107,122 @@
           "stage_cue": "grid_ready"
         }
       ]
+    },
+    "m01_coastal_drop_to_m02": {
+      "id": "m01_coastal_drop_to_m02",
+      "title": "Coastal Drop Handover",
+      "aliases": ["coastal_drop_handover"],
+      "stage_preset": "coastal_drop_handover",
+      "settle_beat_sec": 0.25,
+      "audio_duck_db": -14.0,
+      "shots": [
+        {
+          "id": "plaza_arrival_slide",
+          "duration": 2.6,
+          "speaker": "BUYER",
+          "subtitle": "Clean paint, right on the minute. Marcus said you don't waste gears.",
+          "fov": 52.0,
+          "cam_start": [-5.8, 1.35, 6.8],
+          "cam_end": [-3.2, 1.45, 4.9],
+          "look_start": [0.0, 0.85, 0.0],
+          "look_end": [0.2, 0.95, -0.2],
+          "stage_cue": "arch_neon_pulse"
+        },
+        {
+          "id": "hood_keys_payout",
+          "duration": 2.4,
+          "speaker": "BUYER",
+          "subtitle": "Fifteen hundred, counted twice. Keep the line open—your fixer isn't done.",
+          "fov": 40.0,
+          "cam_start": [2.4, 1.45, 2.2],
+          "cam_end": [1.55, 1.32, 1.45],
+          "look_start": [0.52, 0.92, 0.82],
+          "look_end": [0.52, 0.92, 0.82],
+          "stage_cue": "envelope_drop"
+        },
+        {
+          "id": "marcus_call_cutin",
+          "duration": 2.8,
+          "speaker": "MARCUS",
+          "subtitle": "Engine still warm? Good. Hauler's staged at Dockside Yard—tarp stays shut till Delivery Bay.",
+          "fov": 44.0,
+          "cam_start": [-2.5, 1.65, 1.2],
+          "cam_end": [-1.8, 1.72, -1.6],
+          "look_start": [-1.2, 1.35, 0.2],
+          "look_end": [0.0, 1.4, -2.4],
+          "stage_cue": "harbor_beacon_lit"
+        },
+        {
+          "id": "harbor_lookahead_pull",
+          "duration": 2.4,
+          "speaker": "MARCUS",
+          "subtitle": "Shift changes in three and a half. Move.",
+          "fov": 56.0,
+          "cam_start": [0.6, 1.9, 5.2],
+          "cam_end": [2.8, 3.6, 9.2],
+          "look_start": [0.0, 1.2, -0.8],
+          "look_end": [0.8, 1.8, -3.2],
+          "stage_cue": "hold_harbor_pan"
+        }
+      ]
+    },
+    "m02_to_m03_harbor_getaway": {
+      "id": "m02_to_m03_harbor_getaway",
+      "title": "Harbor Heat Escalation",
+      "aliases": ["harbor_heat_escalation"],
+      "stage_preset": "harbor_heat_escalation",
+      "settle_beat_sec": 0.25,
+      "audio_duck_db": -14.0,
+      "shots": [
+        {
+          "id": "delivery_bay_tarp",
+          "duration": 2.5,
+          "speaker": "DEVON",
+          "subtitle": "Bay door's clear and the manifest's scrubbed. Twenty-two hundred hits your account.",
+          "fov": 48.0,
+          "cam_start": [-3.8, 1.25, 5.2],
+          "cam_end": [-2.2, 1.4, 3.6],
+          "look_start": [0.0, 1.05, -0.6],
+          "look_end": [0.0, 1.15, -0.3],
+          "stage_cue": "bay_amber_wash"
+        },
+        {
+          "id": "crane_gate_glimpse",
+          "duration": 2.6,
+          "speaker": "MARCUS",
+          "subtitle": "Don't celebrate yet. Somebody at the pier clocked two clean drops in one night.",
+          "fov": 36.0,
+          "cam_start": [3.4, 2.2, 4.4],
+          "cam_end": [2.1, 2.35, 2.8],
+          "look_start": [-0.9, 1.4, -5.8],
+          "look_end": [-1.1, 1.45, -6.4],
+          "stage_cue": "patrol_sweep_distant"
+        },
+        {
+          "id": "cab_warning_push",
+          "duration": 2.7,
+          "speaker": "MARCUS",
+          "subtitle": "Harbor Patrol is bracketing the yard. Same truck, hotter run—stay ahead of two stars.",
+          "fov": 42.0,
+          "cam_start": [-2.6, 1.55, 1.4],
+          "cam_end": [-1.75, 1.52, 0.55],
+          "look_start": [-0.6, 1.32, 0.85],
+          "look_end": [-0.4, 1.35, 0.85],
+          "stage_cue": "dash_amber_wake"
+        },
+        {
+          "id": "getaway_lane_rise",
+          "duration": 2.6,
+          "speaker": "MARCUS",
+          "subtitle": "Last pickup before dawn. Burn out of the gate and don't look back.",
+          "fov": 58.0,
+          "cam_start": [0.5, 2.1, 6.0],
+          "cam_end": [3.6, 4.2, 10.5],
+          "look_start": [0.0, 1.15, 0.0],
+          "look_end": [-1.0, 1.35, -4.5],
+          "stage_cue": "hold_getaway_wide"
+        }
+      ]
     }
   }
 }

@@ -14,7 +14,7 @@ signal cutscene_finished(cutscene_id: String, skipped: bool)
 signal cinematic_audio_ducking_changed(active: bool, duck_db: float)
 signal _step_done
 
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const DATA_PATH: String = "res://modules/cutscene_bridge/data/cutscenes.json"
 const SAVE_SECTION: String = "cutscene_bridge"
 const DEFAULT_SETTLE_BEAT_SEC: float = 0.25
@@ -41,6 +41,8 @@ var _persisted: Dictionary = {
 	"intro_video_path": "",
 	"seen_arsenal": false,
 	"seen_pink_slip_sprint": false,
+	"seen_m01_coastal_drop_to_m02": false,
+	"seen_m02_to_m03_harbor_getaway": false,
 }
 
 var _overlay: CanvasLayer = null
@@ -250,6 +252,14 @@ func has_seen_cutscene(cutscene_id: String) -> bool:
 	if resolved_id.is_empty():
 		resolved_id = cutscene_id.strip_edges().to_lower()
 	return bool(_read_pref("seen_%s" % resolved_id, false))
+
+
+func set_cutscene_seen(cutscene_id: String, seen: bool) -> void:
+	var resolved_id: String = _resolve_cutscene_id(cutscene_id)
+	if resolved_id.is_empty():
+		resolved_id = cutscene_id.strip_edges().to_lower()
+	if not resolved_id.is_empty():
+		_write_pref("seen_%s" % resolved_id, seen)
 
 
 func get_available_cutscenes() -> PackedStringArray:
@@ -822,7 +832,7 @@ func _handle_eb_trigger(candidate: String, context: Dictionary, force_even_if_se
 	var resolved_id: String = _resolve_cutscene_id(candidate)
 	if resolved_id.is_empty():
 		return false
-	if not force_even_if_seen and has_seen_cutscene(resolved_id):
+	if not force_even_if_seen and (has_seen_cutscene(resolved_id) or _is_automated_or_headless()):
 		return false
 	return play_cutscene(resolved_id, context)
 
@@ -938,7 +948,7 @@ func _is_automated_or_headless() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	for flag in ["--skip-intro", "--bench", "--lookcheck", "--gfxshot", "--copcheck", "--copdrive"]:
+	for flag in ["--skip-intro", "--bench", "--qa-bench", "--lookcheck", "--gfxshot", "--copcheck", "--copdrive"]:
 		if args.has(flag):
 			return true
 	return false

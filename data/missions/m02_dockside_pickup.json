@@ -7,6 +7,7 @@
   "max_wanted_tier": 2,
   "time_limit_sec": 210.0,
   "reward_cash": 2200,
+  "next_mission_id": "m03_harbor_getaway",
   "objectives": [
     {
       "step_id": "s1_reach_yard",

@@ -2,7 +2,7 @@
 
 - **Transition ID (Proposed):** `m02_to_m03_harbor_getaway`
 - **Connects:** `m02_dockside_pickup` (*Dockside Hauler Pickup*, reward `$2,200`) -> `m03_harbor_getaway` (*Harbor Getaway*, reward `$1,500`, `max_wanted_tier: 2`)
-- **Status:** Storyboard & brief placeholder only (gameplay scripts, `data/missions/m02_dockside_pickup.json`, and `modules/cutscene_bridge/data/cutscenes.json` intentionally unmodified).
+- **Status:** Wired & active in `cutscene_bridge` v1.1.0 (`modules/cutscene_bridge/data/cutscenes.json`, `cutscene_stage.gd`), `mission_flow` v1.1.0 (`2★` Harbor Patrol alert on hauler pickup), and `data/missions/m02_dockside_pickup.json` (`"next_mission_id": "m03_harbor_getaway"`).
 
 ## Narrative Context (Verified Lore)
 - **Characters:**
