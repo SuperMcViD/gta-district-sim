@@ -1,7 +1,7 @@
 {
   "id": "qa_playability_bench",
   "name": "Iron Bay Playability & Mini-Game QA Benchmark",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry_script": "res://modules/qa_playability_bench/qa_playability_bench_module.gd",
   "enabled_by_default": true,
   "dependencies": [],

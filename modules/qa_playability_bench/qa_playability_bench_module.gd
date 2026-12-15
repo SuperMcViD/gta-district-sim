@@ -9,7 +9,7 @@
 ##   5. Systems check (FPS toggle, Weather cycle, Radio, Customs, Parachute deck) + Null-Material Scene Audit
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 const QA_FLAG: String = "--qa-bench"
 
 var _enabled_by_cli: bool = false
@@ -112,6 +112,7 @@ func _run_suite() -> void:
 	await _test_minigame_motorsport()
 	await _test_interiors_collision()
 	await _test_megamap_bridges_ground()
+	await _test_cutscene_and_act1_chain()
 	await _test_systems_and_null_materials()
 
 	_finish()
@@ -472,6 +473,69 @@ func _test_megamap_bridges_ground() -> void:
 # ======================================================================
 # 5. Core Sandbox Systems + Null-Material Scene Audit
 # ======================================================================
+
+func _test_cutscene_and_act1_chain() -> void:
+	var cb: Node = _mod("cutscene_bridge")
+	var c1_ok: bool = false
+	var c2_ok: bool = false
+	var count_ok: bool = false
+	if is_instance_valid(cb) and cb.has_method("play_cutscene") and cb.has_method("skip_active"):
+		var avail: PackedStringArray = cb.call("get_available_cutscenes") as PackedStringArray
+		count_ok = avail.has("m01_coastal_drop_to_m02") and avail.has("m02_to_m03_harbor_getaway") and avail.size() >= 4
+		var prev1: bool = bool(cb.call("has_seen_cutscene", "m01_coastal_drop_to_m02")) if cb.has_method("has_seen_cutscene") else false
+		var prev2: bool = bool(cb.call("has_seen_cutscene", "m02_to_m03_harbor_getaway")) if cb.has_method("has_seen_cutscene") else false
+
+		if bool(cb.call("play_cutscene", "m01_coastal_drop_to_m02", {"anchor_position": Vector3(-85.0, 0.5, 190.0)})):
+			await _wait_frames(4)
+			var started1: bool = bool(cb.call("is_playing"))
+			cb.call("skip_active")
+			var g1: int = 0
+			while bool(cb.call("is_playing")) and g1 < 50:
+				await _wait_frames(1)
+				g1 += 1
+			c1_ok = started1 and not bool(cb.call("is_playing"))
+
+		if bool(cb.call("play_cutscene", "m02_to_m03_harbor_getaway", {"anchor_position": Vector3(95.0, 0.5, -15.0)})):
+			await _wait_frames(4)
+			var started2: bool = bool(cb.call("is_playing"))
+			cb.call("skip_active")
+			var g2: int = 0
+			while bool(cb.call("is_playing")) and g2 < 50:
+				await _wait_frames(1)
+				g2 += 1
+			c2_ok = started2 and not bool(cb.call("is_playing"))
+
+		if cb.has_method("set_cutscene_seen"):
+			cb.call("set_cutscene_seen", "m01_coastal_drop_to_m02", prev1)
+			cb.call("set_cutscene_seen", "m02_to_m03_harbor_getaway", prev2)
+
+	var m1: Dictionary = _load_json_dict("res://data/missions/m01_coastal_drop.json")
+	var m2: Dictionary = _load_json_dict("res://data/missions/m02_dockside_pickup.json")
+	var m3: Dictionary = _load_json_dict("res://data/missions/m03_harbor_getaway.json")
+	var chain_ok: bool = (
+		str(m1.get("next_mission_id", "")) == "m02_dockside_pickup"
+		and str(m2.get("next_mission_id", "")) == "m03_harbor_getaway"
+		and str(m3.get("mission_id", "")) == "m03_harbor_getaway"
+	)
+	var ctrl_ok: bool = is_instance_valid(_player) and _player.is_physics_processing()
+	var all_ok: bool = count_ok and c1_ok and c2_ok and chain_ok and ctrl_ok
+	_record("cutscene_and_act1_chain", all_ok,
+		"cutscenes_4=%s m01_to_m02=%s m02_to_m03=%s chain=%s ctrl_restored=%s" % [
+			str(count_ok), str(c1_ok), str(c2_ok), str(chain_ok), str(ctrl_ok)
+		])
+
+
+func _load_json_dict(res_path: String) -> Dictionary:
+	if not FileAccess.file_exists(res_path):
+		return {}
+	var f: FileAccess = FileAccess.open(res_path, FileAccess.READ)
+	if f == null:
+		return {}
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	return parsed as Dictionary if parsed is Dictionary else {}
+
 
 func _test_systems_and_null_materials() -> void:
 	# FPS toggle + Weather cycle
