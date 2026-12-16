@@ -1,9 +1,9 @@
-# Iron Bay STATE (generated 2026-12-15 14:20 by tools/write_state.py: do not edit by hand)
+# Iron Bay STATE (generated 2026-12-15 19:54 by tools/write_state.py: do not edit by hand)
 
 ## Engine and settings
 
 - Godot: 4.8.stable.official.6b1d9928d
-- Git: commit 6a6b4dc, 0 changed paths
+- Git: commit f183d53, 0 changed paths
 - application/run/main_scene: "res://scenes/main/vertical_slice_world.tscn"
 - application/config/features: PackedStringArray("4.8", "Forward Plus")
 - application/run/max_fps: 60
@@ -23,7 +23,7 @@
 | Module | module.json version | code VERSION | entry key | module.json | script |
 | --- | --- | --- | --- | --- | --- |
 | arsenal | 1.5.0 | 1.5 | entry_script | yes | arsenal_module.gd |
-| bay_citizens | 1.0.0 | 1.0.0 | entry_script | yes | bay_citizens_module.gd |
+| bay_citizens | 1.1.0 | 1.1.0 | entry_script | yes | bay_citizens_module.gd |
 | bay_customs | 1.0.0 | 1.0.0 | entry_script | yes | bay_customs_module.gd |
 | bay_megamap | 1.1.0 | 1.1.0 | entry_script | yes | bay_megamap_module.gd |
 | bay_motorsport | 1.0.0 | 1.0.0 | entry_script | yes | bay_motorsport_module.gd |
@@ -39,28 +39,32 @@
 | city_blocks | 1.0.0 | 1.0.0 | entry_script | yes | city_blocks_module.gd |
 | coastal_stunts | 1.0.0 | - | entry_script | yes | coastal_stunts_module.gd |
 | cribs | 1.0.0 | - | entry_script | yes | cribs_module.gd |
-| cutscene_bridge | 1.0.0 | 1.0.0 | entry_script | yes | cutscene_bridge_module.gd |
+| cutscene_bridge | 1.1.0 | 1.1.0 | entry_script | yes | cutscene_bridge_module.gd |
 | day_night_cycle | 1.0.0 | 1.0.0 | entry_script | yes | day_night_cycle_module.gd |
+| drift_vectoring | 1.0.0 | 1.0.0 | entry_script | yes | drift_vectoring.gd |
 | driving_juice | 1.0.0 | - | entry_script | yes | driving_juice_module.gd |
 | first_person | 1.0.0 | 1.0.0 | entry_script | yes | first_person_module.gd |
 | frame_pacing | 1.0.0 | 1.0.0 | entry_script | yes | frame_pacing_module.gd |
 | gamepad_bridge | 1.0.0 | - | entry_script | yes | gamepad_bridge_module.gd |
-| hero_look | 1.1 | 1.1 | entry_script | yes | hero_look_module.gd |
+| garage_tuning | 1.0.0 | 1.0.0 | entry_script | yes | garage_tuning.gd |
+| hero_look | 1.2 | 1.2 | entry_script | yes | hero_look_module.gd |
 | intro_video | 1.0.0 | 1.0.0 | entry_script | yes | intro_video_module.gd |
-| mission_flow | 1.0.0 | - | entry_script | yes | mission_flow_module.gd |
+| mission_flow | 1.1.0 | 1.1.0 | entry_script | yes | mission_flow_module.gd |
 | modern_city | 1.11.0 | v1.11 | entry_script | yes | modern_city_module.gd |
 | nightlife_crew | 1.0.0 | - | entry_script | yes | nightlife_crew_module.gd |
 | nightlife_empire | 1.0.0 | - | entry_script | yes | nightlife_empire_module.gd |
 | photoreal | 0.1.1 | P0.1 | entry_script | yes | photoreal_module.gd |
 | police_v2 | Q2.0 | Q2.0 | entry_script | yes | police_v2_module.gd |
 | pursuit_director | 1.0.0 | 1.7 | entry_script | yes | pursuit_director_module.gd |
-| qa_playability_bench | 1.0.0 | 1.0.0 | entry_script | yes | qa_playability_bench_module.gd |
+| pursuit_tactics | 1.0.0 | 1.0.0 | entry_script | yes | pursuit_tactics.gd |
+| qa_playability_bench | 1.1.0 | 1.1.0 | entry_script | yes | qa_playability_bench_module.gd |
 | rooftop_access | 1.0.0 | 1.0.0 | entry_script | yes | rooftop_access_module.gd |
 | sandbox_scalability | 1.0.0 | - | entry_script | yes | sandbox_scalability_module.gd |
 | shader_warmup | 1.0.0 | 1.0.0 | entry_script | yes | shader_warmup_module.gd |
 | skyline | 1.0.0 | 1.0.0 | entry_script | yes | skyline_module.gd |
 | street_missions | 1.1.0 | 1.1.0 | entry_script | yes | street_missions_module.gd |
 | street_props | 1.0.0 | - | entry_script | yes | street_props_module.gd |
+| stunt_loops | 1.0.0 | 1.0.0 | entry_script | yes | stunt_loops.gd |
 | test_run_kit | 1.0.0 | - | entry_script | yes | test_run_kit_module.gd |
 | ultra_gfx | 1.1 | 1.1 | entry_script | yes | ultra_gfx_module.gd |
 | vehicle_entry_assist | 1.1.0 | 1.1.0 | entry_script | yes | vehicle_entry_assist_module.gd |
@@ -69,13 +73,16 @@
 ## Keys used in more than one place (check for collisions)
 
 - 1: modules/arsenal/arsenal_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd
+- APOSTROPHE: modules/stunt_loops/stunt_loops.gd, stunt_loops/module.json:stunt_loops_menu
 - B: building_interiors/module.json:building_interact, modules/building_interiors/building_interiors_module.gd
 - COMMA: bay_radio/module.json:radio_prev_station, modules/bay_radio/bay_radio_module.gd
 - E: modules/vehicle_entry_assist/vehicle_entry_assist_module.gd, scripts/player/player_controller.gd
 - EQUAL: bay_outer_expansion/module.json:outer_ops_menu, modules/bay_outer_expansion/bay_outer_expansion_module.gd
+- ESCAPE: modules/garage_tuning/garage_tuning.gd, modules/stunt_loops/stunt_loops.gd, systems/camera/camera_rig.gd
 - F: modules/qa_playability_bench/qa_playability_bench_module.gd, modules/vehicle_entry_assist/vehicle_entry_assist_module.gd, scripts/player/player_controller.gd
 - F1: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F10: modules/photoreal/photoreal_module.gd, photoreal/module.json:photoreal_cycle_look, photoreal/module.json:photoreal_toggle
+- F11: modules/drift_vectoring/drift_vectoring.gd, visual_fidelity/module.json:vfx_compare
 - F12: day_night_cycle/module.json:day_night_toggle, modules/day_night_cycle/day_night_cycle_module.gd
 - F3: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
 - F4: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/test_run_kit/test_run_kit_module.gd
@@ -91,7 +98,8 @@
 - PERIOD: bay_radio/module.json:radio_next_station, modules/bay_radio/bay_radio_module.gd
 - Q: first_person/module.json:fps_toggle, modules/first_person/first_person_module.gd
 - R: modules/gamepad_bridge/gamepad_bridge_module.gd, modules/visual_fidelity/demo/vfx_showcase.gd, scripts/vehicles/vehicle_controller.gd
-- SPACE: modules/cutscene_bridge/cutscene_overlay.gd, scripts/vehicles/vehicle_controller.gd
+- SEMICOLON: garage_tuning/module.json:garage_tuning_menu, modules/garage_tuning/garage_tuning.gd
+- SPACE: modules/cutscene_bridge/cutscene_overlay.gd, modules/drift_vectoring/drift_vectoring.gd, scripts/vehicles/vehicle_controller.gd
 - TAB: modules/gamepad_bridge/gamepad_bridge_module.gd, scripts/ui/empire_menu.gd
 - U: modules/street_missions/street_missions_module.gd, street_missions/module.json:zombie_buy
 - Z: modules/street_missions/street_missions_module.gd, street_missions/module.json:zombie_quick_start
