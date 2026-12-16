@@ -21,6 +21,8 @@ cd ~/gta-district-sim
 | **Mission Board / COD-Style FPS Zombies** (`U` Mystery Box & Pack-a-Punch) | `M` / `Z` |
 | **10× Megamap Outer-District Ops** (5 Missions, 2 Water Races, 2 AI Rival Races, Saucer, Helipad) | `=` |
 | **Waterfront Sports** (Crown 23 Hoops & Green & Gold Gridiron) | `J` / `N` |
+| **Garage Dyno Tuning** (Engine Torque, Drift/Grip, Nitro, Armor/Respray) | `;` |
+| **District Stunt & Time-Trial Checkpoint Loops** (3 PolyTrack Courses) | `'` |
 | **Car Radio** (4 FM Stations) | `.` / `,` |
 | **Coastal Weather** (Clear / Rain / Tropical Storm) | `-` |
 | **24h Dynamic Day/Night Cycle** | `F12` |
