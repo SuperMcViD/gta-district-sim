@@ -1,0 +1,12 @@
+{
+  "id": "stunt_loops",
+  "name": "District Stunt & Time-Trial Checkpoint Loops",
+  "version": "1.0.0",
+  "description": "Optional PolyTrack-inspired district stunt and time-trial checkpoint loops reusing zone_id step progression across existing roads and ramps (all x >= -47).",
+  "entry_script": "res://modules/stunt_loops/stunt_loops.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {
+    "stunt_loops_menu": "Apostrophe"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "tuning_pads": [
+    {"id": "downtown_dyno", "name": "Iron Bay Dyno & Tuning — Downtown", "pos": [114.0, 0.05, -24.0], "radius_m": 6.5},
+    {"id": "harbor_dyno", "name": "Iron Bay Dyno & Tuning — Harbor", "pos": [24.0, 0.05, 44.0], "radius_m": 6.5}
+  ],
+  "capability_presets": {
+    "default_car": {
+      "can_drift": true,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": false
+    },
+    "sedan_sport_01": {
+      "can_drift": true,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": false
+    },
+    "pickup_utility_01": {
+      "can_drift": true,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": false
+    },
+    "aerovolt": {
+      "can_drift": true,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": true
+    },
+    "watercraft_boat": {
+      "can_drift": false,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": false
+    },
+    "submersible_proto": {
+      "can_drift": false,
+      "can_boost": true,
+      "can_dive": true,
+      "can_fly": false
+    },
+    "aircraft_jet": {
+      "can_drift": false,
+      "can_boost": true,
+      "can_dive": false,
+      "can_fly": true
+    }
+  },
+  "categories": [
+    {
+      "id": "engine_torque",
+      "title": "Engine Torque",
+      "tiers": [
+        {"tier": 0, "name": "Stock ECU", "cost": 0, "torque_mult": 1.0, "top_speed_bonus_mps": 0.0},
+        {"tier": 1, "name": "Stage 1 Intake & Tune", "cost": 450, "torque_mult": 1.18, "top_speed_bonus_mps": 5.0},
+        {"tier": 2, "name": "Stage 2 Twin-Scroll Turbo", "cost": 950, "torque_mult": 1.36, "top_speed_bonus_mps": 10.5},
+        {"tier": 3, "name": "Stage 3 Forged Apex Block", "cost": 1650, "torque_mult": 1.56, "top_speed_bonus_mps": 16.0}
+      ]
+    },
+    {
+      "id": "drift_grip_balance",
+      "title": "Drift / Grip Balance",
+      "tiers": [
+        {"tier": 0, "name": "Factory Street Compound", "cost": 0, "drift_balance": 1.0, "grip_mult": 1.0},
+        {"tier": 1, "name": "Drift Spec Angle Kit", "cost": 400, "drift_balance": 1.28, "grip_mult": 0.94},
+        {"tier": 2, "name": "Track Semi-Slick Grip", "cost": 800, "drift_balance": 0.84, "grip_mult": 1.18},
+        {"tier": 3, "name": "Vector Differential Pro", "cost": 1350, "drift_balance": 1.22, "grip_mult": 1.14}
+      ]
+    },
+    {
+      "id": "nitro_boost",
+      "title": "Nitro Boost",
+      "tiers": [
+        {"tier": 0, "name": "Standard Purge (1.0x)", "cost": 0, "nitro_force_n": 6500.0, "recharge_rate": 14.0},
+        {"tier": 1, "name": "50-Shot Wet N2O", "cost": 500, "nitro_force_n": 9500.0, "recharge_rate": 18.0},
+        {"tier": 2, "name": "100-Shot Twin Bottle", "cost": 1100, "nitro_force_n": 13200.0, "recharge_rate": 24.0},
+        {"tier": 3, "name": "Direct-Port Titanium N2O", "cost": 1800, "nitro_force_n": 17500.0, "recharge_rate": 32.0}
+      ]
+    },
+    {
+      "id": "armor_respray",
+      "title": "Armor & Clearcoat Respray",
+      "tiers": [
+        {"tier": 0, "name": "Factory Panels (Repair)", "cost": 100, "armor_mult": 1.0, "paint_hex": ""},
+        {"tier": 1, "name": "Reinforced Struts + Titanium Silver", "cost": 550, "armor_mult": 1.38, "paint_hex": "#8a929e"},
+        {"tier": 2, "name": "Kevlar Subframe + Midnight Sapphire", "cost": 1150, "armor_mult": 1.85, "paint_hex": "#122a54"},
+        {"tier": 3, "name": "Ballistic Rollcage + Crimson Clearcoat", "cost": 1900, "armor_mult": 2.45, "paint_hex": "#a8101e"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "default": {
+    "drift_slip_grip_rear": 0.95,
+    "normal_grip_rear": 2.85,
+    "momentum_keep_force_n": 6400.0,
+    "target_slip_deg": 24.0,
+    "lateral_blend_rate": 5.8,
+    "yaw_assist_torque": 2600.0,
+    "max_drift_yaw_rad_s": 2.25,
+    "smoke_min_speed_mps": 8.0,
+    "cam_base_arm": 6.2,
+    "cam_high_speed_arm": 7.15,
+    "cam_base_stiffness": 9.0,
+    "cam_drift_stiffness": 6.6,
+    "cam_base_lookahead": 0.22,
+    "cam_speed_lookahead": 0.11,
+    "cam_fov_kick": 15.5
+  },
+  "vehicles": {
+    "sedan_sport_01": {
+      "drift_slip_grip_rear": 0.88,
+      "normal_grip_rear": 3.0,
+      "momentum_keep_force_n": 7400.0,
+      "target_slip_deg": 27.5,
+      "lateral_blend_rate": 6.4,
+      "yaw_assist_torque": 3100.0,
+      "max_drift_yaw_rad_s": 2.45,
+      "smoke_min_speed_mps": 8.0,
+      "cam_base_arm": 6.2,
+      "cam_high_speed_arm": 7.25,
+      "cam_fov_kick": 16.5
+    },
+    "pickup_utility_01": {
+      "drift_slip_grip_rear": 1.05,
+      "normal_grip_rear": 2.6,
+      "momentum_keep_force_n": 8200.0,
+      "target_slip_deg": 21.0,
+      "lateral_blend_rate": 4.9,
+      "yaw_assist_torque": 3600.0,
+      "max_drift_yaw_rad_s": 1.95,
+      "smoke_min_speed_mps": 8.0,
+      "cam_base_arm": 6.6,
+      "cam_high_speed_arm": 7.55,
+      "cam_fov_kick": 13.5
+    }
+  }
+}

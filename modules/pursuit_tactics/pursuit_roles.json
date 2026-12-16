@@ -1,0 +1,49 @@
+{
+  "max_tactical_units": 3,
+  "debris_pool_size": 12,
+  "debris_despawn_sec": 8.0,
+  "panel_impulse_threshold_ns": 8200.0,
+  "panel_hit_cooldown_sec": 0.65,
+  "road_grid": {
+    "ns_xs": [-38.0, 36.0, 110.0, 176.0, 250.0],
+    "ew_zs": [-105.0, -16.0, 58.0, 145.0]
+  },
+  "roles": [
+    {
+      "slot": 0,
+      "id": "interceptor",
+      "display_name": "Interceptor",
+      "lead_time_sec": 2.1,
+      "intersection_snap_radius_m": 46.0,
+      "steer_blend": 0.58,
+      "speed_boost_mult": 1.12
+    },
+    {
+      "slot": 1,
+      "id": "flanker",
+      "display_name": "Flanker",
+      "lateral_offset_m": 7.2,
+      "turn_cut_gain": 2.4,
+      "lead_time_sec": 1.15,
+      "steer_blend": 0.55,
+      "speed_boost_mult": 1.08
+    },
+    {
+      "slot": 2,
+      "id": "rammer",
+      "display_name": "Rammer / Brake-Checker",
+      "rear_pressure_offset_m": -2.4,
+      "brake_check_ahead_m": 10.5,
+      "brake_check_force": 88.0,
+      "steer_blend": 0.62,
+      "speed_boost_mult": 1.16
+    }
+  ],
+  "panels": {
+    "bumper_front": {"offset": [0.0, 0.44, 2.18], "size": [1.68, 0.28, 0.24], "submeshes": []},
+    "hood": {"offset": [0.0, 0.84, 1.35], "size": [1.46, 0.09, 1.18], "submeshes": ["bodyhood"]},
+    "door_l": {"offset": [0.96, 0.64, 0.08], "size": [0.11, 0.58, 1.24], "submeshes": ["bodydoorlcolor1", "bodydoorlcolor2"]},
+    "door_r": {"offset": [-0.96, 0.64, 0.08], "size": [0.11, 0.58, 1.24], "submeshes": ["bodydoorrcolor1", "bodydoorrcolor2"]},
+    "bumper_rear": {"offset": [0.0, 0.46, -2.14], "size": [1.68, 0.30, 0.24], "submeshes": ["bodyrearpanelscolor1"]}
+  }
+}

@@ -64,6 +64,8 @@ def modules():
                 info = json.loads(mj.read_text())
             except json.JSONDecodeError as e:
                 info = {"_error": str(e)}
+        if not scripts and (d / f"{d.name}.gd").exists():
+            scripts = [f"{d.name}.gd"]
         code_ver = ""
         for s in scripts:
             m = re.search(r'const\s+VERSION\s*(?::\s*String)?\s*=\s*"([^"]+)"', (d / s).read_text(errors="replace"))

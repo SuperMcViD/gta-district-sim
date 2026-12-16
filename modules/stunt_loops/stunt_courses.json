@@ -1,0 +1,73 @@
+{
+  "zones": {
+    "z_coast_north": {"pos": [-34.5, 0.4, -16.0], "radius_m": 8.5, "label": "Coast & North Ave"},
+    "z_north_central": {"pos": [36.0, 0.4, -105.0], "radius_m": 9.0, "label": "North Loop Straight"},
+    "z_mid_north": {"pos": [110.0, 0.4, -16.0], "radius_m": 8.5, "label": "Midtown Corner"},
+    "z_mid_cross": {"pos": [110.0, 0.4, 58.0], "radius_m": 8.5, "label": "Midtown Cross"},
+    "z_south_central": {"pos": [36.0, 0.4, 145.0], "radius_m": 9.0, "label": "South Loop Chicane"},
+    "z_coast_cross": {"pos": [-34.5, 0.4, 58.0], "radius_m": 8.5, "label": "Coast & Cross Finish"},
+    "z_pier_ramp_entry": {"pos": [-32.0, 0.4, 98.0], "radius_m": 8.0, "label": "Neon Pier Ramp Approach"},
+    "z_pier_ramp_land": {"pos": [-24.0, 0.4, 66.0], "radius_m": 10.5, "label": "Pier Jump Landing"},
+    "z_harbor_overpass_lip": {"pos": [14.0, 0.4, 34.0], "radius_m": 8.5, "label": "Harbor Overpass Ramp"},
+    "z_ave_north_gate": {"pos": [32.5, 0.4, -16.0], "radius_m": 9.0, "label": "Central Ave Sprint"},
+    "z_dock_container_lip": {"pos": [26.0, 0.4, -66.0], "radius_m": 9.0, "label": "Dockside Container Leap"},
+    "z_dock_finish": {"pos": [36.0, 0.4, -95.0], "radius_m": 10.0, "label": "Harbor Stunt Finish"},
+    "z_skyline_start": {"pos": [39.5, 0.4, 58.0], "radius_m": 8.5, "label": "Central Cross Grid"},
+    "z_east_strip_south": {"pos": [176.0, 0.4, 58.0], "radius_m": 9.5, "label": "East Downtown Strip"},
+    "z_skyline_blvd_south": {"pos": [250.0, 0.4, 70.0], "radius_m": 10.0, "label": "Skyline Blvd South"},
+    "z_skyline_blvd_north": {"pos": [250.0, 0.4, -45.0], "radius_m": 10.0, "label": "Skyline Blvd North"},
+    "z_east_strip_north": {"pos": [176.0, 0.4, -45.0], "radius_m": 9.5, "label": "East Strip Return"},
+    "z_downtown_finish": {"pos": [110.0, 0.4, -16.0], "radius_m": 10.0, "label": "Downtown Plaza Finish"}
+  },
+  "courses": [
+    {
+      "course_id": "downtown_apex_loop",
+      "title": "Downtown Apex Circuit",
+      "start_zone_id": "z_coast_north",
+      "time_limit_sec": 95.0,
+      "gold_sec": 48.0,
+      "reward_cash": 1200,
+      "gold_bonus_cash": 600,
+      "steps": [
+        {"step_id": "c1", "zone_id": "z_north_central", "next_step_id": "c2"},
+        {"step_id": "c2", "zone_id": "z_mid_north", "next_step_id": "c3"},
+        {"step_id": "c3", "zone_id": "z_mid_cross", "next_step_id": "c4"},
+        {"step_id": "c4", "zone_id": "z_south_central", "next_step_id": "c5"},
+        {"step_id": "c5", "zone_id": "z_coast_cross", "next_step_id": "c6"},
+        {"step_id": "c6", "zone_id": "z_coast_north", "next_step_id": null}
+      ]
+    },
+    {
+      "course_id": "harbor_ramp_stunt_run",
+      "title": "Harbor Ramp & Pier Stunt Run",
+      "start_zone_id": "z_pier_ramp_entry",
+      "time_limit_sec": 85.0,
+      "gold_sec": 42.0,
+      "reward_cash": 1400,
+      "gold_bonus_cash": 750,
+      "steps": [
+        {"step_id": "s1", "zone_id": "z_pier_ramp_land", "next_step_id": "s2"},
+        {"step_id": "s2", "zone_id": "z_harbor_overpass_lip", "next_step_id": "s3"},
+        {"step_id": "s3", "zone_id": "z_ave_north_gate", "next_step_id": "s4"},
+        {"step_id": "s4", "zone_id": "z_dock_container_lip", "next_step_id": "s5"},
+        {"step_id": "s5", "zone_id": "z_dock_finish", "next_step_id": null}
+      ]
+    },
+    {
+      "course_id": "skyline_sprint_trial",
+      "title": "Skyline Boulevard Sprint",
+      "start_zone_id": "z_skyline_start",
+      "time_limit_sec": 100.0,
+      "gold_sec": 52.0,
+      "reward_cash": 1500,
+      "gold_bonus_cash": 800,
+      "steps": [
+        {"step_id": "k1", "zone_id": "z_east_strip_south", "next_step_id": "k2"},
+        {"step_id": "k2", "zone_id": "z_skyline_blvd_south", "next_step_id": "k3"},
+        {"step_id": "k3", "zone_id": "z_skyline_blvd_north", "next_step_id": "k4"},
+        {"step_id": "k4", "zone_id": "z_east_strip_north", "next_step_id": "k5"},
+        {"step_id": "k5", "zone_id": "z_downtown_finish", "next_step_id": null}
+      ]
+    }
+  ]
+}

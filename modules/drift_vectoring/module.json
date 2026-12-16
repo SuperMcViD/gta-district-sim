@@ -1,0 +1,10 @@
+{
+  "id": "drift_vectoring",
+  "name": "Vehicle Drift Vectoring & Speed Camera Feel",
+  "version": "1.0.0",
+  "description": "Velocity-vector lateral slip blending during handbrake powerslides, RL/RR wheel-spin smoke above 8.0 m/s, speed-based chase camera lag/FOV feel, and clean EventBus enter/exit state handoff.",
+  "entry_script": "res://modules/drift_vectoring/drift_vectoring.gd",
+  "enabled_by_default": true,
+  "dependencies": [],
+  "input_actions": {}
+}

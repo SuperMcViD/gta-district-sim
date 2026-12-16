@@ -1,0 +1,12 @@
+{
+  "id": "garage_tuning",
+  "name": "Data-Driven Garage Tuning & Capability Flags",
+  "version": "1.0.0",
+  "description": "JSON-backed vehicle performance tuning tiers (Engine Torque, Drift/Grip Balance, Nitro Boost, Armor/Respray) persisted via SaveManager and unified capability flags (can_drift, can_boost, can_dive, can_fly).",
+  "entry_script": "res://modules/garage_tuning/garage_tuning.gd",
+  "enabled_by_default": true,
+  "dependencies": ["bay_customs"],
+  "input_actions": {
+    "garage_tuning_menu": "Semicolon"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "pursuit_tactics",
+  "name": "Multi-Role Pursuit AI & Breakable Panels",
+  "version": "1.0.0",
+  "description": "Assigns deterministic Interceptor, Flanker, and Rammer/Brake-Checker steering roles to active police units and manages a fixed-pool 8s auto-despawn detachable exterior panel system.",
+  "entry_script": "res://modules/pursuit_tactics/pursuit_tactics.gd",
+  "enabled_by_default": true,
+  "dependencies": ["pursuit_director", "police_v2"],
+  "input_actions": {}
+}

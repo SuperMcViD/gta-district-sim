@@ -113,6 +113,7 @@ func _run_suite() -> void:
 	await _test_interiors_collision()
 	await _test_megamap_bridges_ground()
 	await _test_cutscene_and_act1_chain()
+	await _test_modular_upgrades_and_visuals()
 	await _test_systems_and_null_materials()
 
 	_finish()
@@ -468,6 +469,51 @@ func _test_megamap_bridges_ground() -> void:
 				fails.append("%s:y=%.2f(exp %.1f..%.1f)" % [nm, hy, ymin, ymax])
 	_record("megamap_16_bridges_ground", fails.is_empty(),
 		"checked=%d/16 fails=%s" % [spots.size(), "none" if fails.is_empty() else ", ".join(fails)])
+
+
+func _test_modular_upgrades_and_visuals() -> void:
+	var dv: Node = _mod("drift_vectoring")
+	var pt: Node = _mod("pursuit_tactics")
+	var gt: Node = _mod("garage_tuning")
+	var sl: Node = _mod("stunt_loops")
+	var pv2: Node = _mod("police_v2")
+
+	var mods_loaded: bool = is_instance_valid(dv) and is_instance_valid(pt) and is_instance_valid(gt) and is_instance_valid(sl)
+	var caps_ok: bool = false
+	var sedan: Node = _root.find_child("SedanSport01", true, false)
+	if is_instance_valid(gt) and gt.has_method("get_vehicle_capabilities") and is_instance_valid(sedan):
+		var caps: Dictionary = gt.call("get_vehicle_capabilities", sedan) as Dictionary
+		caps_ok = bool(caps.get("can_drift", false)) and bool(caps.get("can_boost", false)) and caps.has("can_dive") and caps.has("can_fly")
+
+	var stunt_ok: bool = false
+	if is_instance_valid(sl) and sl.has_method("start_course") and sl.has_method("abort_course"):
+		var started: bool = bool(sl.call("start_course", "downtown_apex_loop", false))
+		await _wait_frames(3)
+		sl.call("abort_course", "QA check")
+		var zones: Variant = sl.get("_zones")
+		var x_ok: bool = true
+		if zones is Dictionary:
+			for zid in (zones as Dictionary).keys():
+				var zv: Vector3 = ((zones as Dictionary)[zid] as Dictionary).get("vec3", Vector3.ZERO) as Vector3
+				if zv.x < -47.0:
+					x_ok = false
+		stunt_ok = started and x_ok
+
+	var cop_wheels_clean: bool = true
+	if is_instance_valid(pv2) and pv2.has_method("get_pool"):
+		var pool: Array = pv2.call("get_pool") as Array
+		for cop in pool:
+			if is_instance_valid(cop):
+				var vis_q3: Node = (cop as Node).get_node_or_null("PV2VisualQ3")
+				if vis_q3 != null:
+					for nd in vis_q3.find_children("*", "Node3D", true, false):
+						var nm: String = str(nd.name).to_lower()
+						if (nm.begins_with("wheelfront") or nm.begins_with("wheelrear")) and (nd as Node3D).visible:
+							cop_wheels_clean = false
+
+	var all_ok: bool = mods_loaded and caps_ok and stunt_ok and cop_wheels_clean
+	_record("modular_upgrades_and_visuals", all_ok,
+		"4mods=%s caps=%s stunt_x_ge_neg47=%s cop_wheels_clean=%s" % [str(mods_loaded), str(caps_ok), str(stunt_ok), str(cop_wheels_clean)])
 
 
 # ======================================================================
