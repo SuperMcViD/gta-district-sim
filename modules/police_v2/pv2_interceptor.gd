@@ -20,10 +20,10 @@ const ROLL_INFLUENCE: float = 0.02
 
 const CHASSIS_SIZE: Vector3 = Vector3(1.90, 0.78, 4.40)
 const CHASSIS_Y_OFFSET: float = 0.56
-const WHEEL_X: float = 0.90
+const WHEEL_X: float = 0.88
 const WHEEL_Y: float = 0.16
-const WHEEL_Z_FRONT: float = 1.42
-const WHEEL_Z_REAR: float = -1.42
+const WHEEL_Z_FRONT: float = 1.40
+const WHEEL_Z_REAR: float = -1.26
 const ASSET_CRUISER_GLB: String = "res://assets/models/vehicles/CarConcept.glb"
 
 var unit_id: int = 0
@@ -113,25 +113,58 @@ func _build_collider() -> void:
 
 func _build_wheels() -> void:
 	var wheel_mat := StandardMaterial3D.new()
-	wheel_mat.albedo_color = Color(0.08, 0.08, 0.09)
-	wheel_mat.roughness = 0.85
+	wheel_mat.albedo_color = Color(0.05, 0.05, 0.055)
+	wheel_mat.roughness = 0.92
+	wheel_mat.metallic = 0.0
+
+	var sidewall_mat := StandardMaterial3D.new()
+	sidewall_mat.albedo_color = Color(0.075, 0.075, 0.082)
+	sidewall_mat.roughness = 0.82
 
 	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.72, 0.75, 0.78)
-	rim_mat.metallic = 0.75
-	rim_mat.roughness = 0.30
+	rim_mat.albedo_color = Color(0.14, 0.15, 0.17)
+	rim_mat.metallic = 0.85
+	rim_mat.roughness = 0.24
+
+	var rotor_mat := StandardMaterial3D.new()
+	rotor_mat.albedo_color = Color(0.58, 0.60, 0.64)
+	rotor_mat.metallic = 0.90
+	rotor_mat.roughness = 0.22
+
+	var cap_mat := StandardMaterial3D.new()
+	cap_mat.albedo_color = Color(0.84, 0.86, 0.90)
+	cap_mat.metallic = 0.96
+	cap_mat.roughness = 0.14
 
 	var tire_mesh := CylinderMesh.new()
 	tire_mesh.top_radius = WHEEL_RADIUS_M
 	tire_mesh.bottom_radius = WHEEL_RADIUS_M
-	tire_mesh.height = 0.24
-	tire_mesh.radial_segments = 16
+	tire_mesh.height = 0.245
+	tire_mesh.radial_segments = 20
+
+	var wall_mesh := CylinderMesh.new()
+	wall_mesh.top_radius = WHEEL_RADIUS_M * 0.86
+	wall_mesh.bottom_radius = WHEEL_RADIUS_M * 0.86
+	wall_mesh.height = 0.256
+	wall_mesh.radial_segments = 20
 
 	var rim_mesh := CylinderMesh.new()
-	rim_mesh.top_radius = WHEEL_RADIUS_M * 0.58
-	rim_mesh.bottom_radius = WHEEL_RADIUS_M * 0.58
-	rim_mesh.height = 0.255
-	rim_mesh.radial_segments = 12
+	rim_mesh.top_radius = WHEEL_RADIUS_M * 0.62
+	rim_mesh.bottom_radius = WHEEL_RADIUS_M * 0.62
+	rim_mesh.height = 0.264
+	rim_mesh.radial_segments = 16
+
+	var rotor_mesh := CylinderMesh.new()
+	rotor_mesh.top_radius = WHEEL_RADIUS_M * 0.45
+	rotor_mesh.bottom_radius = WHEEL_RADIUS_M * 0.45
+	rotor_mesh.height = 0.08
+	rotor_mesh.radial_segments = 14
+
+	var cap_mesh := CylinderMesh.new()
+	cap_mesh.top_radius = WHEEL_RADIUS_M * 0.22
+	cap_mesh.bottom_radius = WHEEL_RADIUS_M * 0.24
+	cap_mesh.height = 0.276
+	cap_mesh.radial_segments = 12
 
 	# Q1 Round 3: AWD (4 traction wheels) to eliminate RWD fishtail and yaw wobble.
 	var specs: Array = [
@@ -157,19 +190,20 @@ func _build_wheels() -> void:
 		w.wheel_friction_slip = float(s[4])
 		w.wheel_roll_influence = ROLL_INFLUENCE
 
-		var tire := MeshInstance3D.new()
-		tire.name = "TireMesh"
-		tire.mesh = tire_mesh
-		tire.material_override = wheel_mat
-		tire.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-		w.add_child(tire)
-
-		var rim := MeshInstance3D.new()
-		rim.name = "RimMesh"
-		rim.mesh = rim_mesh
-		rim.material_override = rim_mat
-		rim.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-		w.add_child(rim)
+		for part_cfg in [
+			["TireMesh", tire_mesh, wheel_mat],
+			["SidewallMesh", wall_mesh, sidewall_mat],
+			["RimMesh", rim_mesh, rim_mat],
+			["RotorMesh", rotor_mesh, rotor_mat],
+			["CenterCapMesh", cap_mesh, cap_mat],
+		]:
+			var pm := MeshInstance3D.new()
+			pm.name = str(part_cfg[0])
+			pm.mesh = part_cfg[1] as Mesh
+			pm.material_override = part_cfg[2] as Material
+			pm.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+			pm.visibility_range_end = 220.0
+			w.add_child(pm)
 
 		add_child(w)
 		wheels.append(w)
@@ -183,22 +217,34 @@ func _build_q3_cruiser_visual() -> void:
 	add_child(visual)
 
 	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.04, 0.05, 0.08)
-	body_mat.roughness = 0.24
-	body_mat.metallic = 0.72
+	body_mat.albedo_color = Color(0.03, 0.035, 0.05)
+	body_mat.roughness = 0.18
+	body_mat.metallic = 0.68
 	body_mat.clearcoat_enabled = true
 	body_mat.clearcoat = 1.0
-	body_mat.clearcoat_roughness = 0.04
+	body_mat.clearcoat_roughness = 0.03
+
+	var door_white_mat := StandardMaterial3D.new()
+	door_white_mat.albedo_color = Color(0.93, 0.94, 0.96)
+	door_white_mat.roughness = 0.20
+	door_white_mat.metallic = 0.22
+	door_white_mat.clearcoat_enabled = true
+	door_white_mat.clearcoat = 1.0
+	door_white_mat.clearcoat_roughness = 0.04
 
 	var trim_mat := StandardMaterial3D.new()
-	trim_mat.albedo_color = Color(0.10, 0.11, 0.13)
-	trim_mat.roughness = 0.55
-	trim_mat.metallic = 0.45
+	trim_mat.albedo_color = Color(0.09, 0.10, 0.12)
+	trim_mat.roughness = 0.50
+	trim_mat.metallic = 0.55
 
 	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.03, 0.05, 0.08, 0.92)
-	glass_mat.roughness = 0.06
-	glass_mat.metallic = 0.30
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.02, 0.03, 0.05, 0.84)
+	glass_mat.roughness = 0.05
+	glass_mat.metallic = 0.25
+
+	var headlight_mat := _make_bar_mat(Color(1.0, 0.96, 0.86), 3.2)
+	var taillight_mat := _make_bar_mat(Color(1.0, 0.08, 0.06), 2.6)
 
 	var roof_y: float = 1.24
 	var mounted_glb: bool = false
@@ -218,19 +264,42 @@ func _build_q3_cruiser_visual() -> void:
 					model.position = Vector3(-vaabb.get_center().x, -0.20 - vaabb.position.y, -vaabb.get_center().z)
 					vaabb = model.transform * aabb
 					roof_y = maxf(1.18, vaabb.end.y - 0.02)
-				# Hide interior/engine submeshes for draw-call efficiency and apply black interceptor livery
+				# Hide entire WheelFront/Rear (including unnamed tire child meshes posed at 30 deg!) + Axles
+				for nd in model.find_children("*", "Node3D", true, false):
+					var nd_nm: String = str(nd.name).to_lower()
+					if nd_nm.begins_with("wheel") or nd_nm.begins_with("axle"):
+						(nd as Node3D).visible = false
+				# Hide interior/engine submeshes for draw-call efficiency and apply B&W Pursuit Interceptor livery
 				for mi in model.find_children("*", "MeshInstance3D", true, false):
 					var m: MeshInstance3D = mi as MeshInstance3D
 					var nm: String = m.name.to_lower()
+					var in_wheel_branch: bool = false
+					var pcur: Node = m.get_parent()
+					while pcur != null and pcur != model:
+						var pnm: String = str(pcur.name).to_lower()
+						if pnm.begins_with("wheel") or pnm.begins_with("axle"):
+							in_wheel_branch = true
+							break
+						pcur = pcur.get_parent()
+					if in_wheel_branch or nm.contains("wheel") or nm.contains("tire") or nm.contains("rim") or nm.contains("axle") or nm.contains("khronos") or nm.contains("logo"):
+						m.visible = false  # VehicleWheel3D draws properly aligned spinning wheels
+						continue
 					if nm.begins_with("interior") or nm.begins_with("engine"):
 						m.visible = false
 						continue
 					if nm.contains("glass") or nm.contains("window") or nm.contains("windshield"):
 						m.material_override = glass_mat
-					elif nm.contains("wheel") or nm.contains("tire") or nm.contains("rim"):
-						m.visible = false  # VehicleWheel3D already draws spinning wheels
-					elif nm.contains("body") or nm.contains("chassis") or nm.contains("hood") or nm.contains("door") or nm.contains("roof") or nm.contains("fender"):
+						m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					elif nm.contains("headlight"):
+						m.material_override = headlight_mat
+					elif nm.contains("taillight") or nm.contains("turnsignal"):
+						m.material_override = taillight_mat
+					elif nm.contains("door") or nm.contains("roofpanel"):
+						m.material_override = door_white_mat
+					elif nm.contains("body") or nm.contains("chassis") or nm.contains("hood") or nm.contains("roof") or nm.contains("fender") or nm.contains("panel") or nm.contains("pillar"):
 						m.material_override = body_mat
+					else:
+						m.material_override = trim_mat
 					m.visibility_range_end = 220.0
 					m.visibility_range_end_margin = 15.0
 				mounted_glb = true

@@ -286,13 +286,14 @@ func _record_mesh_instance(mi: MeshInstance3D, shader_entries: Array[Dictionary]
 			var sm: Material = mi.get_surface_override_material(si)
 			surf_mats.append(sm)
 			var eff: Material = sm if sm != null else mesh.surface_get_material(si)
-			if eff != null:
-				mat_ids.append(str(eff.get_instance_id()))
-				if eff is ShaderMaterial:
-					has_shader = true
-					var sh2: Shader = (eff as ShaderMaterial).shader
-					if sh2 != null:
-						seen_shaders[sh2.get_instance_id()] = true
+			if eff == null:
+				return
+			mat_ids.append(str(eff.get_instance_id()))
+			if eff is ShaderMaterial:
+				has_shader = true
+				var sh2: Shader = (eff as ShaderMaterial).shader
+				if sh2 != null:
+					seen_shaders[sh2.get_instance_id()] = true
 	var fmt: int = 0
 	if mesh is ArrayMesh:
 		fmt = int((mesh as ArrayMesh).surface_get_format(0))
@@ -322,15 +323,18 @@ func _record_multimesh_instance(mmi: MultiMeshInstance3D, shader_entries: Array[
 		return
 	var ovr: Material = mmi.material_override
 	var eff: Material = ovr if ovr != null else mesh.surface_get_material(0)
+	if eff == null:
+		return
+	for si in range(mesh.get_surface_count()):
+		if ovr == null and mesh.surface_get_material(si) == null:
+			return
 	var has_shader: bool = false
-	var mat_id: String = "none"
-	if eff != null:
-		mat_id = str(eff.get_instance_id())
-		if eff is ShaderMaterial:
-			has_shader = true
-			var sh: Shader = (eff as ShaderMaterial).shader
-			if sh != null:
-				seen_shaders[sh.get_instance_id()] = true
+	var mat_id: String = str(eff.get_instance_id())
+	if eff is ShaderMaterial:
+		has_shader = true
+		var sh: Shader = (eff as ShaderMaterial).shader
+		if sh != null:
+			seen_shaders[sh.get_instance_id()] = true
 	var key: String = "MM|%d|%d|%d|%s" % [int(mm.use_colors), int(mm.use_custom_data), int(mmi.cast_shadow), mat_id]
 	if seen_keys.has(key):
 		return

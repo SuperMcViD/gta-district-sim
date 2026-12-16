@@ -6,7 +6,7 @@
 extends "res://scripts/core/activity_module.gd"
 
 const RigBuilder = preload("res://modules/bay_citizens/citizen_rig_builder.gd")
-const VERSION: String = "1.0.0"
+const VERSION: String = "1.1.0"
 
 # Extra scenic pedestrian patrol routes (downtown sidewalks, beach boardwalk, sports park, dealership)
 const EXTRA_ROUTES: Array = [

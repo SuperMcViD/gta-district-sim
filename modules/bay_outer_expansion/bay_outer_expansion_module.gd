@@ -319,11 +319,20 @@ func _build_highway_patrol_pool() -> void:
 	_patrol_holder.name = "InterstateHighwayPatrol"
 	_root.add_child(_patrol_holder)
 
-	var body_dark := _mat(Color(0.07, 0.09, 0.13), 0.25, 0.45)
-	var body_white := _mat(Color(0.94, 0.95, 0.98), 0.28, 0.25)
-	var glass_m := _mat(Color(0.06, 0.10, 0.16), 0.10, 0.78)
+	var body_dark := _mat(Color(0.03, 0.035, 0.05), 0.18, 0.68)
+	body_dark.clearcoat_enabled = true
+	body_dark.clearcoat = 1.0
+	body_dark.clearcoat_roughness = 0.03
+	var body_white := _mat(Color(0.93, 0.94, 0.96), 0.20, 0.22)
+	body_white.clearcoat_enabled = true
+	body_white.clearcoat = 1.0
+	body_white.clearcoat_roughness = 0.04
+	var glass_m := _mat(Color(0.03, 0.05, 0.08), 0.06, 0.40)
 	var head_m := _emissive(Color(1.0, 0.98, 0.88), 3.4)
 	var tail_m := _emissive(Color(1.0, 0.14, 0.12), 2.8)
+	var tire_m := _mat(Color(0.05, 0.05, 0.055), 0.92, 0.0)
+	var rim_m := _mat(Color(0.20, 0.22, 0.25), 0.24, 0.86)
+	var cruiser_ps: PackedScene = load("res://assets/models/vehicles/CarConcept.glb") as PackedScene if ResourceLoader.exists("res://assets/models/vehicles/CarConcept.glb") else null
 
 	for i in range(HIGHWAY_UNIT_COUNT):
 		var unit := Node3D.new()
@@ -332,18 +341,13 @@ func _build_highway_patrol_pool() -> void:
 		unit.position = Vector3(0.0, -80.0, 0.0)
 		_patrol_holder.add_child(unit)
 
-		_add_box(unit, "Chassis", Vector3(2.05, 0.78, 4.65), Vector3(0.0, 0.62, 0.0), body_dark)
-		_add_box(unit, "DoorsWhite", Vector3(2.10, 0.60, 2.05), Vector3(0.0, 0.68, -0.05), body_white)
-		_add_box(unit, "Cabin", Vector3(1.75, 0.62, 2.15), Vector3(0.0, 1.24, -0.15), glass_m)
-		_add_box(unit, "Roof", Vector3(1.70, 0.08, 1.85), Vector3(0.0, 1.56, -0.15), body_white)
-		_add_box(unit, "PushBar", Vector3(1.75, 0.42, 0.18), Vector3(0.0, 0.56, 2.40), body_dark)
-		_add_box(unit, "Headlights", Vector3(1.72, 0.18, 0.10), Vector3(0.0, 0.66, 2.34), head_m)
-		_add_box(unit, "Taillights", Vector3(1.72, 0.18, 0.10), Vector3(0.0, 0.68, -2.34), tail_m)
+		_mount_patrol_cruiser_mesh(unit, cruiser_ps, body_dark, body_white, glass_m, head_m, tail_m, tire_m, rim_m)
+		_add_box(unit, "PushBar", Vector3(1.52, 0.36, 0.16), Vector3(0.0, 0.50, 2.28), body_dark)
 
-		var red_m := _emissive(Color(1.0, 0.14, 0.16), 5.0)
-		var blue_m := _emissive(Color(0.14, 0.45, 1.0), 5.0)
-		var lr := _add_box_ret(unit, "LightR", Vector3(0.62, 0.16, 0.28), Vector3(-0.34, 1.68, -0.10), red_m)
-		var lb := _add_box_ret(unit, "LightB", Vector3(0.62, 0.16, 0.28), Vector3(0.34, 1.68, -0.10), blue_m)
+		var red_m := _emissive(Color(1.0, 0.14, 0.16), 5.5)
+		var blue_m := _emissive(Color(0.14, 0.45, 1.0), 5.5)
+		var lr := _add_box_ret(unit, "LightR", Vector3(0.56, 0.12, 0.24), Vector3(-0.30, 1.44, -0.06), red_m)
+		var lb := _add_box_ret(unit, "LightB", Vector3(0.56, 0.12, 0.24), Vector3(0.30, 1.44, -0.06), blue_m)
 
 		var flank: float = -6.5 if i == 0 else (6.5 if i == 1 else 0.0)
 		_patrol_units.append({
@@ -368,11 +372,10 @@ func _build_highway_patrol_pool() -> void:
 	for sx in [-5.8, 5.8]:
 		var blk := Node3D.new()
 		blk.position = Vector3(float(sx), 0.0, 0.0)
-		blk.rotation.y = 0.42 if sx < 0.0 else -0.42
+		blk.rotation.y = (PI * 0.5 - 0.38) if sx < 0.0 else (-PI * 0.5 + 0.38)
 		_roadblock.add_child(blk)
-		_add_box(blk, "CruiserBody", Vector3(4.5, 1.15, 2.0), Vector3(0.0, 0.65, 0.0), body_dark)
-		_add_box(blk, "CruiserDoor", Vector3(2.0, 0.85, 2.06), Vector3(0.0, 0.72, 0.0), body_white)
-		_add_box(blk, "CruiserBar", Vector3(0.34, 0.18, 1.25), Vector3(0.0, 1.32, 0.0), _emissive(Color(0.18, 0.55, 1.0), 4.5))
+		_mount_patrol_cruiser_mesh(blk, cruiser_ps, body_dark, body_white, glass_m, head_m, tail_m, tire_m, rim_m)
+		_add_box(blk, "CruiserBar", Vector3(1.14, 0.12, 0.24), Vector3(0.0, 1.44, -0.06), _emissive(Color(0.18, 0.55, 1.0), 4.5))
 	for cx in [-3.2, -1.6, 1.6, 3.2]:
 		_add_box(_roadblock, "Cone", Vector3(0.45, 0.85, 0.45), Vector3(float(cx), 0.42, 2.4), cone_m)
 	_add_box(_roadblock, "SpikeStrip", Vector3(7.4, 0.12, 0.55), Vector3(0.0, 0.08, 0.0), spike_m)
@@ -384,6 +387,78 @@ func _build_highway_patrol_pool() -> void:
 	rb_lbl.position = Vector3(0.0, 4.2, 0.0)
 	rb_lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_roadblock.add_child(rb_lbl)
+
+
+func _mount_patrol_cruiser_mesh(parent: Node3D, cruiser_ps: PackedScene, body_dark: Material, body_white: Material, glass_m: Material, head_m: Material, tail_m: Material, tire_m: Material, rim_m: Material) -> void:
+	if cruiser_ps != null:
+		var model: Node3D = cruiser_ps.instantiate() as Node3D
+		if model != null:
+			model.scale = Vector3(0.98, 0.98, 0.98)
+			model.position = Vector3(0.0, 0.0, 0.0)
+			parent.add_child(model)
+			for nd in model.find_children("*", "Node3D", true, false):
+				var nd_nm: String = str(nd.name).to_lower()
+				if nd_nm.begins_with("wheel") or nd_nm.begins_with("axle"):
+					(nd as Node3D).visible = false
+			for mi in model.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				var nm: String = m.name.to_lower()
+				var in_wheel: bool = false
+				var pcur: Node = m.get_parent()
+				while pcur != null and pcur != model:
+					var pnm: String = str(pcur.name).to_lower()
+					if pnm.begins_with("wheel") or pnm.begins_with("axle"):
+						in_wheel = true
+						break
+					pcur = pcur.get_parent()
+				if in_wheel or nm.contains("wheel") or nm.contains("tire") or nm.contains("rim") or nm.contains("axle") or nm.begins_with("interior") or nm.begins_with("engine"):
+					m.visible = false
+					continue
+				if nm.contains("glass") or nm.contains("window") or nm.contains("windshield"):
+					m.material_override = glass_m
+					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif nm.contains("headlight"):
+					m.material_override = head_m
+				elif nm.contains("taillight") or nm.contains("turnsignal"):
+					m.material_override = tail_m
+				elif nm.contains("door") or nm.contains("roofpanel"):
+					m.material_override = body_white
+				else:
+					m.material_override = body_dark
+				m.visibility_range_end = 260.0
+	else:
+		_add_box(parent, "Chassis", Vector3(1.94, 0.72, 4.45), Vector3(0.0, 0.60, 0.0), body_dark)
+		_add_box(parent, "DoorsWhite", Vector3(1.98, 0.58, 1.95), Vector3(0.0, 0.64, -0.05), body_white)
+		_add_box(parent, "Cabin", Vector3(1.68, 0.56, 2.05), Vector3(0.0, 1.16, -0.15), glass_m)
+
+	# 4 properly aligned upright rubber + steel pursuit wheels (cylinder axis along X via Z=90 deg)
+	var tire_cyl := CylinderMesh.new()
+	tire_cyl.top_radius = 0.36
+	tire_cyl.bottom_radius = 0.36
+	tire_cyl.height = 0.24
+	tire_cyl.radial_segments = 18
+	var rim_cyl := CylinderMesh.new()
+	rim_cyl.top_radius = 0.22
+	rim_cyl.bottom_radius = 0.22
+	rim_cyl.height = 0.255
+	rim_cyl.radial_segments = 14
+	for wpos in [Vector3(-0.88, 0.36, 1.40), Vector3(0.88, 0.36, 1.40), Vector3(-0.88, 0.36, -1.26), Vector3(0.88, 0.36, -1.26)]:
+		var tm := MeshInstance3D.new()
+		tm.mesh = tire_cyl
+		tm.material_override = tire_m
+		tm.position = wpos
+		tm.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tm.visibility_range_end = 220.0
+		parent.add_child(tm)
+		var rm := MeshInstance3D.new()
+		rm.mesh = rim_cyl
+		rm.material_override = rim_m
+		rm.position = wpos
+		rm.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rm.visibility_range_end = 220.0
+		parent.add_child(rm)
 
 
 # ======================================================================

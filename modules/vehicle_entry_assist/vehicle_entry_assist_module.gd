@@ -52,6 +52,7 @@ func register_world_nodes(root: Node) -> void:
 func _post_bind() -> void:
 	_cache_player()
 	_fix_ambient_pool_null_materials()
+	_upgrade_traffic_car_visuals()
 
 
 func _physics_process(delta: float) -> void:
@@ -364,54 +365,91 @@ func _build_hijack_vehicle(paint_col: Color) -> VehicleBody3D:
 	var veh := GameVehicle3D.new()
 	veh.name = "HijackedStreetCar_%02d" % (_hijacked_cars.size() + 1)
 	veh.vehicle_id = "street_hijack_%02d" % (_hijacked_cars.size() + 1)
-	veh.mass = 1350.0
+	veh.mass = 1380.0
 	veh.collision_layer = 1
 	veh.collision_mask = 1
 	veh.add_to_group("vehicles")
 
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(1.95, 1.05, 4.35)
+	bs.size = Vector3(1.92, 1.05, 4.40)
 	cs.shape = bs
 	cs.position = Vector3(0.0, 0.72, 0.0)
 	veh.add_child(cs)
 
 	var body_m := StandardMaterial3D.new()
 	body_m.albedo_color = paint_col
-	body_m.roughness = 0.25
-	body_m.metallic = 0.45
+	body_m.roughness = 0.20
+	body_m.metallic = 0.58
+	body_m.clearcoat_enabled = true
+	body_m.clearcoat = 1.0
+	body_m.clearcoat_roughness = 0.03
+
+	var trim_m := StandardMaterial3D.new()
+	trim_m.albedo_color = Color(0.08, 0.09, 0.11)
+	trim_m.roughness = 0.45
+	trim_m.metallic = 0.55
+
 	var glass_m := StandardMaterial3D.new()
-	glass_m.albedo_color = Color(0.08, 0.12, 0.18)
-	glass_m.roughness = 0.12
-	glass_m.metallic = 0.75
+	glass_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_m.albedo_color = Color(0.02, 0.03, 0.05, 0.82)
+	glass_m.roughness = 0.05
+	glass_m.metallic = 0.25
+
+	var head_m := StandardMaterial3D.new()
+	head_m.albedo_color = Color(1.0, 0.96, 0.86)
+	head_m.emission_enabled = true
+	head_m.emission = Color(1.0, 0.96, 0.86)
+	head_m.emission_energy_multiplier = 2.8
+
+	var tail_m := StandardMaterial3D.new()
+	tail_m.albedo_color = Color(1.0, 0.08, 0.06)
+	tail_m.emission_enabled = true
+	tail_m.emission = Color(1.0, 0.08, 0.06)
+	tail_m.emission_energy_multiplier = 2.4
+
 	var wheel_m := StandardMaterial3D.new()
-	wheel_m.albedo_color = Color(0.10, 0.10, 0.12)
-	wheel_m.roughness = 0.85
+	wheel_m.albedo_color = Color(0.055, 0.055, 0.062)
+	wheel_m.roughness = 0.92
 
-	var bmesh := MeshInstance3D.new()
-	var bbm := BoxMesh.new()
-	bbm.size = Vector3(1.95, 0.72, 4.35)
-	bmesh.mesh = bbm
-	bmesh.material_override = body_m
-	bmesh.position = Vector3(0.0, 0.62, 0.0)
-	bmesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	veh.add_child(bmesh)
+	var rim_m := StandardMaterial3D.new()
+	rim_m.albedo_color = Color(0.68, 0.71, 0.76)
+	rim_m.roughness = 0.20
+	rim_m.metallic = 0.90
 
-	var cab := MeshInstance3D.new()
-	var cbm := BoxMesh.new()
-	cbm.size = Vector3(1.65, 0.56, 2.05)
-	cab.mesh = cbm
-	cab.material_override = glass_m
-	cab.position = Vector3(0.0, 1.18, -0.15)
-	cab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	veh.add_child(cab)
+	var mounted_glb: bool = false
+	if ResourceLoader.exists("res://assets/models/vehicles/CarConcept.glb"):
+		var ps: PackedScene = load("res://assets/models/vehicles/CarConcept.glb") as PackedScene
+		if ps != null:
+			var model: Node3D = ps.instantiate() as Node3D
+			if model != null:
+				model.name = "UpgradedHijackBody"
+				model.position = Vector3(0.0, -0.02, 0.0)
+				veh.add_child(model)
+				_style_concept_car_instance(model, body_m, trim_m, glass_m, head_m, tail_m, true)
+				mounted_glb = true
+
+	if not mounted_glb:
+		var bmesh := MeshInstance3D.new()
+		var bbm := BoxMesh.new()
+		bbm.size = Vector3(1.95, 0.72, 4.35)
+		bmesh.mesh = bbm
+		bmesh.material_override = body_m
+		bmesh.position = Vector3(0.0, 0.62, 0.0)
+		bmesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		veh.add_child(bmesh)
 
 	var wmesh_res := CylinderMesh.new()
 	wmesh_res.top_radius = 0.36
 	wmesh_res.bottom_radius = 0.36
 	wmesh_res.height = 0.24
-	wmesh_res.radial_segments = 12
-	for w in [["WheelFL", -0.92, 1.38, true], ["WheelFR", 0.92, 1.38, true], ["WheelRL", -0.92, -1.38, false], ["WheelRR", 0.92, -1.38, false]]:
+	wmesh_res.radial_segments = 18
+	var rmesh_res := CylinderMesh.new()
+	rmesh_res.top_radius = 0.22
+	rmesh_res.bottom_radius = 0.22
+	rmesh_res.height = 0.256
+	rmesh_res.radial_segments = 14
+	for w in [["WheelFL", -0.88, 1.40, true], ["WheelFR", 0.88, 1.40, true], ["WheelRL", -0.88, -1.26, false], ["WheelRR", 0.88, -1.26, false]]:
 		var vw := VehicleWheel3D.new()
 		vw.name = str(w[0])
 		vw.position = Vector3(float(w[1]), 0.36, float(w[2]))
@@ -419,18 +457,188 @@ func _build_hijack_vehicle(paint_col: Color) -> VehicleBody3D:
 		vw.use_as_traction = not bool(w[3])
 		vw.wheel_radius = 0.36
 		vw.wheel_rest_length = 0.16
-		vw.suspension_stiffness = 38.0
-		vw.damping_compression = 0.85
-		vw.damping_relaxation = 0.90
-		vw.wheel_friction_slip = 3.2
+		vw.suspension_stiffness = 48.0
+		vw.damping_compression = 0.75
+		vw.damping_relaxation = 0.85
+		vw.wheel_friction_slip = 3.1
 		var wm := MeshInstance3D.new()
 		wm.mesh = wmesh_res
 		wm.material_override = wheel_m
 		wm.rotation.z = PI * 0.5
 		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		vw.add_child(wm)
+		var rm := MeshInstance3D.new()
+		rm.mesh = rmesh_res
+		rm.material_override = rim_m
+		rm.rotation.z = PI * 0.5
+		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vw.add_child(rm)
 		veh.add_child(vw)
 	return veh
+
+
+func _style_concept_car_instance(model: Node3D, body_m: Material, trim_m: Material, glass_m: Material, head_m: Material, tail_m: Material, hide_wheels: bool) -> void:
+	for nd in model.find_children("*", "Node3D", true, false):
+		var nd_nm: String = str(nd.name).to_lower()
+		if nd_nm.begins_with("wheel") or nd_nm.begins_with("axle"):
+			if hide_wheels:
+				(nd as Node3D).visible = false
+			elif nd_nm.begins_with("wheelfront"):
+				# Straighten Khronos 30-deg showroom turn so traffic wheels roll straight forward!
+				var p: Vector3 = (nd as Node3D).position
+				(nd as Node3D).transform = Transform3D(Basis.IDENTITY, p)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var nm: String = m.name.to_lower()
+		var in_wheel: bool = false
+		var pcur: Node = m.get_parent()
+		while pcur != null and pcur != model:
+			var pnm: String = str(pcur.name).to_lower()
+			if pnm.begins_with("wheel") or pnm.begins_with("axle"):
+				in_wheel = true
+				break
+			pcur = pcur.get_parent()
+		if (hide_wheels and in_wheel) or nm.begins_with("interior") or nm.begins_with("engine") or nm.contains("khronos") or nm.contains("logo"):
+			m.visible = false
+			continue
+		if in_wheel:
+			m.visibility_range_end = 220.0
+			continue
+		if nm.contains("glass") or nm.contains("window") or nm.contains("windshield"):
+			m.material_override = glass_m
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif nm.contains("headlight"):
+			m.material_override = head_m
+		elif nm.contains("taillight") or nm.contains("turnsignal"):
+			m.material_override = tail_m
+		elif nm.contains("body") or nm.contains("hood") or nm.contains("door") or nm.contains("roof") or nm.contains("panel"):
+			m.material_override = body_m
+		else:
+			m.material_override = trim_m
+		m.visibility_range_end = 220.0
+
+
+func _upgrade_traffic_car_visuals() -> void:
+	if not is_instance_valid(_world) or not ResourceLoader.exists("res://assets/models/vehicles/CarConcept.glb"):
+		return
+	var traffic_root: Node = _world.find_child("IronBayTraffic", true, false)
+	if traffic_root == null:
+		return
+	var ps: PackedScene = load("res://assets/models/vehicles/CarConcept.glb") as PackedScene
+	if ps == null:
+		return
+	var palette: Array[Color] = [
+		Color(0.11, 0.12, 0.15),  # Graphite Obsidian
+		Color(0.88, 0.90, 0.93),  # Glacier Pearl
+		Color(0.48, 0.51, 0.56),  # Titanium Silver
+		Color(0.08, 0.16, 0.32),  # Deep Midnight Navy
+		Color(0.56, 0.07, 0.10),  # Metallic Cabernet
+		Color(0.16, 0.24, 0.20),  # British Racing Slate
+		Color(0.66, 0.56, 0.38),  # Champagne Bronze
+	]
+	var glass_m := StandardMaterial3D.new()
+	glass_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_m.albedo_color = Color(0.02, 0.03, 0.05, 0.82)
+	glass_m.roughness = 0.05
+	glass_m.metallic = 0.25
+	var trim_m := StandardMaterial3D.new()
+	trim_m.albedo_color = Color(0.08, 0.09, 0.11)
+	trim_m.roughness = 0.45
+	trim_m.metallic = 0.55
+	var head_m := StandardMaterial3D.new()
+	head_m.albedo_color = Color(1.0, 0.96, 0.86)
+	head_m.emission_enabled = true
+	head_m.emission = Color(1.0, 0.96, 0.86)
+	head_m.emission_energy_multiplier = 2.6
+	var tail_m := StandardMaterial3D.new()
+	tail_m.albedo_color = Color(1.0, 0.08, 0.06)
+	tail_m.emission_enabled = true
+	tail_m.emission = Color(1.0, 0.08, 0.06)
+	tail_m.emission_energy_multiplier = 2.2
+	var tire_m := StandardMaterial3D.new()
+	tire_m.albedo_color = Color(0.05, 0.05, 0.055)
+	tire_m.roughness = 0.92
+	var rim_m := StandardMaterial3D.new()
+	rim_m.albedo_color = Color(0.68, 0.71, 0.76)
+	rim_m.roughness = 0.20
+	rim_m.metallic = 0.88
+	var tire_cyl := CylinderMesh.new()
+	tire_cyl.top_radius = 0.35
+	tire_cyl.bottom_radius = 0.35
+	tire_cyl.height = 0.23
+	tire_cyl.radial_segments = 16
+	var rim_cyl := CylinderMesh.new()
+	rim_cyl.top_radius = 0.21
+	rim_cyl.bottom_radius = 0.21
+	rim_cyl.height = 0.245
+	rim_cyl.radial_segments = 12
+
+	var idx: int = 0
+	for child in traffic_root.get_children():
+		if not (child is RigidBody3D):
+			continue
+		var car := child as RigidBody3D
+		var old_body: Node3D = car.get_node_or_null("Body") as Node3D
+		# Replace 3 out of every 4 chunky Kenney trucks with realistic clearcoat sedans/coupes,
+		# and smooth-filter the remaining 1 in 4 utility pickups!
+		if idx % 4 != 3:
+			if old_body != null:
+				for sub in old_body.get_children():
+					sub.queue_free()
+			else:
+				old_body = Node3D.new()
+				old_body.name = "Body"
+				car.add_child(old_body)
+			var paint_col: Color = palette[idx % palette.size()]
+			var body_m := StandardMaterial3D.new()
+			body_m.albedo_color = paint_col
+			body_m.roughness = 0.20
+			body_m.metallic = 0.28 if paint_col.get_luminance() > 0.6 else 0.62
+			body_m.clearcoat_enabled = true
+			body_m.clearcoat = 1.0
+			body_m.clearcoat_roughness = 0.03
+			var model: Node3D = ps.instantiate() as Node3D
+			if model != null:
+				# TrafficCar forward is -Z while CarConcept faces +Z -> rotate 180 deg on Y
+				model.rotation_degrees.y = 180.0
+				model.scale = Vector3(0.96, 0.96, 0.96)
+				model.position = Vector3(0.0, 0.02, 0.0)
+				old_body.add_child(model)
+				_style_concept_car_instance(model, body_m, trim_m, glass_m, head_m, tail_m, true)
+				for wpos in [Vector3(-0.86, 0.35, -1.36), Vector3(0.86, 0.35, -1.36), Vector3(-0.86, 0.35, 1.22), Vector3(0.86, 0.35, 1.22)]:
+					var tm := MeshInstance3D.new()
+					tm.mesh = tire_cyl
+					tm.material_override = tire_m
+					tm.position = wpos
+					tm.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+					tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					tm.visibility_range_end = 220.0
+					old_body.add_child(tm)
+					var rm := MeshInstance3D.new()
+					rm.mesh = rim_cyl
+					rm.material_override = rim_m
+					rm.position = wpos
+					rm.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+					rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					rm.visibility_range_end = 220.0
+					old_body.add_child(rm)
+		elif old_body != null:
+			for mi in old_body.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				if m.mesh == null:
+					continue
+				for si in range(m.mesh.get_surface_count()):
+					var mat: Material = m.get_active_material(si)
+					if mat is BaseMaterial3D:
+						var dup := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+						dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+						dup.roughness = 0.28
+						dup.metallic = 0.35
+						dup.clearcoat_enabled = true
+						dup.clearcoat = 0.85
+						dup.clearcoat_roughness = 0.05
+						m.set_surface_override_material(si, dup)
+		idx += 1
 
 
 func _show_assist_prompt(txt: String) -> void:

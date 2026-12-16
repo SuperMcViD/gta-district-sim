@@ -7,7 +7,7 @@
 ## Yields automatically if a rigged .glb is dropped into res://assets/models/characters/.
 extends "res://scripts/core/activity_module.gd"
 
-const VERSION: String = "1.1"
+const VERSION: String = "1.2"
 const CFG_PATH: String = "user://hero_look.cfg"
 
 var _enabled: bool = true
@@ -167,11 +167,31 @@ func _sync_hero_pose_and_weapon(delta: float) -> void:
 
 	_idle_t += delta
 	var hspeed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	var move_ratio: float = clampf(hspeed / 7.5, 0.0, 1.25)
+	var leg_l: Node3D = _new_hero.get_node_or_null("LegL") as Node3D
+	var leg_r: Node3D = _new_hero.get_node_or_null("LegR") as Node3D
+	var leg_l_rot: float = leg_l.rotation.x if leg_l != null else 0.0
+	var leg_r_rot: float = leg_r.rotation.x if leg_r != null else 0.0
+
+	# Natural human knee flexion (+X rotation folds shin backward toward -Z in +Z-forward space)
+	if leg_l != null:
+		var knee_l: Node3D = leg_l.get_node_or_null("KneePivot") as Node3D
+		if knee_l != null:
+			var bend_l: float = clampf(maxf(0.0, leg_l_rot) * 1.15 + move_ratio * 0.16, 0.04, 0.92) if hspeed > 0.25 else 0.04
+			knee_l.rotation.x = lerpf(knee_l.rotation.x, bend_l, clampf(delta * 14.0, 0.0, 1.0))
+	if leg_r != null:
+		var knee_r: Node3D = leg_r.get_node_or_null("KneePivot") as Node3D
+		if knee_r != null:
+			var bend_r: float = clampf(maxf(0.0, leg_r_rot) * 1.15 + move_ratio * 0.16, 0.04, 0.92) if hspeed > 0.25 else 0.04
+			knee_r.rotation.x = lerpf(knee_r.rotation.x, bend_r, clampf(delta * 14.0, 0.0, 1.0))
+
 	var torso: Node3D = _new_hero.get_node_or_null("UpperBody") as Node3D
 	if torso != null:
-		var breath: float = sin(_idle_t * 2.1) * 0.006
-		torso.position.y = 0.93 + breath
-		torso.rotation.x = lerpf(torso.rotation.x, clampf(hspeed * 0.014, 0.0, 0.13), clampf(delta * 8.0, 0.0, 1.0))
+		var breath: float = sin(_idle_t * 2.1) * 0.005
+		var stride_bob: float = absf(leg_l_rot) * 0.038 * clampf(move_ratio, 0.0, 1.0)
+		torso.position.y = 0.93 + breath - stride_bob * 0.35
+		torso.rotation.x = lerpf(torso.rotation.x, clampf(hspeed * 0.015, 0.0, 0.14), clampf(delta * 8.0, 0.0, 1.0))
+		torso.rotation.y = lerpf(torso.rotation.y, clampf(-leg_l_rot * 0.20, -0.14, 0.14), clampf(delta * 10.0, 0.0, 1.0))
 
 	var target_aim: float = 1.0 if weapon_drawn else 0.0
 	_aim_blend = lerpf(_aim_blend, target_aim, clampf(delta * 10.0, 0.0, 1.0))
@@ -183,134 +203,173 @@ func _sync_hero_pose_and_weapon(delta: float) -> void:
 			# Relaxed tactical ready pose: shoulder -36 deg, elbow -48 deg -> forearm aims cleanly forward (+Z)
 			arm_r.rotation.x = lerpf(arm_r.rotation.x, deg_to_rad(-36.0), _aim_blend)
 			arm_r.rotation.y = lerpf(arm_r.rotation.y, deg_to_rad(6.0), _aim_blend)
-			arm_r.rotation.z = lerpf(arm_r.rotation.z, deg_to_rad(-6.0), _aim_blend)
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, deg_to_rad(-4.5), _aim_blend)
 			if elbow_r != null:
-				elbow_r.rotation.x = lerpf(deg_to_rad(-12.0), deg_to_rad(-48.0), _aim_blend)
+				elbow_r.rotation.x = lerpf(deg_to_rad(-14.0), deg_to_rad(-48.0), _aim_blend)
 		else:
 			arm_r.rotation.y = lerpf(arm_r.rotation.y, 0.0, clampf(delta * 8.0, 0.0, 1.0))
-			arm_r.rotation.z = lerpf(arm_r.rotation.z, deg_to_rad(-5.0), clampf(delta * 8.0, 0.0, 1.0))
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, deg_to_rad(-3.8), clampf(delta * 8.0, 0.0, 1.0))
 			if elbow_r != null:
-				elbow_r.rotation.x = lerpf(elbow_r.rotation.x, deg_to_rad(-12.0), clampf(delta * 8.0, 0.0, 1.0))
+				var r_bend: float = deg_to_rad(-12.0 - clampf(maxf(0.0, -arm_r.rotation.x) * 32.0 + hspeed * 2.2, 0.0, 34.0))
+				elbow_r.rotation.x = lerpf(elbow_r.rotation.x, r_bend, clampf(delta * 10.0, 0.0, 1.0))
 
 	var arm_l: Node3D = _new_hero.get_node_or_null("ArmL") as Node3D
 	if arm_l != null:
-		arm_l.rotation.z = lerpf(arm_l.rotation.z, deg_to_rad(5.0), clampf(delta * 8.0, 0.0, 1.0))
+		arm_l.rotation.z = lerpf(arm_l.rotation.z, deg_to_rad(3.8), clampf(delta * 8.0, 0.0, 1.0))
 		var elbow_l: Node3D = arm_l.get_node_or_null("ForearmPivot") as Node3D
 		if elbow_l != null:
-			var want_bend: float = deg_to_rad(-12.0 - clampf(hspeed * 3.5, 0.0, 26.0))
-			elbow_l.rotation.x = lerpf(elbow_l.rotation.x, want_bend, clampf(delta * 8.0, 0.0, 1.0))
+			var want_bend: float = deg_to_rad(-12.0 - clampf(maxf(0.0, -arm_l.rotation.x) * 32.0 + hspeed * 2.2, 0.0, 34.0))
+			elbow_l.rotation.x = lerpf(elbow_l.rotation.x, want_bend, clampf(delta * 10.0, 0.0, 1.0))
 
 
 func _build_stylized_hero() -> Node3D:
+	## Realistic 7.5-head athletic GTA protagonist with PBR skin rim/scatter warmth, micro-grain
+	## leather/denim textures, sculpted facial bone structure, and articulated KneePivot/ForearmPivot.
 	## Facing +Z: Character RIGHT is -X, Character LEFT is +X.
 	var root := Node3D.new()
 
-	var skin := _mat(Color(0.76, 0.56, 0.44), 0.56, 0.0)
-	var hair := _mat(Color(0.08, 0.06, 0.05), 0.72, 0.05)
-	var jacket := _mat(Color(0.11, 0.13, 0.17), 0.44, 0.08)
+	var grain_norm: Texture2D = null
+	var norm_path := "res://assets/textures/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg"
+	if ResourceLoader.exists(norm_path):
+		grain_norm = load(norm_path) as Texture2D
+
+	var skin := _mat(Color(0.73, 0.53, 0.41), 0.48, 0.0)
+	skin.rim_enabled = true
+	skin.rim = 0.26
+	skin.rim_tint = 0.65
+
+	var stubble := _mat(Color(0.36, 0.26, 0.20), 0.72, 0.0)
+	var hair := _mat(Color(0.065, 0.05, 0.042), 0.64, 0.06)
+	var eye_white := _mat(Color(0.92, 0.91, 0.89), 0.25, 0.0)
+	var eye_iris := _mat(Color(0.11, 0.08, 0.06), 0.12, 0.10)
+
+	var jacket := _mat(Color(0.085, 0.095, 0.115), 0.38, 0.10)
 	jacket.clearcoat_enabled = true
-	jacket.clearcoat = 0.20
-	jacket.clearcoat_roughness = 0.38
-	var jacket_trim := _mat(Color(0.06, 0.07, 0.09), 0.60, 0.08)
-	var tee := _mat(Color(0.90, 0.87, 0.81), 0.84, 0.0)
-	var pants := _mat(Color(0.14, 0.17, 0.24), 0.82, 0.0)
-	var belt_mat := _mat(Color(0.18, 0.11, 0.07), 0.44, 0.05)
-	var metal_gold := _mat(Color(0.78, 0.68, 0.42), 0.22, 0.88)
-	var shade_lens := _mat(Color(0.04, 0.05, 0.08), 0.06, 0.85)
+	jacket.clearcoat = 0.28
+	jacket.clearcoat_roughness = 0.34
+	if grain_norm != null:
+		jacket.normal_enabled = true
+		jacket.normal_texture = grain_norm
+		jacket.normal_scale = 0.16
+		jacket.uv1_triplanar = true
+		jacket.uv1_scale = Vector3(16.0, 16.0, 16.0)
+
+	var jacket_trim := _mat(Color(0.045, 0.05, 0.062), 0.54, 0.12)
+	var tee := _mat(Color(0.19, 0.21, 0.24), 0.84, 0.0)
+	var pants := _mat(Color(0.10, 0.135, 0.20), 0.78, 0.02)
+	if grain_norm != null:
+		pants.normal_enabled = true
+		pants.normal_texture = grain_norm
+		pants.normal_scale = 0.14
+		pants.uv1_triplanar = true
+		pants.uv1_scale = Vector3(22.0, 22.0, 22.0)
+
+	var belt_mat := _mat(Color(0.11, 0.08, 0.06), 0.40, 0.08)
+	var metal_steel := _mat(Color(0.72, 0.74, 0.78), 0.20, 0.92)
+	var shade_lens := _mat(Color(0.02, 0.025, 0.035), 0.05, 0.88)
 	shade_lens.clearcoat_enabled = true
 	shade_lens.clearcoat = 1.0
-	shade_lens.clearcoat_roughness = 0.04
-	var shoe_upper := _mat(Color(0.15, 0.16, 0.19), 0.54, 0.05)
-	var shoe_sole := _mat(Color(0.92, 0.92, 0.90), 0.65, 0.0)
-	var accent_coral := _mat(Color(0.86, 0.28, 0.22), 0.50, 0.05)
+	shade_lens.clearcoat_roughness = 0.03
+	var shoe_upper := _mat(Color(0.09, 0.095, 0.11), 0.44, 0.08)
+	var shoe_sole := _mat(Color(0.20, 0.21, 0.23), 0.68, 0.0)
 
-	# Rounded Pelvis + Belt
-	_add_mesh(root, "Pelvis", _cyl(0.165, 0.155, 0.20), Vector3(0.0, 0.90, 0.0), pants, Vector3.ZERO, Vector3(1.12, 1.0, 0.74))
-	_add_mesh(root, "Belt", _cyl(0.172, 0.172, 0.05), Vector3(0.0, 0.97, 0.0), belt_mat, Vector3.ZERO, Vector3(1.12, 1.0, 0.76))
-	_add_mesh(root, "BeltBuckle", _box(Vector3(0.062, 0.056, 0.022)), Vector3(0.0, 0.97, 0.128), metal_gold)
+	# Rounded Anatomical Pelvis, Glutes & Leather Belt
+	_add_mesh(root, "Pelvis", _capsule(0.158, 0.34), Vector3(0.0, 0.90, -0.005), pants, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.84, 1.0, 0.76))
+	_add_mesh(root, "Belt", _cyl(0.168, 0.168, 0.044), Vector3(0.0, 0.968, -0.004), belt_mat, Vector3.ZERO, Vector3(1.08, 1.0, 0.74))
+	_add_mesh(root, "BeltBuckle", _box(Vector3(0.048, 0.044, 0.018)), Vector3(0.0, 0.968, 0.122), metal_steel)
 
-	# UpperBody (anatomical V-taper cylinder torso — organic from behind, never a flat cube!)
+	# UpperBody (anatomical athletic V-taper with chest, lats, traps & tailored leather jacket)
 	var upper := Node3D.new()
 	upper.name = "UpperBody"
 	upper.position = Vector3(0.0, 0.93, 0.0)
 	root.add_child(upper)
 
-	# Athletic V-tapered jacket torso + crisp cream tee front strip
-	_add_mesh(upper, "JacketTorso", _cyl(0.205, 0.162, 0.49), Vector3(0.0, 0.265, -0.008), jacket, Vector3.ZERO, Vector3(1.08, 1.0, 0.68))
-	_add_mesh(upper, "JacketHem", _cyl(0.168, 0.170, 0.055), Vector3(0.0, 0.045, -0.006), jacket_trim, Vector3.ZERO, Vector3(1.10, 1.0, 0.72))
-	_add_mesh(upper, "TeeFront", _cyl(0.155, 0.135, 0.46), Vector3(0.0, 0.265, 0.038), tee, Vector3.ZERO, Vector3(0.68, 1.0, 0.64))
-	# Rounded shoulders & tailored bomber collar + lapels
-	_add_mesh(upper, "Shoulders", _capsule(0.105, 0.46), Vector3(0.0, 0.475, -0.006), jacket, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(1.0, 1.0, 0.88))
-	_add_mesh(upper, "Collar", _cyl(0.105, 0.118, 0.075), Vector3(0.0, 0.52, -0.015), jacket_trim, Vector3.ZERO, Vector3(1.08, 1.0, 0.92))
-	_add_mesh(upper, "LapelL", _box(Vector3(0.052, 0.16, 0.025)), Vector3(0.072, 0.41, 0.118), jacket_trim, Vector3(0.0, deg_to_rad(14.0), deg_to_rad(-14.0)))
-	_add_mesh(upper, "LapelR", _box(Vector3(0.052, 0.16, 0.025)), Vector3(-0.072, 0.41, 0.118), jacket_trim, Vector3(0.0, deg_to_rad(-14.0), deg_to_rad(14.0)))
-	_add_mesh(upper, "BackSeam", _box(Vector3(0.018, 0.42, 0.012)), Vector3(0.0, 0.27, -0.132), jacket_trim)
+	_add_mesh(upper, "JacketTorso", _cyl(0.198, 0.158, 0.49), Vector3(0.0, 0.265, -0.008), jacket, Vector3.ZERO, Vector3(1.06, 1.0, 0.68))
+	_add_mesh(upper, "ChestContour", _capsule(0.118, 0.38), Vector3(0.0, 0.37, 0.025), jacket, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.95, 0.96, 0.86))
+	_add_mesh(upper, "JacketHem", _cyl(0.164, 0.166, 0.05), Vector3(0.0, 0.042, -0.006), jacket_trim, Vector3.ZERO, Vector3(1.08, 1.0, 0.71))
+	_add_mesh(upper, "TeeFront", _cyl(0.145, 0.128, 0.45), Vector3(0.0, 0.268, 0.036), tee, Vector3.ZERO, Vector3(0.62, 1.0, 0.62))
+	_add_mesh(upper, "ZipperTrack", _box(Vector3(0.010, 0.42, 0.010)), Vector3(0.056, 0.26, 0.125), metal_steel)
+	# Natural sloped trapezius & rounded shoulders
+	_add_mesh(upper, "Shoulders", _capsule(0.098, 0.45), Vector3(0.0, 0.47, -0.006), jacket, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(1.0, 1.0, 0.88))
+	_add_mesh(upper, "Traps", _capsule(0.072, 0.28), Vector3(0.0, 0.515, -0.016), jacket, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.92, 1.0, 0.85))
+	_add_mesh(upper, "Collar", _cyl(0.096, 0.112, 0.068), Vector3(0.0, 0.522, -0.012), jacket_trim, Vector3.ZERO, Vector3(1.05, 1.0, 0.92))
+	_add_mesh(upper, "LapelL", _capsule(0.020, 0.16), Vector3(0.068, 0.41, 0.116), jacket_trim, Vector3(deg_to_rad(8.0), deg_to_rad(12.0), deg_to_rad(-14.0)))
+	_add_mesh(upper, "LapelR", _capsule(0.020, 0.16), Vector3(-0.068, 0.41, 0.116), jacket_trim, Vector3(deg_to_rad(8.0), deg_to_rad(-12.0), deg_to_rad(14.0)))
 
-	# Neck & Sculpted Head
-	_add_mesh(upper, "Neck", _cyl(0.050, 0.058, 0.12), Vector3(0.0, 0.565, 0.0), skin)
+	# Muscular Neck & Realistic Sculpted Head
+	_add_mesh(upper, "Neck", _cyl(0.052, 0.060, 0.125), Vector3(0.0, 0.568, -0.004), skin)
 	var head := Node3D.new()
 	head.name = "HeadPivot"
-	head.position = Vector3(0.0, 0.70, 0.005)
+	head.position = Vector3(0.0, 0.70, 0.004)
 	upper.add_child(head)
 
-	# Smooth sculpted head & jawline
-	_add_mesh(head, "Cranium", _sphere(0.105, 0.22), Vector3(0.0, 0.015, -0.004), skin, Vector3.ZERO, Vector3(0.92, 1.04, 1.0))
-	_add_mesh(head, "Jaw", _capsule(0.068, 0.125), Vector3(0.0, -0.048, 0.012), skin, Vector3(deg_to_rad(10.0), 0.0, 0.0), Vector3(1.05, 0.92, 1.0))
-	_add_mesh(head, "Nose", _box(Vector3(0.020, 0.038, 0.028)), Vector3(0.0, -0.004, 0.102), skin)
-	_add_mesh(head, "EarL", _sphere(0.022, 0.048), Vector3(0.098, -0.005, -0.005), skin, Vector3.ZERO, Vector3(0.55, 1.0, 0.8))
-	_add_mesh(head, "EarR", _sphere(0.022, 0.048), Vector3(-0.098, -0.005, -0.005), skin, Vector3.ZERO, Vector3(0.55, 1.0, 0.8))
+	_add_mesh(head, "Cranium", _sphere(0.102, 0.215), Vector3(0.0, 0.018, -0.006), skin, Vector3.ZERO, Vector3(0.90, 1.05, 1.0))
+	_add_mesh(head, "Jaw", _capsule(0.064, 0.122), Vector3(0.0, -0.044, 0.012), skin, Vector3(deg_to_rad(12.0), 0.0, 0.0), Vector3(1.0, 0.90, 0.98))
+	_add_mesh(head, "StubbleShadow", _capsule(0.065, 0.118), Vector3(0.0, -0.050, 0.015), stubble, Vector3(deg_to_rad(14.0), 0.0, 0.0), Vector3(0.98, 0.86, 0.97))
+	_add_mesh(head, "BrowRidge", _capsule(0.022, 0.115), Vector3(0.0, 0.032, 0.084), skin, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.75, 1.0, 0.75))
+	_add_mesh(head, "NoseBridge", _capsule(0.013, 0.048), Vector3(0.0, 0.002, 0.098), skin, Vector3(deg_to_rad(-14.0), 0.0, 0.0))
+	_add_mesh(head, "MouthLine", _capsule(0.010, 0.044), Vector3(0.0, -0.034, 0.090), stubble, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.65, 1.0, 0.7))
+	_add_mesh(head, "EarL", _sphere(0.021, 0.046), Vector3(0.094, -0.004, -0.006), skin, Vector3.ZERO, Vector3(0.50, 1.0, 0.78))
+	_add_mesh(head, "EarR", _sphere(0.021, 0.046), Vector3(-0.094, -0.004, -0.006), skin, Vector3.ZERO, Vector3(0.50, 1.0, 0.78))
 
-	# Sculpted swept-back hair (rounded silhouette, natural side taper)
-	_add_mesh(head, "HairCrown", _sphere(0.108, 0.145), Vector3(0.0, 0.062, -0.014), hair, Vector3(deg_to_rad(-10.0), 0.0, 0.0), Vector3(0.98, 0.92, 1.08))
-	_add_mesh(head, "HairQuiff", _capsule(0.045, 0.14), Vector3(0.0, 0.098, 0.042), hair, Vector3(0.0, 0.0, deg_to_rad(90.0)), Vector3(0.85, 1.0, 0.95))
-	_add_mesh(head, "HairBack", _cyl(0.095, 0.082, 0.115), Vector3(0.0, 0.005, -0.055), hair, Vector3.ZERO, Vector3(0.98, 1.0, 0.72))
+	# Natural inset eyes + sleek low-profile wrap shades (organic curved lenses, not cartoon boxes)
+	for es: float in [-1.0, 1.0]:
+		var s_tag: String = "R" if es < 0.0 else "L"
+		_add_mesh(head, "Sclera" + s_tag, _sphere(0.014, 0.022), Vector3(0.034 * es, 0.015, 0.088), eye_white, Vector3.ZERO, Vector3(1.1, 0.78, 0.65))
+		_add_mesh(head, "Iris" + s_tag, _sphere(0.008, 0.014), Vector3(0.034 * es, 0.015, 0.094), eye_iris, Vector3.ZERO, Vector3(1.0, 1.0, 0.5))
+		_add_mesh(head, "Lens" + s_tag, _sphere(0.028, 0.034), Vector3(0.036 * es, 0.014, 0.098), shade_lens, Vector3(0.0, deg_to_rad(-8.0 * es), 0.0), Vector3(1.05, 0.68, 0.30))
+	_add_mesh(head, "Bridge", _cyl(0.004, 0.004, 0.026), Vector3(0.0, 0.020, 0.102), metal_steel, Vector3(0.0, 0.0, deg_to_rad(90.0)))
 
-	# Reflective Aviator Sunglasses
-	_add_mesh(head, "LensL", _box(Vector3(0.052, 0.034, 0.010)), Vector3(0.040, 0.012, 0.104), shade_lens)
-	_add_mesh(head, "LensR", _box(Vector3(0.052, 0.034, 0.010)), Vector3(-0.040, 0.012, 0.104), shade_lens)
-	_add_mesh(head, "Bridge", _box(Vector3(0.034, 0.008, 0.010)), Vector3(0.0, 0.022, 0.106), metal_gold)
-	_add_mesh(head, "TempleL", _box(Vector3(0.007, 0.008, 0.11)), Vector3(0.088, 0.022, 0.044), metal_gold)
-	_add_mesh(head, "TempleR", _box(Vector3(0.007, 0.008, 0.11)), Vector3(-0.088, 0.022, 0.044), metal_gold)
+	# Multi-layered tapered espresso haircut
+	_add_mesh(head, "HairCrown", _sphere(0.105, 0.142), Vector3(0.0, 0.060, -0.014), hair, Vector3(deg_to_rad(-8.0), 0.0, 0.0), Vector3(0.95, 0.90, 1.06))
+	_add_mesh(head, "HairTopWave", _capsule(0.042, 0.145), Vector3(0.0, 0.094, 0.028), hair, Vector3(deg_to_rad(8.0), 0.0, deg_to_rad(90.0)), Vector3(0.82, 1.0, 1.05))
+	_add_mesh(head, "HairBackTaper", _cyl(0.090, 0.072, 0.115), Vector3(0.0, 0.002, -0.054), hair, Vector3.ZERO, Vector3(0.94, 1.0, 0.70))
 
-	# Legs (facing +Z: LegR is -X, LegL is +X)
+	# Articulated Legs with KneePivot (facing +Z: LegR is -X, LegL is +X)
 	for side_cfg in [["LegR", -1.0], ["LegL", 1.0]]:
 		var leg_name: String = str(side_cfg[0])
 		var s: float = float(side_cfg[1])
 		var leg := Node3D.new()
 		leg.name = leg_name
-		leg.position = Vector3(0.105 * s, 0.87, 0.0)
+		leg.position = Vector3(0.102 * s, 0.87, 0.0)
 		root.add_child(leg)
-		_add_mesh(leg, "Thigh", _cyl(0.082, 0.068, 0.42), Vector3(0.0, -0.21, 0.0), pants)
-		_add_mesh(leg, "Knee", _sphere(0.066, 0.13), Vector3(0.0, -0.41, 0.005), pants)
-		_add_mesh(leg, "Shin", _cyl(0.065, 0.052, 0.40), Vector3(0.0, -0.60, -0.005), pants)
-		_add_mesh(leg, "Cuff", _cyl(0.056, 0.056, 0.042), Vector3(0.0, -0.785, -0.005), jacket_trim)
-		# Rounded Sneaker
-		_add_mesh(leg, "SneakerSole", _capsule(0.054, 0.25), Vector3(0.0, -0.848, 0.045), shoe_sole, Vector3(deg_to_rad(90.0), 0.0, 0.0), Vector3(1.05, 1.0, 0.40))
-		_add_mesh(leg, "SneakerUpper", _capsule(0.050, 0.22), Vector3(0.0, -0.818, 0.036), shoe_upper, Vector3(deg_to_rad(90.0), 0.0, 0.0), Vector3(1.0, 1.0, 0.65))
-		_add_mesh(leg, "SneakerStripe", _box(Vector3(0.104, 0.018, 0.085)), Vector3(0.0, -0.822, 0.018), accent_coral)
+		_add_mesh(leg, "Thigh", _cyl(0.084, 0.066, 0.42), Vector3(0.0, -0.21, 0.004), pants, Vector3.ZERO, Vector3(0.96, 1.0, 1.04))
+		_add_mesh(leg, "KneeCap", _sphere(0.064, 0.125), Vector3(0.0, -0.415, 0.008), pants)
 
-	# Arms (facing +Z: ArmR is -X, ArmL is +X)
+		var knee := Node3D.new()
+		knee.name = "KneePivot"
+		knee.position = Vector3(0.0, -0.42, 0.0)
+		leg.add_child(knee)
+		_add_mesh(knee, "CalfUpper", _capsule(0.062, 0.24), Vector3(0.0, -0.11, -0.008), pants, Vector3.ZERO, Vector3(0.94, 1.0, 1.05))
+		_add_mesh(knee, "Shin", _cyl(0.060, 0.048, 0.39), Vector3(0.0, -0.195, -0.004), pants)
+		_add_mesh(knee, "DenimCuff", _cyl(0.052, 0.053, 0.036), Vector3(0.0, -0.375, -0.004), jacket_trim)
+		# Grounded matte-leather street boot/sneaker (subtle dark charcoal sole, zero cartoon stripes)
+		_add_mesh(knee, "BootSole", _capsule(0.052, 0.245), Vector3(0.0, -0.432, 0.044), shoe_sole, Vector3(deg_to_rad(90.0), 0.0, 0.0), Vector3(1.02, 1.0, 0.36))
+		_add_mesh(knee, "BootUpper", _capsule(0.048, 0.22), Vector3(0.0, -0.402, 0.035), shoe_upper, Vector3(deg_to_rad(90.0), 0.0, 0.0), Vector3(0.98, 1.0, 0.62))
+		_add_mesh(knee, "BootCollar", _cyl(0.050, 0.052, 0.052), Vector3(0.0, -0.378, -0.004), shoe_upper)
+
+	# Articulated Arms (facing +Z: ArmR is -X, ArmL is +X)
 	for side_cfg in [["ArmR", -1.0], ["ArmL", 1.0]]:
 		var arm_name: String = str(side_cfg[0])
 		var s: float = float(side_cfg[1])
 		var arm := Node3D.new()
 		arm.name = arm_name
-		arm.position = Vector3(0.245 * s, 1.40, -0.005)
-		arm.rotation.z = deg_to_rad(5.0 * s)
+		arm.position = Vector3(0.238 * s, 1.40, -0.006)
+		arm.rotation.z = deg_to_rad(3.8 * s)
 		root.add_child(arm)
-		_add_mesh(arm, "ShoulderCap", _sphere(0.068, 0.135), Vector3(0.0, -0.01, 0.0), jacket)
-		_add_mesh(arm, "UpperSleeve", _cyl(0.064, 0.054, 0.29), Vector3(0.0, -0.145, 0.0), jacket)
-		_add_mesh(arm, "SleeveCuff", _cyl(0.058, 0.058, 0.038), Vector3(0.0, -0.278, 0.0), jacket_trim)
+		_add_mesh(arm, "Deltoid", _sphere(0.066, 0.138), Vector3(0.0, -0.015, 0.0), jacket, Vector3.ZERO, Vector3(0.94, 1.05, 0.98))
+		_add_mesh(arm, "UpperSleeve", _cyl(0.062, 0.052, 0.285), Vector3(0.0, -0.145, 0.0), jacket)
+		_add_mesh(arm, "SleeveCuff", _cyl(0.054, 0.054, 0.034), Vector3(0.0, -0.276, 0.0), jacket_trim)
 
 		var forearm := Node3D.new()
 		forearm.name = "ForearmPivot"
-		forearm.position = Vector3(0.0, -0.29, 0.0)
+		forearm.position = Vector3(0.0, -0.288, 0.0)
 		forearm.rotation.x = deg_to_rad(-12.0)
 		arm.add_child(forearm)
-		_add_mesh(forearm, "Forearm", _cyl(0.048, 0.038, 0.255), Vector3(0.0, -0.128, 0.0), skin)
+		_add_mesh(forearm, "Forearm", _cyl(0.047, 0.036, 0.255), Vector3(0.0, -0.128, 0.0), skin)
 		if arm_name == "ArmL":
-			_add_mesh(forearm, "Watch", _cyl(0.042, 0.042, 0.024), Vector3(0.0, -0.23, 0.0), metal_gold)
-		_add_mesh(forearm, "Hand", _sphere(0.042, 0.088), Vector3(0.0, -0.285, 0.006), skin, Vector3.ZERO, Vector3(0.82, 1.0, 1.0))
+			_add_mesh(forearm, "Watch", _cyl(0.040, 0.040, 0.022), Vector3(0.0, -0.228, 0.0), metal_steel)
+		_add_mesh(forearm, "Hand", _capsule(0.034, 0.092), Vector3(0.0, -0.282, 0.006), skin, Vector3.ZERO, Vector3(0.76, 1.0, 0.96))
 
 		if arm_name == "ArmR":
 			_weapon_mount = Node3D.new()
