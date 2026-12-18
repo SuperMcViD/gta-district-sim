@@ -1,0 +1,8 @@
+{
+  "id": "boulevard_deco",
+  "name": "Boulevard Deco & Storefronts",
+  "version": "1.0.0",
+  "entry_script": "boulevard_deco_module.gd",
+  "enabled": true,
+  "depends_on": []
+}
