@@ -11,6 +11,8 @@
 [ext_resource type="Script" uid="uid://bm3q0xvegq85g" path="res://scripts/ui/empire_menu.gd" id="9_empire"]
 [ext_resource type="Script" uid="uid://4c8iwj6xdrkw" path="res://scripts/ui/minimap_hud.gd" id="10_minimap"]
 
+[ext_resource type="Script" path="res://scripts/mission/mission_loop.gd" id="mission_loop_script"]
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_1"]
 sky_top_color = Color(0.16, 0.36, 0.62, 1)
 sky_horizon_color = Color(0.68, 0.78, 0.88, 1)
@@ -123,6 +125,21 @@ albedo_color = Color(0.22, 0.65, 1, 0.38)
 emission_enabled = true
 emission = Color(0.22, 0.65, 1, 1)
 emission_energy_multiplier = 1.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mission_cp"]
+size = Vector3(12, 4, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mission_beacon"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(0, 0.9, 1, 0.45)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mission_beacon"]
+material = SubResource("StandardMaterial3D_mission_beacon")
+top_radius = 0.6
+bottom_radius = 0.6
+height = 28.0
 
 [node name="VerticalSliceWorld" type="Node3D" unique_id=2013222623]
 
@@ -391,3 +408,53 @@ script = ExtResource("9_empire")
 
 [node name="MinimapHUD" type="CanvasLayer" parent="UI" unique_id=1680233206]
 script = ExtResource("10_minimap")
+
+[node name="MissionLoop" type="Node3D" parent="." node_paths=PackedStringArray("player_vehicle")]
+script = ExtResource("mission_loop_script")
+player_vehicle = NodePath("../VehiclesRoot/SedanSport01")
+
+[node name="Checkpoints" type="Node3D" parent="MissionLoop"]
+
+[node name="CP_01" type="Area3D" parent="MissionLoop/Checkpoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -25)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MissionLoop/Checkpoints/CP_01"]
+shape = SubResource("BoxShape3D_mission_cp")
+
+[node name="CP_02" type="Area3D" parent="MissionLoop/Checkpoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, -25)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MissionLoop/Checkpoints/CP_02"]
+shape = SubResource("BoxShape3D_mission_cp")
+
+[node name="CP_03" type="Area3D" parent="MissionLoop/Checkpoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, 25)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MissionLoop/Checkpoints/CP_03"]
+shape = SubResource("BoxShape3D_mission_cp")
+
+[node name="Beacon" type="MeshInstance3D" parent="MissionLoop"]
+mesh = SubResource("CylinderMesh_mission_beacon")
+
+[node name="MissionHUD" type="CanvasLayer" parent="MissionLoop"]
+
+[node name="MarginContainer" type="MarginContainer" parent="MissionLoop/MissionHUD"]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 320.0
+offset_bottom = 140.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MissionLoop/MissionHUD/MarginContainer"]
+layout_mode = 2
+
+[node name="TimerLabel" type="Label" parent="MissionLoop/MissionHUD/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "TIME  00:00.00"
+
+[node name="ProgressLabel" type="Label" parent="MissionLoop/MissionHUD/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "CP  1 / 3"
+
+[node name="DistanceLabel" type="Label" parent="MissionLoop/MissionHUD/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "DIST  0 m"
