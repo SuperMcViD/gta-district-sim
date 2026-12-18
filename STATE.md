@@ -177,3 +177,9 @@ REPORTED references (windowed, before skyline and city_blocks): pacing suite 202
   fx suite 20261213_165318 interior route uncapped 78.75 FPS avg, 1% low 61.4.
 Tearing is not measurable by the bench (macOS screen capture shows the composited image). If you watched the fullscreen runs, tell Claude whether you saw tearing.
 ```
+
+## Boulevard Deco & Wet Asphalt / Harbor Dusk (`city-blocks`)
+- **HEAD / Anchor:** `3cfa806` (`feat(visual): add boulevard_deco plug-in module (Art Deco neon, planters, seawall)`), following `60b850f` and `37864d2`.
+- **Module Status:** `modules/boulevard_deco/` added (+206 lines); `modules/harbor_wet_dusk/` scaffolded with `entry_script`.
+- **Gate Evidence:** `bash tools/iron_bay_gate.sh 600` -> `PASS` (`SCRIPT ERROR: 0`, `Parse Error: 0`, log `logs/gate_20261217_191730.log`).
+- **Active Preset:** `B — Wet Asphalt & Harbor Dusk`.

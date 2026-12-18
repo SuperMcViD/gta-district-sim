@@ -1,0 +1,9 @@
+{
+  "id": "harbor_wet_dusk",
+  "name": "Harbor Wet Dusk",
+  "version": "1.0.0",
+  "entry_script": "res://modules/harbor_wet_dusk/harbor_wet_dusk_module.gd",
+  "depends_on": ["boulevard_deco"],
+  "disable_flag": "--disable-module=harbor_wet_dusk",
+  "toggle_key": "F9"
+}
