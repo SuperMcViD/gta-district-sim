@@ -1715,6 +1715,19 @@ func _nearest_road_face(c: Vector2) -> Vector3:
 		return Vector3(dir_x, 0.0, 0.0)
 	return Vector3(0.0, 0.0, dir_z)
 
+static func _safe_set_instance_shader_param(node: GeometryInstance3D, param: StringName, value: Variant) -> bool:
+	if node == null or not is_instance_valid(node):
+		return false
+	var mat: Material = node.material_override
+	if mat == null and node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			mat = mi.mesh.surface_get_material(0)
+	if mat == null:
+		return false
+	node.set_instance_shader_parameter(param, value)
+	return true
+
 func _spawn_deco_building(parent: Node3D, lot: Rect2, idx: int) -> void:
 	var c: Vector2 = lot.get_center()
 	var w: float = lot.size.x - _rng.randf_range(0.0, 1.2)
@@ -1762,12 +1775,12 @@ func _spawn_deco_building(parent: Node3D, lot: Rect2, idx: int) -> void:
 		tier.material_override = _deco_mat
 		tier.position = Vector3(0.0, base_h + th * 0.5, 0.0)
 		holder.add_child(tier)
-		tier.set_instance_shader_parameter(&"wall_tint", tint)
-		tier.set_instance_shader_parameter(&"accent_tint", accent)
-		tier.set_instance_shader_parameter(&"glow_tint", glow)
-		tier.set_instance_shader_parameter(&"bsize", Vector3(tw, th, td))
-		tier.set_instance_shader_parameter(&"tier_base", base_h)
-		tier.set_instance_shader_parameter(&"seed", float(idx * 7 + t))
+		_safe_set_instance_shader_param(tier, &"wall_tint", tint)
+		_safe_set_instance_shader_param(tier, &"accent_tint", accent)
+		_safe_set_instance_shader_param(tier, &"glow_tint", glow)
+		_safe_set_instance_shader_param(tier, &"bsize", Vector3(tw, th, td))
+		_safe_set_instance_shader_param(tier, &"tier_base", base_h)
+		_safe_set_instance_shader_param(tier, &"seed", float(idx * 7 + t))
 		_add_box_shape(_city_colliders, Vector3(tw, th, td), holder.position + tier.position)
 		# cornice wraps the parapet top; the next setback tier sits on it (nothing floats)
 		var ledge := MeshInstance3D.new()

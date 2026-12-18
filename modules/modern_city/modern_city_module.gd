@@ -505,6 +505,19 @@ func _prop_mesh(type: String) -> Mesh:
 # Buildings
 # ======================================================================
 
+static func _safe_set_instance_shader_param(node: GeometryInstance3D, param: StringName, value: Variant) -> bool:
+	if node == null or not is_instance_valid(node):
+		return false
+	var mat: Material = node.material_override
+	if mat == null and node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			mat = mi.mesh.surface_get_material(0)
+	if mat == null:
+		return false
+	node.set_instance_shader_parameter(param, value)
+	return true
+
 func _modernize_building(holder: Node3D) -> void:
 	var idx: int = int(str(holder.name).get_slice("_", 1))
 	var tiers: Array[MeshInstance3D] = []
@@ -576,7 +589,7 @@ func _modernize_building(holder: Node3D) -> void:
 			rec["new_mesh"] = pm
 		_tier_records.append(rec)
 		_apply_tier(rec, true)
-		t.set_instance_shader_parameter(&"mc_style", float(style))
+		_safe_set_instance_shader_param(t, &"mc_style", float(style))
 		var bottom_y: float = hpos.y + t.position.y - size.y * 0.5
 		var top_y: float = bottom_y + size.y
 		var ctr := Vector3(hpos.x + t.position.x, 0.0, hpos.z + t.position.z)
@@ -627,11 +640,11 @@ func _modernize_building(holder: Node3D) -> void:
 			for p in ["wall_tint", "accent_tint", "glow_tint"]:
 				var v: Variant = last.get_instance_shader_parameter(p)
 				if v != null:
-					mi.set_instance_shader_parameter(p, v)
-		mi.set_instance_shader_parameter(&"bsize", Vector3(ew, eh, ed))
-		mi.set_instance_shader_parameter(&"tier_base", base_y)
-		mi.set_instance_shader_parameter(&"seed", float(idx * 7 + 5))
-		mi.set_instance_shader_parameter(&"mc_style", float(STYLE_GLASS))
+					_safe_set_instance_shader_param(mi, p, v)
+		_safe_set_instance_shader_param(mi, &"bsize", Vector3(ew, eh, ed))
+		_safe_set_instance_shader_param(mi, &"tier_base", base_y)
+		_safe_set_instance_shader_param(mi, &"seed", float(idx * 7 + 5))
+		_safe_set_instance_shader_param(mi, &"mc_style", float(STYLE_GLASS))
 		_add_box_shape(Vector3(ew, eh, ed), ctr + Vector3(0.0, base_y + eh * 0.5, 0.0))
 		_add_cap(ctr, base_y + eh, ew, ed, ec, metal_key)
 		if fins:
@@ -669,7 +682,7 @@ func _apply_tier(rec: Dictionary, on: bool) -> void:
 	mi.material_override = _facade_mat if on else rec["old_mat"]
 	for p in vals.keys():
 		if vals[p] != null and (on or p != "mc_style"):
-			mi.set_instance_shader_parameter(p, vals[p])
+			_safe_set_instance_shader_param(mi, p, vals[p])
 
 
 func _chamfer_of(w: float, d: float) -> float:
