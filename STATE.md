@@ -183,3 +183,4 @@ Tearing is not measurable by the bench (macOS screen capture shows the composite
 - **Module Status:** `modules/boulevard_deco/` added (+206 lines); `modules/harbor_wet_dusk/` scaffolded with `entry_script`.
 - **Gate Evidence:** `bash tools/iron_bay_gate.sh 600` -> `PASS` (`SCRIPT ERROR: 0`, `Parse Error: 0`, log `logs/gate_20261217_191730.log`).
 - **Active Preset:** `B — Wet Asphalt & Harbor Dusk`.
+- **harbor_wet_dusk** (`city-blocks` @ `77a246a`): Gate PASS (600 frames, 0 script/parse errors) — `logs/gate_20261217_192523.log`.
