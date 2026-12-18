@@ -1,0 +1,13 @@
+timestamp=2026-12-18T02:52:28Z
+Apple M4
+17179869184
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                   223598.
+Pages active:                                 249179.
+Pages inactive:                               281838.
+Pages speculative:                              2980.
+Pages throttled:                                   0.
+Pages wired down:                              96159.
+Pages purgeable:                               10934.
+"Translation faults":                       19642884.
+Pages copy-on-write:                         1024441.

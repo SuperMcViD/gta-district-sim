@@ -1,0 +1,85 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ModuleRegistry: skipping coastal_stunts (enabled_by_default=false)
+Arsenal v1.5: module loaded
+BayCitizens v1.1.0: module loaded (upgrading street pedestrians + extra boardwalk/plaza citizens)
+PursuitDirector v1.7: module loaded
+PoliceV2 Q2.0: module loaded (enabled=true, oldcops=false, copcheck=false, user_dir=/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/)
+HeroLook v1.2: module loaded (enabled=true, toggle F6)
+ModernCity v1.11: module loaded
+BayShops v1.0.0: module loaded (O = Shops/Directory, P = Hover-Flight)
+BayCustoms v1.0.0: module loaded (Drive or walk into Customs Garage + press O)
+BayMegamap v1.1.0: module loaded (10x world expansion: 6 outer districts + 7.5km Interstate Loop)
+BayWorldExpansions v1.2.0: module loaded (PBR Starbase + Space Station, Fort Iron Military Base, Airport, Marina)
+BayMotorsport v1.0.0: module loaded (Car Grand Prix, Motorcycle Track, Sky-Ring Air Race)
+BayOuterExpansion v1.2.0: module loaded (= = Outer Ops Board, B = 4 Outer Interiors, Highway Patrol active)
+BayParachute v1.0.0: module loaded (Space mid-air deploys canopy; BASE-Jump Deck at 72m)
+BayRadio v1.0.0: module loaded (4 FM stations; . / , to tune)
+FirstPerson v1.0.0: module loaded (toggle Q)
+BaySports v1.1.0: module loaded (J = Sports Menu, N = Play at Court)
+BayWeather v1.0.0: module loaded (Minus '-' cycles Clear / Rain / Tropical Storm)
+VisualFidelity v1.8: module loaded
+Photoreal P0.1: module loaded
+BuildingInteriors v1.1.0: module loaded (press B at doors/stations)
+CutsceneBridge v1.1.0: module loaded (cutscenes=4)
+DayNightCycle v1.0.0: module loaded (F12 toggles live 24h cycle)
+DriftVectoring v1.0.0: module loaded (handbrake velocity-vector powerslides + speed camera feel)
+FramePacing 1.0.0: inactive (headless run)
+GarageTuning v1.0.0: module loaded (press ';' or drive onto Dyno Pad to tune Engine, Drift/Grip, Nitro & Armor)
+IntroVideo v1.0.0: module loaded
+PursuitTactics v1.0.0: module loaded (3-role pursuit AI + 12-slot 8s breakable panel pool)
+RooftopAccess v1.0.0: module loaded (press O at yellow building ladders)
+ShaderWarmup 1.0.0: inactive (headless run)
+StreetMissions v1.1.0: module loaded (M = Mission Board, Z = FPS Zombies, U = Zombie Stations)
+StuntLoops v1.0.0: module loaded (3 courses, all zones x >= -47; press [ ' ] for Time-Trial Menu)
+UltraGfx v1.1: module loaded (enabled=true, toggle F8, gfxshot=false)
+PursuitDirector v1.7: tracking Player (wanted controller found)
+IntroVideo v1.0.0: skipped (automated/headless mode)
+Arsenal v1.5: bound to VerticalSliceWorld (player found, 3 weapons owned)
+BayCitizens v1.1.0: upgraded 10 core IronBayPedestrians with articulated rigs
+=== POLICE_V2 AUDIT BEGIN ===
+Q2 runtime: physics_engine=DEFAULT ticks=60 layer_6='' pool=2 officers=4
+pursuit_director=/root/ModuleRegistry/pursuit_director bound_root=VerticalSliceWorld
+=== POLICE_V2 AUDIT END ===
+PoliceV2: ON (Q2 active officers & arrest enabled)
+PoliceV2 Routes: 112 waypoints (112 grounded) -> /Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/police_v2_routes.json | stats={ "coast_perimeter": { "length_m": 810.0, "longest_straight_m": 250.0, "waypoints": 42 }, "avenue_cross": { "length_m": 796.0, "longest_straight_m": 166.5, "waypoints": 41 }, "plaza_coast_circuit": { "length_m": 544.4, "longest_straight_m": 161.0, "waypoints": 29 } }
+HeroLook v1.2: upgraded player protagonist + right-hand weapon mount
+ModernCity v1.11: 30 buildings restyled (15 glass, 7 concrete ribbon, 8 frame grid), 8 chamfered, 9 towers raised (tallest 94 m), 13 roads, 42 crossings, 829 street props, built in 31 ms. F9 = before/after
+ModernCity v1.11: road cleanup: 14 road ends trimmed, 3 duplicate roads merged, 10 plaza strips, 30 old stripes hidden, 1 props moved out of roads, ground extended 1
+BayShops v1.0.0: built 2 Armories, Exotics Dealership (+ Flying EV), 2 Clothing Stores, and Muscle Beach Gym
+BayCustoms v1.0.0: built 2 drive-in Paint & Car Customization Garages
+BayMegamap v1.1.0: built 6 outer districts + 7.5km Interstate Loop + 12 highway cruisers + 10 Explorer Rings
+BayWorldExpansions v1.2.0: built PBR Starbase + Orbital Space Station, Fort Iron Military Base, Airport & Marina
+BayMotorsport v1.0.0: built Car Grand Prix, Motorcycle Circuit, Sky-Ring Air Race, 2 GT-Rs & 3 Superbikes
+BayOuterExpansion v1.2.0: built 4 enterable outer-district interiors
+BayOuterExpansion v1.2.0: built Area-52 Prototype Saucer + 3*+ Police Chopper + Skyline Helipad
+BaySports v1.1.0: cleared 2 overlapping beach trees from courts
+BaySports v1.1.0: built Crown 23 Hoops & Green & Gold Gridiron (+ animated bots) at Waterfront Park
+VisualFidelity v1.8: bound to VerticalSliceWorld (beautifier found, preset high)
+BuildingInteriors v1.1.0: built 7 enterable properties (3 cribs + 4 venues)
+RooftopAccess v1.0.0: installed 14 climbable rooftop ladders & walkable roof decks
+Skyline 1.0.0: 51 towers across the lake (x 700..960), 3 seawalls, camera far >= 1700 m, built in 2 ms
+VehicleEntryAssist v1.1.0: assigned fallback material to 22 untextured placeholder meshes
+ERROR: Parameter "material" is null.
+   at: material_get_instance_shader_parameters (servers/rendering/dummy/storage/material_storage.cpp:264)
+CityBlocks 1.0.0: 48 buildings in 18 empty blocks (12 blocks already built), 17 glass, 13 concrete ribbon, 18 frame grid, 91 tiers, tallest 139 m; 1 lots cut and 0 dropped around existing things; built in 10 ms
+ERROR: Parameter "material" is null.
+   at: material_get_instance_shader_parameters (servers/rendering/dummy/storage/material_storage.cpp:264)
+        1.82 real         1.22 user         0.14 sys
+           644349952  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               36183  page reclaims
+                3870  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 847  voluntary context switches
+                2591  involuntary context switches
+         20510766509  instructions retired
+          5971317365  cycles elapsed
+           549667992  peak memory footprint

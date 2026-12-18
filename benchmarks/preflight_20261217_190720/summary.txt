@@ -1,0 +1,44 @@
+=== IRON BAY PRE-FLIGHT & BASELINE ===
+Time: Thu Dec 17 19:07:20 CST 2026
+
+--- 1. Hardware / Memory ---
+Apple M4
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     6428.
+Pages active:                                 451902.
+Pages inactive:                               450504.
+Pages speculative:                              1198.
+Pages throttled:                                   0.
+Thermal/Battery: Note: No thermal warning level has been recorded Note: No performance warning level has been recorded Note: No CPU power status has been recorded 
+
+--- 2. Repo & Backup State ---
+ M modules/modern_city/modern_city_module.gd
+ M scripts/world/iron_bay_beautifier.gd
+?? HANDOFF.md
+?? bench_iron_bay.sh
+?? benchmarks/
+?? scripts/bench/
+BACKUP MISSING: /tmp/beautifier.gd.bak
+BACKUP MISSING: /tmp/modern_city.gd.bak
+
+--- 3. Shaders & Bench Kit ---
+Shader files (.gdshader) found: 16
+/Users/mainfolder/gta-district-sim/modules/bench_kit/bench_kit_module.gd
+/Users/mainfolder/gta-district-sim/backups/claude_bench_20261213/bench_kit_module.gd
+/Users/mainfolder/gta-district-sim/backups/claude_fxbench_20261213/bench_kit_module.gd
+/Users/mainfolder/gta-district-sim/backups/claude_pacing_20261213/bench_kit_module.gd
+
+--- 4. Latest user://bench CSVs ---
+/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/bench/bench_20261215_062247.csv
+/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/bench/bench_20261215_062319.csv
+/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/bench/bench_20261215_062755.csv
+/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/bench/bench_20261215_195128.csv
+/Users/mainfolder/Library/Application Support/Godot/app_userdata/GTA District Sim/bench/bench_20261215_195256.csv
+
+--- 5. Headless Godot 4 Check ---
+4.8.stable.official.6b1d9928d
+Headless exit complete. Error/Parse lines: 2 (full log: /Users/mainfolder/gta-district-sim/benchmarks/preflight_20261217_190720/godot_headless.log)
+ERROR: Parameter "material" is null.
+ERROR: Parameter "material" is null.
+
+=== COMPLETE: Saved to /Users/mainfolder/gta-district-sim/benchmarks/preflight_20261217_190720 ===
